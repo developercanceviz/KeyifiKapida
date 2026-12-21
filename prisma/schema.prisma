@@ -1,0 +1,266 @@
+// ─── Prisma schema — Keyf-i Kuruyemiş (WhatsApp-first catalog) ───────
+// Adapted from ShopLamees: no orders/payments/customers; adds campaigns,
+// FAQ, enquiry analytics, API keys (MCP) and an audit log.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AdminRole {
+  OWNER
+  STAFF
+}
+
+enum ProductStatus {
+  AVAILABLE
+  ENQUIRY
+  UNAVAILABLE
+}
+
+enum ApiKeyScope {
+  READ
+  WRITE
+}
+
+// ─── Catalog ────────────────────────────────────────────────────────
+
+model Category {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  intro     String   @default("")
+  /// nut | coffee | dessert | leaf | cookie | candy
+  icon      String   @default("nut")
+  imageUrl  String?
+  imageAlt  String?
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products Product[]
+
+  @@index([sortOrder])
+  @@map("categories")
+}
+
+model Product {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  name        String
+  categoryId  String
+  summary     String        @default("")
+  kind        String?
+  ingredients String?
+  allergens   String?
+  storage     String?
+  status      ProductStatus @default(ENQUIRY)
+  featured    Boolean       @default(false)
+  published   Boolean       @default(true)
+  /// Demo record — shows "Örnek veri" badge in development.
+  isSample    Boolean       @default(false)
+  sortOrder   Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  category Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  variants ProductVariant[]
+  images   ProductImage[]
+
+  @@index([categoryId, published])
+  @@index([featured])
+  @@map("products")
+}
+
+model ProductVariant {
+  id        String   @id @default(cuid())
+  productId String
+  label     String
+  available Boolean  @default(true)
+  /// Owner-confirmed price in TRY; null → "Fiyat için iletişime geçin".
+  priceTry  Decimal? @db.Decimal(10, 2)
+  sortOrder Int      @default(0)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("product_variants")
+}
+
+model ProductImage {
+  id        String @id @default(cuid())
+  productId String
+  url       String
+  alt       String @default("")
+  sortOrder Int    @default(0)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("product_images")
+}
+
+// ─── Content ────────────────────────────────────────────────────────
+
+model Campaign {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  description String
+  terms       String
+  startsAt    DateTime
+  endsAt      DateTime
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([startsAt, endsAt])
+  @@map("campaigns")
+}
+
+model FaqItem {
+  id        String   @id @default(cuid())
+  /// siparis | urunler | teslimat | magaza
+  groupKey  String
+  question  String
+  answer    String
+  approved  Boolean  @default(false)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([groupKey, sortOrder])
+  @@map("faq_items")
+}
+
+/// Singleton row (id = 1).
+model StoreSettings {
+  id                 Int      @id @default(1)
+  whatsappNumber     String   @default("905434099596")
+  whatsappDisplay    String   @default("+90 543 409 95 96")
+  phoneTel           String?
+  phoneDisplay       String?
+  instagramHandle    String   @default("@keyfikuruyemis")
+  instagramUrl       String   @default("https://www.instagram.com/keyfikuruyemis/")
+  addressNeighbourhood String @default("Akabe Mah.")
+  addressDistrict    String   @default("Karatay")
+  addressCity        String   @default("Konya")
+  addressStreet      String?
+  mapUrl             String?
+  mapEmbedUrl        String?
+  /// [{ days, hours }]
+  openingHours       Json     @default("[]")
+  heroHeadline       String   @default("Her lokmada keyif")
+  heroSubtitle       String   @default("Kuruyemişler, kahveler, lokumlar ve baharatlarla Keyf-i Kuruyemiş’te geleneksel lezzetleri keşfedin.")
+  heroImageUrl       String?
+  heroImageAlt       String?
+  /// string[]
+  aboutStory         Json     @default("[]")
+  /// [{ src, alt }]
+  shopPhotos         Json     @default("[]")
+  announcementText   String?
+  announcementActive Boolean  @default(false)
+  privacyUpdated     String?
+  /// [{ heading, body: string[] }]
+  privacySections    Json     @default("[]")
+  logoUrl            String?
+  logoWidth          Int?
+  logoHeight         Int?
+  updatedAt          DateTime @updatedAt
+
+  @@map("store_settings")
+}
+
+model Media {
+  id        String   @id @default(cuid())
+  url       String   @unique
+  pathname  String
+  alt       String   @default("")
+  width     Int?
+  height    Int?
+  size      Int?
+  createdAt DateTime @default(now())
+
+  @@map("media")
+}
+
+// ─── Analytics ──────────────────────────────────────────────────────
+
+/// Anonymous WhatsApp button click — no personal data, no cookies.
+model EnquiryEvent {
+  id          String   @id @default(cuid())
+  source      String
+  productSlug String?
+  variant     String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([productSlug])
+  @@map("enquiry_events")
+}
+
+// ─── Admin ──────────────────────────────────────────────────────────
+
+model AdminUser {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  name           String    @default("")
+  passwordHash   String
+  role           AdminRole @default(STAFF)
+  isActive       Boolean   @default(true)
+  /// Incremented to invalidate all sessions (logout everywhere / password change).
+  sessionVersion Int       @default(0)
+  lastLoginAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  apiKeys ApiKey[]
+
+  @@map("admin_users")
+}
+
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  key       String
+  success   Boolean
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+  @@map("login_attempts")
+}
+
+/// MCP / API access keys. Only a SHA-256 hash is stored.
+model ApiKey {
+  id          String      @id @default(cuid())
+  name        String
+  prefix      String
+  hash        String      @unique
+  scope       ApiKeyScope @default(READ)
+  createdById String
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime    @default(now())
+
+  createdBy AdminUser @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@map("api_keys")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actor     String
+  via       String   @default("admin")
+  action    String
+  entity    String
+  entityId  String?
+  summary   String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("audit_logs")
+}

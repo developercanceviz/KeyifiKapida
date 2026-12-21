@@ -1,0 +1,246 @@
+"use server";
+
+/**
+ * Admin server actions. Every action re-checks the session against the
+ * database (requireAdmin) — unlike ShopLamees, whose admin was client-guarded only.
+ * Next.js also rejects server-action calls whose Origin differs from the host.
+ */
+import { redirect } from "next/navigation";
+import { ZodError } from "zod";
+import { prisma } from "@/lib/db";
+import { attemptLogin, clearSessionCookie, hashPassword, reissueSession, requireAdmin, verifyPassword } from "@/lib/auth/server";
+import * as svc from "@/lib/admin/services";
+import { deleteImage } from "@/lib/admin/storage";
+
+export type ActionResult<T = undefined> = { ok: true; data?: T; message?: string } | { ok: false; error: string };
+
+function fail(e: unknown): { ok: false; error: string } {
+  if (e instanceof ZodError) return { ok: false, error: e.issues.map((i) => i.message).join(" ") };
+  if (e && typeof e === "object" && "code" in e && (e as { code: string }).code === "P2002") {
+    return { ok: false, error: "Bu değer zaten kullanılıyor (benzersiz olmalı)." };
+  }
+  // redirect() throws a special error that must propagate.
+  if (e && typeof e === "object" && "digest" in e && String((e as { digest: string }).digest).startsWith("NEXT_REDIRECT")) throw e;
+  return { ok: false, error: e instanceof Error ? e.message : "Beklenmeyen bir hata oluştu." };
+}
+
+async function actor(role?: "OWNER") {
+  const user = await requireAdmin(role);
+  return { user, actor: { name: user.email, via: "admin" as const } };
+}
+
+// ─── Auth ───────────────────────────────────────────────────────────
+
+export async function loginAction(_: unknown, form: FormData): Promise<{ error?: string }> {
+  const email = String(form.get("email") ?? "");
+  const password = String(form.get("password") ?? "");
+  const next = String(form.get("next") ?? "");
+  if (!email || !password) return { error: "E-posta ve şifre gerekli." };
+  const res = await attemptLogin(email, password);
+  if (!res.ok) return { error: res.message };
+  redirect(next.startsWith("/admin") && !next.startsWith("//") ? next : "/admin");
+}
+
+export async function logoutAction() {
+  clearSessionCookie();
+  redirect("/admin/login");
+}
+
+export async function changeOwnPasswordAction(current: string, next: string): Promise<ActionResult> {
+  try {
+    const { user, actor: a } = await actor();
+    if (next.length < 10) return { ok: false, error: "Yeni şifre en az 10 karakter olmalı." };
+    const row = await prisma.adminUser.findUniqueOrThrow({ where: { id: user.id } });
+    if (!(await verifyPassword(current, row.passwordHash))) return { ok: false, error: "Mevcut şifre hatalı." };
+    await prisma.adminUser.update({
+      where: { id: user.id },
+      data: { passwordHash: await hashPassword(next), sessionVersion: { increment: 1 } },
+    });
+    await prisma.auditLog.create({ data: { actor: a.name, via: "admin", action: "password", entity: "user", entityId: user.id, summary: "Şifre değiştirildi" } });
+    await reissueSession(user.id); // other devices are signed out
+    return { ok: true, message: "Şifre değiştirildi. Diğer cihazlardaki oturumlar kapatıldı." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+// ─── Products ───────────────────────────────────────────────────────
+
+export async function saveProductAction(input: svc.ProductInput, id?: string): Promise<ActionResult<{ id: string; slug: string }>> {
+  try {
+    const { actor: a } = await actor();
+    const p = await svc.saveProduct(input, a, id);
+    return { ok: true, data: { id: p.id, slug: p.slug }, message: "Ürün kaydedildi." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function quickProductAction(
+  id: string,
+  change: { status?: "AVAILABLE" | "ENQUIRY" | "UNAVAILABLE"; featured?: boolean; published?: boolean },
+): Promise<ActionResult> {
+  try {
+    const { actor: a } = await actor();
+    if (change.status) await svc.setProductAvailability(id, { status: change.status }, a);
+    if (typeof change.featured === "boolean" || typeof change.published === "boolean") {
+      const current = await svc.getProductAdmin(id);
+      if (!current) return { ok: false, error: "Ürün bulunamadı." };
+      await svc.saveProduct(
+        {
+          ...current,
+          featured: change.featured ?? current.featured,
+          published: change.published ?? current.published,
+        },
+        a,
+        id,
+      );
+    }
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function deleteProductAction(id: string): Promise<ActionResult> {
+  try {
+    const { actor: a } = await actor();
+    await svc.deleteProduct(id, a);
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+// ─── Categories ─────────────────────────────────────────────────────
+
+export async function saveCategoryAction(input: svc.CategoryInput, id?: string): Promise<ActionResult> {
+  try {
+    const { actor: a } = await actor();
+    await svc.saveCategory(input, a, id);
+    return { ok: true, message: "Kategori kaydedildi." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function deleteCategoryAction(id: string): Promise<ActionResult> {
+  try {
+    const { actor: a } = await actor();
+    await svc.deleteCategory(id, a);
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+// ─── Campaigns ──────────────────────────────────────────────────────
+
+export async function saveCampaignAction(input: svc.CampaignInput, id?: string): Promise<ActionResult> {
+  try {
+    const { actor: a } = await actor();
+    await svc.saveCampaign(input, a, id);
+    return { ok: true, message: "Kampanya kaydedildi." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function deleteCampaignAction(id: string): Promise<ActionResult> {
+  try {
+    const { actor: a } = await actor();
+    await svc.deleteCampaign(id, a);
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+// ─── FAQ ────────────────────────────────────────────────────────────
+
+export async function saveFaqAction(input: svc.FaqInput, id?: string): Promise<ActionResult> {
+  try {
+    const { actor: a } = await actor();
+    await svc.saveFaq(input, a, id);
+    return { ok: true, message: "Soru kaydedildi." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function deleteFaqAction(id: string): Promise<ActionResult> {
+  try {
+    const { actor: a } = await actor();
+    await svc.deleteFaq(id, a);
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+// ─── Settings ───────────────────────────────────────────────────────
+
+export async function saveSettingsAction(input: svc.SettingsInput): Promise<ActionResult> {
+  try {
+    const { actor: a } = await actor();
+    await svc.updateSettings(input, a);
+    return { ok: true, message: "Mağaza bilgileri kaydedildi." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+// ─── Media ──────────────────────────────────────────────────────────
+
+export async function updateMediaAltAction(id: string, alt: string): Promise<ActionResult> {
+  try {
+    await actor();
+    await prisma.media.update({ where: { id }, data: { alt: alt.slice(0, 200) } });
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function deleteMediaAction(id: string): Promise<ActionResult> {
+  try {
+    const { actor: a } = await actor();
+    await deleteImage(id);
+    await prisma.auditLog.create({ data: { actor: a.name, via: "admin", action: "delete", entity: "media", entityId: id, summary: "Görsel silindi" } });
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+// ─── Users & API keys (OWNER only) ──────────────────────────────────
+
+export async function saveUserAction(input: { email: string; name: string; role: "OWNER" | "STAFF"; password?: string; isActive: boolean }, id?: string): Promise<ActionResult> {
+  try {
+    const { actor: a } = await actor("OWNER");
+    await svc.saveUser({ ...input, password: input.password || undefined }, a, id);
+    return { ok: true, message: "Kullanıcı kaydedildi." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function createApiKeyAction(name: string, scope: "READ" | "WRITE"): Promise<ActionResult<{ token: string }>> {
+  try {
+    const { user, actor: a } = await actor("OWNER");
+    const { token } = await svc.createApiKey(name, scope, user.id, a);
+    return { ok: true, data: { token } };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function revokeApiKeyAction(id: string): Promise<ActionResult> {
+  try {
+    const { actor: a } = await actor("OWNER");
+    await svc.revokeApiKey(id, a);
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}

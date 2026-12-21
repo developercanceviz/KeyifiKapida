@@ -1,0 +1,129 @@
+"use client";
+
+import { useState } from "react";
+import { Check, Info } from "lucide-react";
+import { formatTry } from "@/lib/catalog/query";
+import type { Product } from "@/lib/catalog/types";
+import { useSite } from "@/components/layout/SiteProvider";
+import { productMessage, whatsappUrl } from "@/lib/whatsapp";
+import { cn } from "@/lib/utils";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
+
+/** Gramaj selector + prefilled WhatsApp enquiry (desktop inline, mobile sticky bar). */
+export function ProductPurchase({ product }: { product: Product }) {
+  const site = useSite();
+  const firstAvailable = product.variants.findIndex((v) => v.available);
+  // Explicit choice required when variants differ in price; otherwise preselect the first available.
+  const pricesDiffer = new Set(product.variants.map((v) => v.priceTry ?? "none")).size > 1;
+  const [selected, setSelected] = useState<number>(pricesDiffer ? -1 : firstAvailable);
+  const variant = selected >= 0 ? product.variants[selected] : undefined;
+  const message = productMessage(product.name, variant?.label);
+  const href = whatsappUrl(site.whatsappNumber, message);
+  const unavailableVariants = product.variants.filter((v) => !v.available);
+
+  const onRadioKey = (e: React.KeyboardEvent, index: number) => {
+    if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(e.key)) return;
+    e.preventDefault();
+    const dir = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1;
+    const n = product.variants.length;
+    for (let step = 1; step <= n; step++) {
+      const next = (index + dir * step + n) % n;
+      if (product.variants[next].available) {
+        setSelected(next);
+        (document.getElementById(`variant-${next}`) as HTMLElement | null)?.focus();
+        return;
+      }
+    }
+  };
+
+  return (
+    <div>
+      <div className="mt-6 rounded-card border border-line bg-cream-100/60 p-4">
+        {variant?.priceTry !== undefined ? (
+          <p className="text-2xl font-semibold text-forest-900">{formatTry(variant.priceTry)}</p>
+        ) : (
+          <>
+            <p className="text-lg font-semibold text-forest-900">Fiyat için iletişime geçin</p>
+            <p className="text-sm text-ink-600">Güncel fiyat ve stok WhatsApp’tan teyit edilir.</p>
+          </>
+        )}
+      </div>
+
+      {product.variants.length > 0 && (
+        <fieldset className="mt-6">
+          <legend className="mb-3 text-sm font-semibold text-ink-900">Gramaj seçimi</legend>
+          <div role="radiogroup" aria-label="Gramaj" className="flex flex-wrap gap-2">
+            {product.variants.map((v, i) => {
+              const isSel = i === selected;
+              const tabbable = isSel || (selected < 0 && i === firstAvailable);
+              return (
+                <button
+                  key={v.label}
+                  id={`variant-${i}`}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSel}
+                  aria-disabled={!v.available}
+                  tabIndex={tabbable ? 0 : -1}
+                  onClick={() => v.available && setSelected(i)}
+                  onKeyDown={(e) => onRadioKey(e, i)}
+                  className={cn(
+                    "inline-flex min-h-[44px] min-w-[76px] items-center justify-center gap-1.5 rounded-lg border px-4 text-[15px] font-semibold transition-colors",
+                    isSel && "border-forest-900 bg-forest-900 text-white",
+                    !isSel && v.available && "border-line bg-white text-forest-900 hover:border-forest-900",
+                    !v.available && "cursor-not-allowed border-dashed border-line bg-cream-100 text-ink-600 line-through",
+                  )}
+                >
+                  {isSel && <Check aria-hidden="true" className="h-4 w-4" />}
+                  {v.label}
+                  {!v.available && <span className="sr-only"> (şu anda seçilemiyor)</span>}
+                </button>
+              );
+            })}
+          </div>
+          {unavailableVariants.length > 0 && (
+            <p className="mt-3 flex items-start gap-2 text-sm text-ink-600">
+              <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
+              {unavailableVariants.map((v) => v.label).join(", ")} seçeneği şu anda seçilemiyor; güncel durum için WhatsApp’tan sorabilirsiniz.
+            </p>
+          )}
+          {selected < 0 && <p className="mt-3 text-sm text-ink-600">Mesajınıza eklemek için bir gramaj seçin.</p>}
+        </fieldset>
+      )}
+
+      <div className="mt-6 hidden md:block">
+        <WhatsAppCta href={href} product={product.slug} variant={variant?.label} />
+        <MessagePreview message={message} />
+      </div>
+
+      {/* Mobile sticky CTA */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-cream-50/95 px-5 pt-3 backdrop-blur md:hidden" style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
+        <WhatsAppCta href={href} product={product.slug} variant={variant?.label} label={variant ? `WhatsApp’tan Sor · ${variant.label}` : undefined} />
+      </div>
+      <div className="md:hidden">
+        <MessagePreview message={message} />
+      </div>
+    </div>
+  );
+}
+
+function WhatsAppCta({ href, label, product, variant }: { href: string; label?: string; product: string; variant?: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" data-wa-source="urun" data-wa-product={product} data-wa-variant={variant} className="btn-primary w-full text-[16px]">
+      <WhatsAppIcon className="h-6 w-6" />
+      {label ?? "WhatsApp’tan Sor"}
+      <span className="sr-only"> (WhatsApp yeni sekmede açılır)</span>
+    </a>
+  );
+}
+
+function MessagePreview({ message }: { message: string }) {
+  return (
+    <div className="mt-3 text-sm text-ink-600">
+      <p>
+        Açılacak düzenlenebilir mesaj: <span className="italic text-ink-900">“{message}”</span>
+      </p>
+      <p className="mt-2">WhatsApp üzerinden yazmanız sipariş onayı anlamına gelmez; stok ve fiyatı mağazamız sizinle teyit eder.</p>
+    </div>
+  );
+}

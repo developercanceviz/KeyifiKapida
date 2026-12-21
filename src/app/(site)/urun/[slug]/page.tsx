@@ -1,0 +1,141 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Info, PackageX } from "lucide-react";
+import { ProductGallery } from "@/components/product/ProductGallery";
+import { ProductPurchase } from "@/components/product/ProductPurchase";
+import { ProductGrid } from "@/components/product/ProductCard";
+import { Breadcrumbs, Ornament, SampleBadge, SectionHeading } from "@/components/ui/primitives";
+import { StatePanel } from "@/components/ui/StatePanel";
+import { getCategory, getProduct, getProducts, getRelatedProducts } from "@/lib/catalog";
+import { getSettings } from "@/lib/settings";
+import { productMessage, whatsappUrl } from "@/lib/whatsapp";
+import { getSiteUrl } from "@/lib/site";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
+
+export async function generateStaticParams() {
+  return (await getProducts()).map((p) => ({ slug: p.slug }));
+}
+// New products added in the admin render on demand.
+export const dynamicParams = true;
+
+export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+  const p = await getProduct(params.slug);
+  if (!p) return {};
+  return {
+    title: p.name,
+    description: `${p.name} — ${p.summary}`,
+    alternates: { canonical: `/urun/${p.slug}` },
+  };
+}
+
+export default async function ProductPage({ params }: { params: { slug: string } }) {
+  const product = await getProduct(params.slug);
+  if (!product) notFound();
+  const [cat, related, settings] = await Promise.all([getCategory(product.category), getRelatedProducts(product), getSettings()]);
+  if (!cat) notFound();
+  const crumbs = [
+    { label: "Ana Sayfa", href: "/" },
+    { label: cat.name, href: `/kategori/${cat.slug}` },
+    { label: product.name },
+  ];
+
+  const siteUrl = getSiteUrl();
+  const breadcrumbLd = siteUrl
+    ? {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: crumbs.map((c, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          name: c.label,
+          item: c.href ? `${siteUrl}${c.href === "/" ? "" : c.href}` : `${siteUrl}/urun/${product.slug}`,
+        })),
+      }
+    : null;
+
+  if (product.status === "unavailable") {
+    return (
+      <div className="container-site py-8">
+        <Breadcrumbs items={crumbs} />
+        <StatePanel as="h1" icon={PackageX} title={product.name} text="Bu ürün şu anda satışta değil. Benzer çeşitleri inceleyebilir ya da bilgi almak için WhatsApp’tan sorabilirsiniz.">
+          <Link href={`/kategori/${cat.slug}`} className="btn-primary">
+            Benzer Ürünleri Gör
+          </Link>
+          <a href={whatsappUrl(settings.whatsappNumber, productMessage(product.name))} target="_blank" rel="noopener noreferrer" className="btn-secondary">
+            <WhatsAppIcon className="h-5 w-5" />
+            WhatsApp’tan Sor
+          </a>
+        </StatePanel>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pb-28 md:pb-0">
+      {breadcrumbLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />}
+      <div className="container-site py-6 lg:py-10">
+        <Breadcrumbs items={crumbs} />
+        <div className="mt-4 grid gap-8 md:grid-cols-2 lg:gap-14">
+          <ProductGallery images={product.images} productName={product.name} icon={cat.icon} />
+
+          <div>
+            <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-gold-600">
+              <Link href={`/kategori/${cat.slug}`} className="underline-offset-4 hover:underline">
+                {cat.name}
+              </Link>
+              {product.isSample && <SampleBadge />}
+            </p>
+            <h1 className="mt-2 font-display text-[32px] font-medium text-forest-900 lg:text-[44px]">{product.name}</h1>
+            <Ornament className="mt-3" />
+            <p className="mt-4 text-ink-900">{product.summary}</p>
+
+            <ProductPurchase product={product} />
+
+            <section aria-labelledby="details-title" className="mt-8 rounded-card border border-line bg-white p-5">
+              <h2 id="details-title" className="font-display text-xl text-forest-900">
+                İçindekiler ve alerjen bilgisi
+              </h2>
+              {product.ingredients || product.allergens || product.storage ? (
+                <dl className="mt-3 space-y-3 text-sm">
+                  {product.ingredients && (
+                    <div>
+                      <dt className="font-semibold text-ink-900">İçindekiler</dt>
+                      <dd className="text-ink-600">{product.ingredients}</dd>
+                    </div>
+                  )}
+                  {product.allergens && (
+                    <div>
+                      <dt className="font-semibold text-ink-900">Alerjen uyarısı</dt>
+                      <dd className="text-ink-600">{product.allergens}</dd>
+                    </div>
+                  )}
+                  {product.storage && (
+                    <div>
+                      <dt className="font-semibold text-ink-900">Saklama koşulları</dt>
+                      <dd className="text-ink-600">{product.storage}</dd>
+                    </div>
+                  )}
+                </dl>
+              ) : (
+                <p className="mt-3 flex items-start gap-2 text-sm text-ink-600">
+                  <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
+                  Bu ürünün içerik ve alerjen bilgisi henüz eklenmedi. Alerjiniz varsa lütfen satın almadan önce WhatsApp’tan sorun.
+                </p>
+              )}
+            </section>
+          </div>
+        </div>
+      </div>
+
+      {related.length > 0 && (
+        <section aria-labelledby="related-title" className="paper border-t border-line">
+          <div className="container-site section-y">
+            <SectionHeading id="related-title" title="Bunlar da ilginizi çekebilir" />
+            <ProductGrid products={related} />
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

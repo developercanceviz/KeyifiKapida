@@ -1,0 +1,88 @@
+// Server-side catalog access (Prisma). Client components must import from ./query and ./types.
+import { cache } from "react";
+import type { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/db";
+import { CATEGORY_ICONS, type Category, type CategoryIcon, type Product, type ProductStatus } from "./types";
+
+export * from "./types";
+export * from "./query";
+
+const productInclude = {
+  category: true,
+  variants: { orderBy: { sortOrder: "asc" } },
+  images: { orderBy: { sortOrder: "asc" } },
+} satisfies Prisma.ProductInclude;
+
+type ProductRow = Prisma.ProductGetPayload<{ include: typeof productInclude }>;
+type CategoryRow = Prisma.CategoryGetPayload<object>;
+
+const asIcon = (v: string): CategoryIcon => (CATEGORY_ICONS.includes(v as CategoryIcon) ? (v as CategoryIcon) : "nut");
+const statusMap: Record<string, ProductStatus> = { AVAILABLE: "available", ENQUIRY: "enquiry", UNAVAILABLE: "unavailable" };
+
+export function toCategory(c: CategoryRow): Category {
+  return {
+    id: c.id,
+    slug: c.slug,
+    name: c.name,
+    intro: c.intro,
+    icon: asIcon(c.icon),
+    image: c.imageUrl ? { src: c.imageUrl, alt: c.imageAlt ?? "" } : undefined,
+    sortOrder: c.sortOrder,
+  };
+}
+
+export function toProduct(p: ProductRow): Product {
+  return {
+    id: p.id,
+    slug: p.slug,
+    name: p.name,
+    category: p.category.slug,
+    categoryName: p.category.name,
+    categoryIcon: asIcon(p.category.icon),
+    categorySort: p.category.sortOrder,
+    summary: p.summary,
+    kind: p.kind ?? undefined,
+    variants: p.variants.map((v) => ({ label: v.label, available: v.available, priceTry: v.priceTry == null ? undefined : Number(v.priceTry) })),
+    images: p.images.map((i) => ({ src: i.url, alt: i.alt })),
+    ingredients: p.ingredients ?? undefined,
+    allergens: p.allergens ?? undefined,
+    storage: p.storage ?? undefined,
+    status: statusMap[p.status] ?? "enquiry",
+    featured: p.featured,
+    isSample: p.isSample,
+  };
+}
+
+const publicProductWhere = { published: true, category: { isActive: true } } satisfies Prisma.ProductWhereInput;
+
+export const getCategories = cache(async (): Promise<Category[]> => {
+  const rows = await prisma.category.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" } });
+  return rows.map(toCategory);
+});
+
+export async function getCategory(slug: string): Promise<Category | undefined> {
+  return (await getCategories()).find((c) => c.slug === slug);
+}
+
+export const getProducts = cache(async (): Promise<Product[]> => {
+  const rows = await prisma.product.findMany({
+    where: publicProductWhere,
+    include: productInclude,
+    orderBy: [{ category: { sortOrder: "asc" } }, { sortOrder: "asc" }, { name: "asc" }],
+  });
+  return rows.map(toProduct);
+});
+
+export async function getProduct(slug: string): Promise<Product | undefined> {
+  const row = await prisma.product.findFirst({ where: { slug, ...publicProductWhere }, include: productInclude });
+  return row ? toProduct(row) : undefined;
+}
+
+export async function getFeaturedProducts(limit = 4): Promise<Product[]> {
+  return (await getProducts()).filter((p) => p.featured && p.status !== "unavailable").slice(0, limit);
+}
+
+export async function getRelatedProducts(product: Product, limit = 4): Promise<Product[]> {
+  const all = (await getProducts()).filter((p) => p.slug !== product.slug && p.status !== "unavailable");
+  return [...all.filter((p) => p.category === product.category), ...all.filter((p) => p.category !== product.category)].slice(0, limit);
+}
