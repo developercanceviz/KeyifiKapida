@@ -2,6 +2,7 @@
 import { cache } from "react";
 import { prisma } from "@/lib/db";
 import { CHECKOUT_DOCS, LEGAL_PAGES } from "@/lib/legal/pages";
+import type { PublicZone, ZoneArea } from "@/lib/delivery/shared";
 
 export interface SiteSettings {
   whatsappNumber: string;
@@ -21,6 +22,9 @@ export interface SiteSettings {
   orders: OrderSettings;
   seller: SellerInfo;
   gaMeasurementId: string | null;
+  google: GoogleRating | null;
+  moods: Mood[];
+  delivery: PublicDelivery;
   /** Legal pages that have text (slug → title), for footer links and the sitemap */
   legalPages: { slug: string; title: string }[];
 }
@@ -53,6 +57,25 @@ export interface OrderSettings {
 }
 
 /** Client-safe subset passed to client components through SiteProvider. */
+export interface GoogleRating {
+  rating: number;
+  count: number;
+  url: string;
+}
+
+/** Home "Bugün neyin keyfi?" chip: a picture and the products it shows. */
+export interface Mood {
+  title: string;
+  image: string;
+  products: string[];
+}
+
+/** Delivery areas for the address picker: open zones, plus areas listed as "not yet". */
+export interface PublicDelivery {
+  zones: PublicZone[];
+  closed: ZoneArea[];
+}
+
 export interface PublicSiteInfo {
   whatsappNumber: string;
   whatsappDisplay: string;
@@ -60,6 +83,8 @@ export interface PublicSiteInfo {
   shortAddress: string;
   orders: OrderSettings;
   gaMeasurementId: string | null;
+  google: GoogleRating | null;
+  delivery: PublicDelivery;
 }
 
 const num = (v: { toString(): string } | null) => (v == null ? null : Number(v.toString()));
@@ -67,9 +92,9 @@ const num = (v: { toString(): string } | null) => (v == null ? null : Number(v.t
 const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 
 export const getSettings = cache(async (): Promise<SiteSettings> => {
-  const [found, zones, slots, legal] = await Promise.all([
+  const [found, zoneRows, slots, legal] = await Promise.all([
     prisma.storeSettings.findUnique({ where: { id: 1 } }),
-    prisma.deliveryZone.count({ where: { isActive: true } }),
+    prisma.deliveryZone.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
     prisma.deliverySlot.count({ where: { isActive: true } }),
     prisma.legalPage.findMany({ select: { slug: true, title: true, sections: true } }),
   ]);
@@ -90,12 +115,23 @@ export const getSettings = cache(async (): Promise<SiteSettings> => {
   const ready =
     s.ordersEnabled &&
     (s.cashOnDelivery || s.cardOnDelivery) &&
-    zones > 0 &&
+    zoneRows.some((z) => z.isActive) &&
     slots > 0 &&
     CHECKOUT_DOCS.every((d) => legalPages.some((l) => l.slug === d)) &&
     !!seller.name &&
     !!seller.address;
-  const shortAddress = `${s.addressNeighbourhood}, ${s.addressDistrict} / ${s.addressCity}`;
+  const shortAddress = s.addressStreet?.trim()
+    ? `${s.addressNeighbourhood} ${s.addressStreet.trim()}, ${s.addressDistrict} / ${s.addressCity}`
+    : `${s.addressNeighbourhood}, ${s.addressDistrict} / ${s.addressCity}`;
+  const areas = (v: unknown): ZoneArea[] =>
+    arr<ZoneArea>(v).filter((a) => a && typeof a.district === "string").map((a) => ({ district: a.district, neighbourhoods: arr<string>(a.neighbourhoods).filter((n) => typeof n === "string") }));
+  const delivery: PublicDelivery = {
+    zones: zoneRows
+      .filter((z) => z.isActive)
+      .map((z) => ({ id: z.id, name: z.name, fee: num(z.fee)!, minOrderAmount: num(z.minOrderAmount), freeDeliveryThreshold: num(z.freeDeliveryThreshold), areas: areas(z.areas) })),
+    closed: zoneRows.filter((z) => !z.isActive).flatMap((z) => areas(z.areas)),
+  };
+  const rating = num(s.googleRating);
   return {
     whatsappNumber: s.whatsappNumber,
     whatsappDisplay: s.whatsappDisplay,
@@ -124,12 +160,24 @@ export const getSettings = cache(async (): Promise<SiteSettings> => {
     },
     seller,
     gaMeasurementId: t(s.gaMeasurementId),
+    google: rating && s.googleReviewCount ? { rating, count: s.googleReviewCount, url: t(s.googleMapsUrl) ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("Keyf-i Kuruyemiş Karatay Konya")}` } : null,
+    moods: arr<Mood>(s.moods).filter((m) => m?.title && Array.isArray(m.products)),
+    delivery,
     legalPages,
   };
 });
 
 export function toPublicInfo(s: SiteSettings): PublicSiteInfo {
-  return { whatsappNumber: s.whatsappNumber, whatsappDisplay: s.whatsappDisplay, instagram: s.instagram, shortAddress: s.shortAddress, orders: s.orders, gaMeasurementId: s.gaMeasurementId };
+  return {
+    whatsappNumber: s.whatsappNumber,
+    whatsappDisplay: s.whatsappDisplay,
+    instagram: s.instagram,
+    shortAddress: s.shortAddress,
+    orders: s.orders,
+    gaMeasurementId: s.gaMeasurementId,
+    google: s.google,
+    delivery: s.delivery,
+  };
 }
 
 export const FAQ_GROUPS: { id: string; title: string }[] = [

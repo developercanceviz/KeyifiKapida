@@ -41,9 +41,15 @@ export interface Product {
   status: ProductStatus;
   featured?: boolean;
   isSample: boolean;
+  /** Published verified-buyer reviews */
+  rating?: { avg: number; count: number };
 }
 
-export type SortKey = "onerilen" | "ad-artan" | "ad-azalan";
+/** Category slug whose products are sold as ready-made bundles ("Hazır keyif paketleri"). */
+export const BUNDLE_CATEGORY = "paketler";
+export const isBundle = (p: { category: string }) => p.category === BUNDLE_CATEGORY;
+
+export type SortKey = "onerilen" | "fiyat-artan" | "fiyat-azalan" | "puan" | "ad-artan" | "ad-azalan";
 
 export interface CatalogQuery {
   q?: string;

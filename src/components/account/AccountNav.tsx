@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut, MapPin, Package, UserRound } from "lucide-react";
+import { Heart, LogOut, MapPin, Package, UserRound } from "lucide-react";
 import { customerLogoutAction } from "@/app/shop-actions";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
   { href: "/hesabim", label: "Siparişlerim", Icon: Package },
   { href: "/hesabim/adresler", label: "Adreslerim", Icon: MapPin },
+  { href: "/favorilerim", label: "Favorilerim", Icon: Heart },
   { href: "/hesabim/bilgiler", label: "Bilgilerim", Icon: UserRound },
 ];
 

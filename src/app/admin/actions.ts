@@ -16,6 +16,7 @@ import { setCustomerPasswordByAdmin } from "@/lib/customer/auth";
 import * as delivery from "@/lib/delivery/service";
 import * as legal from "@/lib/legal/service";
 import { revalidatePath } from "next/cache";
+import * as reviews from "@/lib/reviews/service";
 
 export type ActionResult<T = undefined> = { ok: true; data?: T; message?: string } | { ok: false; error: string };
 
@@ -365,6 +366,31 @@ export async function saveLegalPageAction(slug: string, input: { updatedLabel?: 
     const p = await legal.saveLegalPage(slug, input);
     await logged("legal_page", "update", slug, p.title);
     return { ok: true, message: `${p.title} kaydedildi.` };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+// ─── Reviews and stock alerts ───────────────────────────────────────
+
+export async function setReviewPublishedAction(id: string, isPublished: boolean): Promise<ActionResult> {
+  try {
+    const { actor: a } = await actor();
+    const r = await reviews.setReviewPublished(id, isPublished);
+    await prisma.auditLog.create({ data: { actor: a.name, via: a.via, action: "update", entity: "review", entityId: id, summary: isPublished ? "Yorum yayında" : "Yorum gizlendi" } });
+    revalidatePath("/", "layout");
+    void r;
+    return { ok: true, message: isPublished ? "Yorum yayında." : "Yorum gizlendi." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function markStockAlertNotifiedAction(id: string): Promise<ActionResult> {
+  try {
+    await actor();
+    await reviews.markStockAlertNotified(id);
+    return { ok: true, message: "Haber verildi olarak işaretlendi." };
   } catch (e) {
     return fail(e);
   }

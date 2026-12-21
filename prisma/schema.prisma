@@ -72,10 +72,12 @@ model Product {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  category   Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  variants   ProductVariant[]
-  images     ProductImage[]
-  orderItems OrderItem[]
+  category    Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  variants    ProductVariant[]
+  images      ProductImage[]
+  orderItems  OrderItem[]
+  reviews     ProductReview[]
+  stockAlerts StockAlert[]
 
   @@index([categoryId, published])
   @@index([featured])
@@ -198,6 +200,12 @@ model StoreSettings {
   etbisUrl             String?
   /// Google Analytics 4 measurement id (G-XXXX); loads only after cookie consent
   gaMeasurementId      String?
+  // ─── Google Business rating shown on the site (owner-entered) ───
+  googleRating         Decimal? @db.Decimal(2, 1)
+  googleReviewCount    Int?
+  googleMapsUrl        String?
+  /// Home "Bugün neyin keyfi?" picker: [{ title, image, products: slug[] }]
+  moods                Json     @default("[]")
   updatedAt            DateTime @updatedAt
 
   @@map("store_settings")
@@ -338,7 +346,13 @@ model CustomerAddress {
   city          String
   district      String
   neighbourhood String
+  /// Full single-line address (street, no, floor, flat, directions) — kept for orders and older records
   line          String
+  street        String?
+  buildingNo    String?
+  floor         String?
+  flat          String?
+  directions    String?
   isDefault     Boolean  @default(false)
   createdAt     DateTime @default(now())
 
@@ -387,6 +401,8 @@ model Order {
   neighbourhood    String
   addressLine      String
   note             String?
+  /// Card message for a gift order
+  giftNote         String?
   /// Sum of priced lines only
   subtotal         Decimal       @db.Decimal(10, 2)
   deliveryFee      Decimal?      @db.Decimal(10, 2)
@@ -403,6 +419,7 @@ model Order {
   events   OrderEvent[]
 
   documents OrderDocument[]
+  reviews   ProductReview[]
 
   @@index([status, createdAt])
   @@index([deliveryDate, slotStart])
@@ -501,4 +518,44 @@ model LegalPage {
   updatedAt    DateTime @updatedAt
 
   @@map("legal_pages")
+}
+
+// ─── Reviews and stock alerts ───────────────────────────────────────
+
+/// Only a buyer whose delivered order contained the product can review it (one review per order + product).
+model ProductReview {
+  id          String   @id @default(cuid())
+  productId   String
+  orderId     String
+  customerId  String?
+  /// Shown as "Ad S."
+  authorName  String
+  rating      Int
+  text        String   @default("")
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, productId])
+  @@index([productId, isPublished])
+  @@map("product_reviews")
+}
+
+/// "Gelince haber ver" requests for sold-out products.
+model StockAlert {
+  id           String    @id @default(cuid())
+  productId    String
+  variantLabel String?
+  /// E-mail address or phone number
+  contact      String
+  createdAt    DateTime  @default(now())
+  notifiedAt   DateTime?
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, contact])
+  @@index([notifiedAt])
+  @@map("stock_alerts")
 }

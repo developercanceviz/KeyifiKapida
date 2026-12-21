@@ -2,11 +2,13 @@
 
 import { Heart } from "lucide-react";
 import { useFavorites } from "./FavoritesProvider";
+import { useToast } from "@/components/shop/ToastProvider";
 import { cn } from "@/lib/utils";
 
 /** Heart toggle. `overlay` sits on a product card image, above the card's full-size link. */
 export function FavoriteButton({ slug, name, variant = "overlay", className }: { slug: string; name: string; variant?: "overlay" | "inline"; className?: string }) {
   const fav = useFavorites();
+  const toast = useToast();
   const on = fav.ready && fav.has(slug);
   const label = on ? `${name} favorilerden çıkar` : `${name} favorilere ekle`;
   return (
@@ -15,6 +17,7 @@ export function FavoriteButton({ slug, name, variant = "overlay", className }: {
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
+        toast(on ? "Favorilerden çıkarıldı" : "Favorilere eklendi");
         fav.toggle(slug);
       }}
       aria-pressed={on}

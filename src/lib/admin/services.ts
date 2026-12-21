@@ -415,6 +415,18 @@ export const settingsInput = z
     foodRegistrationNo: optText(60),
     etbisNo: optText(60),
     etbisUrl: urlOrNull,
+    googleRating: z.number().min(1).max(5).nullable().optional(),
+    googleReviewCount: z.number().int().min(0).max(100000).nullable().optional(),
+    googleMapsUrl: urlOrNull,
+    moods: z
+      .array(
+        z.object({
+          title: z.string().trim().min(2, "Başlık girin.").max(40),
+          image: z.string().trim().min(1, "Görsel seçin.").max(500),
+          products: z.array(z.string().trim().min(1).max(120)).min(1, "En az bir ürün seçin.").max(20),
+        }),
+      )
+      .max(12),
     gaMeasurementId: optText(30).refine((v) => v == null || /^G-[A-Z0-9]{4,20}$/.test(v), "Google Analytics kimliği G-XXXXXXX biçiminde olmalı."),
   })
   .partial();

@@ -4,6 +4,9 @@ import type { CatalogQuery, Product, SortKey } from "./types";
 
 export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: "onerilen", label: "Önerilen" },
+  { value: "fiyat-artan", label: "Fiyat: düşükten yükseğe" },
+  { value: "fiyat-azalan", label: "Fiyat: yüksekten düşüğe" },
+  { value: "puan", label: "En yüksek puan" },
   { value: "ad-artan", label: "Ada göre (A–Z)" },
   { value: "ad-azalan", label: "Ada göre (Z–A)" },
 ];
@@ -18,6 +21,12 @@ export function matchesQuery(p: Product, q: string): boolean {
   const hay = searchText(p);
   // Turkish consonant softening: "fıstık" → "fıstığı"; match on the stem too.
   return terms.every((t) => hay.includes(t) || (t.length >= 4 && /[kctp]$/.test(t) && hay.includes(t.slice(0, -1))));
+}
+
+/** Lowest shown price; products without a price go last. */
+function lowPrice(p: Product, none = Infinity): number {
+  const prices = p.variants.map((v) => v.priceTry).filter((n): n is number => typeof n === "number");
+  return prices.length ? Math.min(...prices) : none;
 }
 
 /** Pure filter/sort used on both server (initial render) and client (instant updates). */
@@ -35,6 +44,9 @@ export function filterProducts(all: Product[], query: CatalogQuery): Product[] {
   return [...result].sort((a, b) => {
     if (sort === "ad-artan") return collator.compare(a.name, b.name);
     if (sort === "ad-azalan") return collator.compare(b.name, a.name);
+    if (sort === "fiyat-artan") return lowPrice(a) - lowPrice(b);
+    if (sort === "fiyat-azalan") return lowPrice(b, -Infinity) - lowPrice(a, -Infinity);
+    if (sort === "puan") return (b.rating?.avg ?? 0) - (a.rating?.avg ?? 0) || (b.rating?.count ?? 0) - (a.rating?.count ?? 0);
     const unavailable = Number(a.status === "unavailable") - Number(b.status === "unavailable");
     if (unavailable) return unavailable;
     const feat = Number(!!b.featured) - Number(!!a.featured);

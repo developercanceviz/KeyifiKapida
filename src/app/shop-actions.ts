@@ -5,6 +5,9 @@
  * Every account/order action re-reads the buyer from the database (getCustomer).
  */
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import * as reviews from "@/lib/reviews/service";
+import { prisma } from "@/lib/db";
 import { ZodError } from "zod";
 import {
   changeCustomerPassword,
@@ -30,7 +33,7 @@ export type ShopResult<T = undefined> = { ok: true; data?: T; message?: string }
 function fail(e: unknown): { ok: false; error: string } {
   if (e && typeof e === "object" && "digest" in e && String((e as { digest: string }).digest).startsWith("NEXT_REDIRECT")) throw e;
   if (e instanceof ZodError) return { ok: false, error: e.issues.map((i) => i.message).join(" ") };
-  if (e instanceof orders.OrderError || (e instanceof Error && /şifre|Şifre/.test(e.message))) return { ok: false, error: e.message };
+  if (e instanceof orders.OrderError || e instanceof reviews.ReviewError || (e instanceof Error && /şifre|Şifre/.test(e.message))) return { ok: false, error: e.message };
   console.error("[shop]", e);
   return { ok: false, error: "Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin." };
 }
@@ -201,4 +204,46 @@ export async function favoriteProductsAction(slugs: unknown): Promise<Product[]>
   const wanted = slugs.filter((s): s is string => typeof s === "string").slice(0, 100);
   const bySlug = new Map((await getProducts()).map((p) => [p.slug, p]));
   return wanted.map((s) => bySlug.get(s)).filter((p): p is Product => !!p);
+}
+
+// ─── Reviews, stock alerts, saved addresses ─────────────────────────
+
+/** Rate a product from a delivered order: members by order number, guests by their tracking link. */
+export async function submitReviewAction(
+  ref: { seq: number } | { token: string },
+  input: { productId: string; rating: number; text: string },
+): Promise<ShopResult> {
+  try {
+    const order =
+      "token" in ref
+        ? await orders.getOrderByToken(ref.token)
+        : await orders.getCustomerOrder((await me()).id, ref.seq);
+    if (!order) return { ok: false, error: "Sipariş bulunamadı." };
+    const r = await reviews.submitReview(order.id, input);
+    const p = await prisma.product.findUnique({ where: { id: r.productId }, select: { slug: true } });
+    revalidatePath("/", "layout");
+    if (p) revalidatePath(`/urun/${p.slug}`);
+    return { ok: true, message: "Yorumunuz yayınlandı. Teşekkürler!" };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function stockAlertAction(input: { slug: string; variant?: string; contact: string }): Promise<ShopResult> {
+  try {
+    await reviews.createStockAlert(input, clientIp());
+    return { ok: true, message: "Ürün gelince size haber vereceğiz." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Saved addresses of the signed-in buyer (empty for visitors). */
+export async function myAddressesAction(): Promise<ShopResult<Awaited<ReturnType<typeof orders.listAddresses>>>> {
+  try {
+    const c = await getCustomer();
+    return { ok: true, data: c ? await orders.listAddresses(c.id) : [] };
+  } catch (e) {
+    return fail(e);
+  }
 }

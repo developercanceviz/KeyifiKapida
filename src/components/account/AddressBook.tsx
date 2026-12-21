@@ -4,10 +4,27 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { MapPin, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { deleteAddressAction, saveAddressAction } from "@/app/shop-actions";
-import type { SavedAddress } from "@/components/cart/CheckoutForm";
 import { FormError, FormField, FormNotice, inputCls } from "./form";
 
-const EMPTY = { title: "Ev", fullName: "", phone: "", city: "Konya", district: "", neighbourhood: "", line: "", isDefault: false };
+export interface SavedAddress {
+  id: string;
+  title: string;
+  fullName: string;
+  phone: string;
+  city: string;
+  district: string;
+  neighbourhood: string;
+  /** Composed one-line address (older addresses have only this) */
+  line: string;
+  street: string;
+  buildingNo: string;
+  floor: string;
+  flat: string;
+  directions: string;
+  isDefault: boolean;
+}
+
+const EMPTY = { title: "Ev", fullName: "", phone: "", city: "Konya", district: "", neighbourhood: "", line: "", street: "", buildingNo: "", floor: "", flat: "", directions: "", isDefault: false };
 
 export function AddressBook({ addresses, defaults }: { addresses: SavedAddress[]; defaults: { fullName: string; phone: string } }) {
   const router = useRouter();
@@ -50,7 +67,7 @@ export function AddressBook({ addresses, defaults }: { addresses: SavedAddress[]
           pending={pending}
           error={error}
           onCancel={addresses.length ? () => setEditing(null) : undefined}
-          onSave={(v) => run(() => saveAddressAction(v, editing === "new" ? undefined : editing.id), () => setEditing(null))}
+          onSave={(v) => run(() => saveAddressAction({ ...v, line: v.street.trim() ? "" : v.line }, editing === "new" ? undefined : editing.id), () => setEditing(null))}
         />
       )}
       <ul className="mt-5 grid gap-4 md:grid-cols-2">
@@ -63,7 +80,7 @@ export function AddressBook({ addresses, defaults }: { addresses: SavedAddress[]
             <p className="mt-2 text-sm text-ink-900">
               {a.fullName} · {a.phone}
               <br />
-              {a.neighbourhood}, {a.line}
+              {a.neighbourhood} Mah., {a.line}
               <br />
               {a.district} / {a.city}
             </p>
@@ -115,15 +132,31 @@ function AddressEditor({
       }}
       className="mt-5 grid gap-4 rounded-card border border-line bg-white p-5 sm:grid-cols-2"
     >
-      <FormField label="Adres başlığı" hint="Örn. Ev, İş">{(id, d) => <input id={id} value={v.title} onChange={set("title")} required maxLength={30} aria-describedby={d} className={inputCls} />}</FormField>
+      <fieldset className="sm:col-span-2">
+        <legend className="mb-1.5 text-sm font-semibold text-ink-900">Adres adı</legend>
+        <div className="flex gap-2">
+          {["Ev", "İş", "Diğer"].map((t) => (
+            <button key={t} type="button" aria-pressed={v.title === t} onClick={() => setV((s) => ({ ...s, title: t }))} className={`min-h-[44px] flex-1 rounded-xl border font-bold ${v.title === t ? "border-forest-950 bg-forest-950 text-white" : "border-line bg-white"}`}>
+              {t}
+            </button>
+          ))}
+        </div>
+      </fieldset>
       <FormField label="Alıcı ad soyad">{(id) => <input id={id} value={v.fullName} onChange={set("fullName")} autoComplete="name" required minLength={3} className={inputCls} />}</FormField>
       <FormField label="Telefon">{(id) => <input id={id} value={v.phone} onChange={set("phone")} type="tel" inputMode="tel" autoComplete="tel" required className={inputCls} />}</FormField>
       <FormField label="İl">{(id) => <input id={id} value={v.city} onChange={set("city")} autoComplete="address-level1" required className={inputCls} />}</FormField>
       <FormField label="İlçe">{(id) => <input id={id} value={v.district} onChange={set("district")} autoComplete="address-level2" required className={inputCls} />}</FormField>
       <FormField label="Mahalle">{(id) => <input id={id} value={v.neighbourhood} onChange={set("neighbourhood")} required className={inputCls} />}</FormField>
-      <FormField label="Açık adres" className="sm:col-span-2">
-        {(id) => <textarea id={id} value={v.line} onChange={set("line")} autoComplete="street-address" required minLength={5} rows={3} className={inputCls} />}
+      <FormField label="Cadde / sokak" className="sm:col-span-2">{(id) => <input id={id} value={v.street} onChange={set("street")} autoComplete="address-line1" required={!v.line} className={inputCls} />}</FormField>
+      <div className="grid grid-cols-3 gap-3 sm:col-span-2">
+        <FormField label="Bina no">{(id) => <input id={id} value={v.buildingNo} onChange={set("buildingNo")} required={!!v.street} className={inputCls} />}</FormField>
+        <FormField label="Kat">{(id) => <input id={id} value={v.floor} onChange={set("floor")} className={inputCls} />}</FormField>
+        <FormField label="Daire">{(id) => <input id={id} value={v.flat} onChange={set("flat")} className={inputCls} />}</FormField>
+      </div>
+      <FormField label="Adres tarifi" hint="İsteğe bağlı. Örn. eczanenin üstü, mavi kapı." className="sm:col-span-2">
+        {(id, d) => <input id={id} value={v.directions} onChange={set("directions")} aria-describedby={d} className={inputCls} />}
       </FormField>
+      {!v.street && v.line && <p className="text-sm text-ink-600 sm:col-span-2">Kayıtlı adres: {v.line}. Cadde/sokak yazarsanız yenisiyle değiştirilir.</p>}
       <label className="flex items-center gap-3 text-sm sm:col-span-2">
         <input type="checkbox" checked={v.isDefault} onChange={(e) => setV((s) => ({ ...s, isDefault: e.target.checked }))} className="h-5 w-5 accent-forest-900" />
         Varsayılan adresim olsun

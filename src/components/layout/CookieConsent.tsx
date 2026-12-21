@@ -22,7 +22,8 @@ const read = (): Choice | null => {
  * script is not loaded at all until the visitor accepts. Essential cookies
  * (login, cart) need no consent.
  */
-export function CookieConsent({ gaId }: { gaId: string }) {
+/** Shown on every first visit (as in the theme). Analytics loads only after "Tümünü kabul et", and only if a GA id is set. */
+export function CookieConsent({ gaId }: { gaId: string | null }) {
   const [choice, setChoice] = useState<Choice | null>(null);
   const [open, setOpen] = useState(false);
 
@@ -56,7 +57,7 @@ export function CookieConsent({ gaId }: { gaId: string }) {
 
   return (
     <>
-      {choice === "accepted" && (
+      {choice === "accepted" && gaId && (
         <>
           <Script src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`} strategy="afterInteractive" />
           <Script id="ga-init" strategy="afterInteractive">
@@ -65,23 +66,22 @@ export function CookieConsent({ gaId }: { gaId: string }) {
         </>
       )}
       {open && (
-        <div role="dialog" aria-modal="false" aria-labelledby="cookie-title" className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-2xl rounded-card border border-line bg-white p-5 shadow-card sm:inset-x-6">
-          <h2 id="cookie-title" className="font-display text-xl text-forest-900">
-            Çerez tercihleri
+        <div role="region" aria-labelledby="cookie-title" className="fixed inset-x-4 bottom-[76px] z-[30] mx-auto max-w-[640px] rounded-2xl bg-white p-4 text-[15px] shadow-[0_10px_30px_#0005] md:bottom-4">
+          <h2 id="cookie-title" className="font-bold text-ink-900">
+            Çerezler
           </h2>
-          <p className="mt-2 text-sm text-ink-900">
-            Sitenin çalışması için gerekli çerezler (oturum, sepet) her zaman kullanılır. Ziyaret istatistikleri için analiz çerezlerini (Google Analytics) yalnızca onay verirseniz kullanırız. Ayrıntılar:{" "}
-            <Link href="/yasal/cerez-politikasi" className="font-semibold text-forest-900 underline underline-offset-4">
+          <p className="mt-1 text-ink-900">
+            Site için gerekli çerezleri kullanırız. Ölçüm çerezleri yalnızca izin verirseniz çalışır.{" "}
+            <Link href="/yasal/cerez-politikasi" className="underline underline-offset-2">
               Çerez Politikası
             </Link>
-            .
           </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" onClick={() => decide("accepted")} className="btn-primary min-h-[44px]">
-              Kabul et
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            <button type="button" onClick={() => decide("rejected")} className="min-h-[44px] flex-1 rounded-[10px] border border-forest-900 px-3 font-bold text-forest-900">
+              Sadece gerekli
             </button>
-            <button type="button" onClick={() => decide("rejected")} className="btn-secondary min-h-[44px]">
-              Reddet
+            <button type="button" onClick={() => decide("accepted")} className="min-h-[44px] flex-1 rounded-[10px] border border-forest-950 bg-forest-950 px-3 font-bold text-white">
+              Tümünü kabul et
             </button>
           </div>
         </div>

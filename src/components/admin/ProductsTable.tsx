@@ -128,8 +128,8 @@ export function ProductsTable({
                   className={btn.ghost}
                   onClick={() => run(() => quickProductAction(p.id, { featured: !p.featured }))}
                   aria-pressed={p.featured}
-                  aria-label={p.featured ? "Öne çıkanlardan kaldır" : "Ana sayfada öne çıkar"}
-                  title={p.featured ? "Öne çıkan" : "Öne çıkar"}
+                  aria-label={p.featured ? "Çok satanlardan kaldır" : "Çok satan yap"}
+                  title={p.featured ? "Çok satan" : "Çok satan yap"}
                 >
                   <Star className={`h-4 w-4 ${p.featured ? "fill-gold-400 text-gold-600" : "text-ink-600"}`} />
                 </button>

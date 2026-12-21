@@ -3,6 +3,7 @@ import { ChevronRight, Package } from "lucide-react";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { StatusBadge } from "@/components/account/StatusBadge";
 import { FormNotice } from "@/components/account/form";
+import { ReorderButton } from "@/components/account/OrderExtras";
 import { requireCustomer } from "@/lib/customer/auth";
 import { listCustomerOrders } from "@/lib/orders/service";
 import { formatTry } from "@/lib/catalog/query";
@@ -31,7 +32,7 @@ export default async function MyOrdersPage({ searchParams }: { searchParams: { s
       ) : (
         <ul className="mt-5 space-y-3">
           {orders.map((o) => (
-            <li key={o.id}>
+            <li key={o.id} className="relative">
               <Link href={`/hesabim/siparisler/${o.seq}`} className="flex items-center gap-4 rounded-card border border-line bg-white p-4 transition-shadow hover:shadow-card sm:p-5">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -49,6 +50,7 @@ export default async function MyOrdersPage({ searchParams }: { searchParams: { s
                 </div>
                 <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-gold-600" />
               </Link>
+              <ReorderButton items={o.items} className="mt-2 bg-white" />
             </li>
           ))}
         </ul>

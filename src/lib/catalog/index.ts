@@ -65,18 +65,32 @@ export async function getCategory(slug: string): Promise<Category | undefined> {
   return (await getCategories()).find((c) => c.slug === slug);
 }
 
+/** Average rating and count of published reviews per product id. */
+const getRatings = cache(async (): Promise<Map<string, { avg: number; count: number }>> => {
+  const rows = await prisma.productReview.groupBy({ by: ["productId"], where: { isPublished: true }, _avg: { rating: true }, _count: { _all: true } });
+  return new Map(rows.map((r) => [r.productId, { avg: Math.round((r._avg.rating ?? 0) * 10) / 10, count: r._count._all }]));
+});
+
+const withRating = (p: Product, ratings: Map<string, { avg: number; count: number }>): Product => {
+  const r = ratings.get(p.id);
+  return r ? { ...p, rating: r } : p;
+};
+
 export const getProducts = cache(async (): Promise<Product[]> => {
-  const rows = await prisma.product.findMany({
-    where: publicProductWhere,
-    include: productInclude,
-    orderBy: [{ category: { sortOrder: "asc" } }, { sortOrder: "asc" }, { name: "asc" }],
-  });
-  return rows.map(toProduct);
+  const [rows, ratings] = await Promise.all([
+    prisma.product.findMany({
+      where: publicProductWhere,
+      include: productInclude,
+      orderBy: [{ category: { sortOrder: "asc" } }, { sortOrder: "asc" }, { name: "asc" }],
+    }),
+    getRatings(),
+  ]);
+  return rows.map((r) => withRating(toProduct(r), ratings));
 });
 
 export async function getProduct(slug: string): Promise<Product | undefined> {
-  const row = await prisma.product.findFirst({ where: { slug, ...publicProductWhere }, include: productInclude });
-  return row ? toProduct(row) : undefined;
+  const [row, ratings] = await Promise.all([prisma.product.findFirst({ where: { slug, ...publicProductWhere }, include: productInclude }), getRatings()]);
+  return row ? withRating(toProduct(row), ratings) : undefined;
 }
 
 export async function getFeaturedProducts(limit = 4): Promise<Product[]> {

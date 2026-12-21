@@ -128,25 +128,62 @@ const phoneField = z
     return n ?? "";
   });
 
+const optPart = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .nullable()
+    .transform((v) => v || null);
+
 const addressFields = {
   fullName: z.string().trim().min(3, "Alıcı adı en az 3 karakter olmalı.").max(80),
   phone: phoneField,
   city: z.string().trim().min(2, "İl girin.").max(40),
   district: z.string().trim().min(2, "İlçe seçin.").max(60),
   neighbourhood: z.string().trim().min(2, "Mahalle girin.").max(80),
-  line: z.string().trim().min(5, "Açık adresi (cadde, sokak, bina ve daire no) girin.").max(300),
+  /** Single-line address; built from the parts below when a street is given */
+  line: z.string().trim().max(300).optional().default(""),
+  street: optPart(160),
+  buildingNo: optPart(20),
+  floor: optPart(20),
+  flat: optPart(20),
+  directions: optPart(200),
 };
-export const addressInput = z.object({ title: z.string().trim().min(1).max(30).default("Ev"), ...addressFields, isDefault: z.boolean().default(false) });
+
+type AddressParts = { line: string; street: string | null; buildingNo: string | null; floor: string | null; flat: string | null; directions: string | null };
+
+/** "Cemil Çiçek Cd. No:21 Kat:2 D:5 — eczanenin yanı" */
+export function composeAddressLine(a: Omit<AddressParts, "line">): string {
+  if (!a.street) return "";
+  const main = [a.street, a.buildingNo && `No:${a.buildingNo}`, a.floor && `Kat:${a.floor}`, a.flat && `D:${a.flat}`].filter(Boolean).join(" ");
+  return [main, a.directions].filter(Boolean).join(" — ");
+}
+
+function withLine<T extends AddressParts>(a: T, ctx: z.RefinementCtx): T {
+  if (a.street && !a.buildingNo) ctx.addIssue({ code: "custom", path: ["buildingNo"], message: "Bina numarasını yazın." });
+  const line = a.street ? composeAddressLine(a) : a.line;
+  if (line.length < 5) ctx.addIssue({ code: "custom", path: ["street"], message: "Cadde/sokak ve bina numarasını yazın." });
+  return { ...a, line };
+}
+
+const addressObject = z.object(addressFields).transform(withLine);
+export const addressInput = z.object({ title: z.string().trim().min(1).max(30).default("Ev"), ...addressFields, isDefault: z.boolean().default(false) }).transform(withLine);
 export type AddressInput = z.input<typeof addressInput>;
 
 export const placeOrderInput = z.object({
   items: cartInput.min(1, "Sepetiniz boş."),
   addressId: z.string().optional(),
-  address: z.object(addressFields).optional(),
+  address: addressObject.optional(),
   saveAddress: z.boolean().default(false),
+  /** Name for the saved address: Ev, İş or Diğer */
+  addressTitle: z.enum(["Ev", "İş", "Diğer"]).optional(),
   payment: z.enum(["CASH_ON_DELIVERY", "CARD_ON_DELIVERY"], { errorMap: () => ({ message: "Ödeme yöntemi seçin." }) }),
   slot: z.string().min(1, "Teslimat günü ve saatini seçin.").max(20),
   note: z.string().trim().max(500).optional(),
+  /** Card message when the order is a gift */
+  giftNote: z.string().trim().max(200).optional(),
   /** Pre-information form + distance sales contract read and accepted */
   contractsAccepted: z.boolean(),
   /** Client-generated per checkout; a repeated submit returns the same order */
@@ -177,12 +214,24 @@ export async function placeOrder(customer: Buyer, raw: PlaceOrderInput, ctx: { i
 
   if (!customer && !input.guest) throw new OrderError("Üye olmadan sipariş için e-posta adresinizi girin.");
 
-  let addr: z.infer<z.ZodObject<typeof addressFields>>;
+  let addr: z.output<typeof addressObject>;
   if (input.addressId) {
     if (!customer) throw new OrderError("Teslimat adresi gerekli.");
     const a = await prisma.customerAddress.findFirst({ where: { id: input.addressId, customerId: customer.id } });
     if (!a) throw new OrderError("Seçilen adres bulunamadı.");
-    addr = { fullName: a.fullName, phone: a.phone, city: a.city, district: a.district, neighbourhood: a.neighbourhood, line: a.line };
+    addr = {
+      fullName: a.fullName,
+      phone: a.phone,
+      city: a.city,
+      district: a.district,
+      neighbourhood: a.neighbourhood,
+      line: a.line,
+      street: a.street,
+      buildingNo: a.buildingNo,
+      floor: a.floor,
+      flat: a.flat,
+      directions: a.directions,
+    };
   } else if (input.address) {
     addr = input.address;
   } else throw new OrderError("Teslimat adresi gerekli.");
@@ -221,7 +270,7 @@ export async function placeOrder(customer: Buyer, raw: PlaceOrderInput, ctx: { i
       const slot = await reserveSlot(tx, input.slot);
       if (customer && !input.addressId && input.saveAddress) {
         const count = await tx.customerAddress.count({ where: { customerId: customer.id } });
-        if (count < 10) await tx.customerAddress.create({ data: { customerId: customer.id, title: "Ev", ...addr, isDefault: count === 0 } });
+        if (count < 10) await tx.customerAddress.create({ data: { customerId: customer.id, title: input.addressTitle ?? "Ev", ...addr, isDefault: count === 0 } });
       }
       if (!customer) await tx.loginAttempt.create({ data: { key: `order:ip:${ctx.ip}`, success: true } });
       const created = await tx.order.create({
@@ -238,6 +287,7 @@ export async function placeOrder(customer: Buyer, raw: PlaceOrderInput, ctx: { i
           neighbourhood: addr.neighbourhood,
           addressLine: addr.line,
           note: input.note || null,
+          giftNote: input.giftNote || null,
           deliveryZoneName: quote.zone!.name,
           deliveryDate: slot.deliveryDate,
           slotStart: slot.slotStart,
@@ -321,6 +371,7 @@ export function serializeOrder(o: OrderRow) {
     customerEmail: o.customerEmail,
     address: { city: o.city, district: o.district, neighbourhood: o.neighbourhood, line: o.addressLine },
     note: o.note,
+    giftNote: o.giftNote,
     delivery: {
       zone: o.deliveryZoneName,
       date: o.deliveryDate.toISOString().slice(0, 10),

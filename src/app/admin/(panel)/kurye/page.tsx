@@ -97,6 +97,7 @@ export default async function CourierPage({ searchParams }: { searchParams: { ta
                             {o.address.district} / {o.address.city} · {o.delivery.zone}
                           </div>
                           {o.note && <div className="mt-1 text-xs font-semibold text-forest-900">Not: {o.note}</div>}
+                          {o.giftNote && <div className="mt-1 text-xs font-semibold text-gold-600">Hediye notu: {o.giftNote}</div>}
                         </td>
                         <td className="py-3 pr-3 text-right text-base font-bold">{formatTry(o.total)}</td>
                         <td className="py-3 pr-3">

@@ -1,35 +1,22 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { AlertTriangle, Banknote, CalendarClock, CreditCard, FileText, Mail, MapPin, ShoppingBag, UserRound } from "lucide-react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { ShoppingBag } from "lucide-react";
 import { deliveryDaysAction, placeOrderAction } from "@/app/shop-actions";
 import { formatTry } from "@/lib/catalog/query";
 import { CONFIRM_BUTTON_TEXT, PAYMENT_LABEL, formatDeliveryWindow, type PaymentKey } from "@/lib/orders/labels";
-import { DELIVERY_CITY, deliveryDistricts, matchZone, type DayOption, type PublicZone } from "@/lib/delivery/shared";
+import { DELIVERY_CITY, type DayOption } from "@/lib/delivery/shared";
 import { contractVars, renderLegal, type LegalSection } from "@/lib/legal/pages";
 import type { SellerInfo } from "@/lib/settings";
 import { useSite } from "@/components/layout/SiteProvider";
 import { StatePanel } from "@/components/ui/StatePanel";
-import { FormError, FormField, inputCls } from "@/components/account/form";
+import { FormError } from "@/components/account/form";
+import { addressText, relativeDay, useDelivery } from "@/components/shop/DeliveryProvider";
 import { cn } from "@/lib/utils";
 import { useCart } from "./CartProvider";
 import { useQuote } from "./useQuote";
-import { OrderTotals } from "./CartView";
-
-export interface SavedAddress {
-  id: string;
-  title: string;
-  fullName: string;
-  phone: string;
-  city: string;
-  district: string;
-  neighbourhood: string;
-  line: string;
-  isDefault: boolean;
-}
 
 export interface CheckoutDoc {
   slug: string;
@@ -40,19 +27,21 @@ export interface CheckoutDoc {
 const newKey = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 
+const field = "mt-1 block h-[50px] w-full rounded-xl border border-[#cfc6b0] bg-white px-3 text-base font-normal outline-none focus:border-forest-900 focus:ring-2 focus:ring-forest-900/20";
+const box = "rounded-2xl border border-[#e6dcc4] bg-white p-4 sm:p-5";
+const h2 = "mb-3 font-display text-[22px] font-bold text-forest-900";
+const tl = (n: number) => formatTry(n);
+
+/** Theme checkout: Nereye / Ne zaman / Size nasıl ulaşalım / Kapıda nasıl ödeyeceksiniz. Members and guests. */
 export function CheckoutForm({
-  addresses,
   customer,
-  zones,
   initialDays,
   docs,
   seller,
   sellerPhone,
 }: {
-  addresses: SavedAddress[];
   /** null = guest checkout */
   customer: { name: string; phone: string; email: string } | null;
-  zones: PublicZone[];
   initialDays: DayOption[];
   docs: CheckoutDoc[];
   seller: SellerInfo;
@@ -60,34 +49,37 @@ export function CheckoutForm({
 }) {
   const site = useSite();
   const cart = useCart();
+  const d = useDelivery();
   const router = useRouter();
+  const a = d.address;
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const districts = useMemo(() => deliveryDistricts(zones), [zones]);
-  const inArea = (a: { city: string; district: string; neighbourhood: string }) => a.city.trim().toLocaleLowerCase("tr-TR") === "konya" && !!matchZone(zones, a.district, a.neighbourhood);
-  const firstOk = addresses.find((a) => a.isDefault && inArea(a)) ?? addresses.find(inArea);
-  const [addressId, setAddressId] = useState<string>(firstOk?.id ?? "new");
-  const [addr, setAddr] = useState({ fullName: customer?.name ?? "", phone: customer?.phone ?? "", city: DELIVERY_CITY, district: "", neighbourhood: "", line: "" });
-  const [saveAddress, setSaveAddress] = useState(true);
+  const [days, setDays] = useState(initialDays);
+  const [day, setDay] = useState(initialDays.find((x) => x.slots.some((s) => !s.full))?.date ?? initialDays[0]?.date ?? "");
+  const [slot, setSlot] = useState<string | null>(null);
+  const [name, setName] = useState(customer?.name ?? "");
+  const [phone, setPhone] = useState(customer?.phone ?? "");
   const [email, setEmail] = useState("");
   const [kvkk, setKvkk] = useState(false);
-  const [days, setDays] = useState(initialDays);
-  const [slot, setSlot] = useState<string | null>(null);
-  const methods = [
-    site.orders.cash && { id: "CASH_ON_DELIVERY" as PaymentKey, label: "Kapıda nakit", text: "Teslimatta nakit ödeyin.", Icon: Banknote },
-    site.orders.card && { id: "CARD_ON_DELIVERY" as PaymentKey, label: "Kapıda kart", text: "Teslimatta kredi veya banka kartıyla ödeyin.", Icon: CreditCard },
-  ].filter(Boolean) as { id: PaymentKey; label: string; text: string; Icon: typeof Banknote }[];
-  const [payment, setPayment] = useState<PaymentKey | null>(methods.length === 1 ? methods[0].id : null);
   const [note, setNote] = useState("");
+  const [gift, setGift] = useState(false);
+  const [giftNote, setGiftNote] = useState("");
+  const methods = [site.orders.cash && ("CASH_ON_DELIVERY" as PaymentKey), site.orders.card && ("CARD_ON_DELIVERY" as PaymentKey)].filter(Boolean) as PaymentKey[];
+  const [payment, setPayment] = useState<PaymentKey | null>(methods[0] ?? null);
   const [accepted, setAccepted] = useState(false);
   const [placed, setPlaced] = useState(false);
   // One key per checkout page: a double click or retry can never create a second order.
   const idemKey = useRef<string>("");
   if (!idemKey.current) idemKey.current = newKey();
 
-  const chosen = addressId === "new" ? addr : addresses.find((a) => a.id === addressId) ?? addr;
-  const { quote, loading } = useQuote({ district: chosen.district, neighbourhood: chosen.neighbourhood });
-  const district = districts.find((d) => d.district === addr.district);
+  // Fill name/phone from the chosen address the first time (account addresses carry them).
+  useEffect(() => {
+    if (a?.fullName && !name) setName(a.fullName);
+    if (a?.phone && !phone) setPhone(a.phone);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [a?.key]);
+
+  const { quote, loading } = useQuote({ district: a?.district ?? "", neighbourhood: a?.neighbourhood ?? "" });
 
   // Slots close over time and fill up: refresh every minute while the page is open.
   useEffect(() => {
@@ -97,10 +89,11 @@ export function CheckoutForm({
     }, 60_000);
     return () => clearInterval(t);
   }, []);
-  const slotOption = days.flatMap((d) => d.slots).find((s) => s.key === slot);
+  const slotOption = days.flatMap((x) => x.slots).find((s) => s.key === slot);
   useEffect(() => {
     if (slot && (!slotOption || slotOption.full)) setSlot(null);
   }, [slot, slotOption]);
+  const dayOption = days.find((x) => x.date === day) ?? days[0];
 
   if (!site.orders.enabled) {
     return <StatePanel icon={ShoppingBag} title="Online sipariş şu anda kapalı" text="Siparişleriniz için WhatsApp üzerinden bize yazabilirsiniz." />;
@@ -120,8 +113,8 @@ export function CheckoutForm({
   const vars = contractVars({
     seller,
     sellerPhone,
-    buyer: { name: chosen.fullName, phone: chosen.phone, email: buyerEmail },
-    address: chosen.district ? [chosen.neighbourhood && `${chosen.neighbourhood} Mah.`, chosen.line.trim(), `${chosen.district} / ${chosen.city}`].filter(Boolean).join(", ") : "",
+    buyer: { name, phone, email: buyerEmail },
+    address: a ? `${addressText(a)}, ${a.district} / ${DELIVERY_CITY}` : "",
     deliveryWindow: slotOption ? formatDeliveryWindow(slotOption.date, slotOption.start, slotOption.end) : "",
     lines: (quote?.lines ?? []).map((l) => ({ name: l.name, variant: l.variant, qty: l.qty, unitPrice: l.unitPrice, lineTotal: l.lineTotal })),
     subtotal: quote?.subtotal ?? 0,
@@ -132,30 +125,49 @@ export function CheckoutForm({
 
   const blockReason = (): string | null => {
     if (problems.length) return "Sepetinizdeki bazı ürünler sipariş edilemiyor. Lütfen sepetinizi güncelleyin.";
+    if (!a) return "Teslimat adresinizi seçin.";
+    if (d.noService || quote?.outOfArea) return "Bu mahalleye henüz teslimat yapmıyoruz.";
+    if (quote?.minOrderShortfall != null) return `Bu mahalle için en az sipariş tutarına ${tl(quote.minOrderShortfall)} kaldı.`;
+    if (!slot) return "Teslimat günü ve saatini seçin.";
+    if (name.trim().length < 3) return "Adınızı ve soyadınızı yazın.";
+    if (phone.replace(/\D/g, "").length < 10) return "Cep telefonunuzu yazın.";
     if (!customer && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return "E-posta adresinizi girin.";
     if (!customer && !kvkk) return "KVKK aydınlatma metnini okuduğunuzu onaylayın.";
-    if (!chosen.district) return "Teslimat ilçesini seçin.";
-    if (quote?.outOfArea) return "Bu adres teslimat bölgemizin dışında.";
-    if (!slot) return "Teslimat günü ve saatini seçin.";
     if (!payment) return "Ödeme yöntemi seçin.";
-    if (quote?.minOrderShortfall != null) return `Bu bölge için en az sipariş tutarına ${formatTry(quote.minOrderShortfall)} kaldı.`;
     if (!accepted) return "Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi’ni onaylayın.";
     return null;
   };
+  const reason = blockReason();
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (pending) return;
-    const reason = blockReason();
     if (reason) return setError(reason);
     setError(null);
+    const notes = note.trim();
     start(async () => {
       const r = await placeOrderAction({
         items: cart.items.map(({ slug, variant, qty }) => ({ slug, variant, qty })),
-        ...(addressId === "new" ? { address: addr, saveAddress: !!customer && saveAddress } : { addressId }),
+        address: {
+          fullName: name.trim(),
+          phone: phone.trim(),
+          city: DELIVERY_CITY,
+          district: a!.district,
+          neighbourhood: a!.neighbourhood,
+          street: a!.street || undefined,
+          buildingNo: a!.buildingNo || undefined,
+          floor: a!.floor || undefined,
+          flat: a!.flat || undefined,
+          directions: a!.directions || undefined,
+          line: a!.street ? undefined : a!.line,
+        },
+        addressTitle: a!.title,
+        // Members keep addresses chosen on this device; account addresses are already saved.
+        saveAddress: !!customer && !a!.id,
         payment: payment!,
         slot: slot!,
-        note: note.trim() || undefined,
+        note: notes || undefined,
+        giftNote: gift && giftNote.trim() ? giftNote.trim() : undefined,
         contractsAccepted: accepted,
         idempotencyKey: idemKey.current,
         ...(customer ? {} : { guest: { email: email.trim(), kvkk: true as const } }),
@@ -163,8 +175,8 @@ export function CheckoutForm({
       if (!r.ok) {
         setError(r.error);
         // Slot may have filled up meanwhile.
-        const d = await deliveryDaysAction();
-        if (d.ok) setDays(d.data!);
+        const x = await deliveryDaysAction();
+        if (x.ok) setDays(x.data!);
         return;
       }
       setPlaced(true);
@@ -173,221 +185,183 @@ export function CheckoutForm({
     });
   };
 
-  const setA = (k: keyof typeof addr) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
-    setAddr((a) => ({ ...a, [k]: e.target.value, ...(k === "district" ? { neighbourhood: "" } : {}) }));
-
   return (
-    <form onSubmit={submit} noValidate className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
-      <div className="space-y-6">
+    <form onSubmit={submit} noValidate className="mx-auto grid max-w-[1000px] gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="space-y-4">
         {!customer && (
-          <section aria-labelledby="contact-title" className="rounded-card border border-line bg-white p-5 sm:p-6">
-            <h2 id="contact-title" className="flex items-center gap-2 font-display text-2xl text-forest-900">
-              <UserRound aria-hidden="true" className="h-5 w-5 text-gold-600" /> İletişim
-            </h2>
-            <p className="mt-2 rounded-lg bg-cream-100 px-3 py-2.5 text-sm text-ink-900">
-              Üyeliğiniz var mı?{" "}
-              <Link href="/giris?next=%2Fsiparis" className="font-semibold text-forest-900 underline underline-offset-4">
-                Giriş yapın
-              </Link>{" "}
-              — adresleriniz ve siparişleriniz kayıtlı kalır. Üye olmadan da devam edebilirsiniz.
-            </p>
-            <div className="mt-4 grid gap-4">
-              <FormField label="E-posta" hint="Sipariş onayı ve sözleşme metinleri bu adrese gönderilir.">
-                {(id, d) => <input id={id} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required aria-describedby={d} className={inputCls} />}
-              </FormField>
-              <label className="flex items-start gap-3 text-sm">
+          <p className="rounded-xl bg-cream-100 px-4 py-3 text-[15px]">
+            Üyeliğiniz var mı?{" "}
+            <Link href="/giris?next=%2Fsiparis" className="font-bold text-forest-900 underline underline-offset-4">
+              Giriş yapın
+            </Link>
+            . Üye olmadan da sipariş verebilirsiniz.
+          </p>
+        )}
+
+        <section aria-labelledby="where" className={box}>
+          <h2 id="where" className={h2}>
+            Nereye gelelim?
+          </h2>
+          {a ? (
+            <div className="flex items-start justify-between gap-3 rounded-xl bg-cream-50 p-3.5">
+              <div className="min-w-0">
+                <b className="block">
+                  {a.title} · {addressText(a)}
+                </b>
+                <small className="block text-sm text-ink-600">
+                  {a.district} / {DELIVERY_CITY}
+                  {a.directions && ` · ${a.directions}`}
+                </small>
+                {d.zone && (
+                  <small className="mt-0.5 block text-sm text-[#1f7a4d]">
+                    Teslimat {d.zone.fee === 0 ? "ücretsiz" : tl(d.zone.fee)}
+                    {d.zone.freeDeliveryThreshold != null && `, ${tl(d.zone.freeDeliveryThreshold)} üzeri ücretsiz`}
+                  </small>
+                )}
+                {d.noService && <small className="mt-0.5 block text-sm font-semibold text-error">Bu mahalleye henüz teslimat yok.</small>}
+              </div>
+              <button type="button" onClick={() => d.openPicker()} className="min-h-[44px] shrink-0 rounded-[10px] border border-forest-900 px-3 font-bold text-forest-900">
+                Değiştir
+              </button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => d.openPicker()} className="btn-gold min-h-[50px] w-full font-extrabold">
+              Teslimat adresi seçin
+            </button>
+          )}
+        </section>
+
+        <section aria-labelledby="when" className={box}>
+          <h2 id="when" className={h2}>
+            Ne zaman gelelim?
+          </h2>
+          {days.length === 0 ? (
+            <p className="rounded-xl bg-cream-100 px-3 py-2.5 text-[15px]">Şu anda seçilebilecek teslimat saati yok. Lütfen daha sonra tekrar deneyin veya WhatsApp’tan yazın.</p>
+          ) : (
+            <>
+              <div role="radiogroup" aria-label="Gün" className="flex gap-2 overflow-x-auto pb-1">
+                {days.map((x) => (
+                  <button
+                    key={x.date}
+                    type="button"
+                    role="radio"
+                    aria-checked={x.date === dayOption?.date}
+                    onClick={() => setDay(x.date)}
+                    className={cn(
+                      "min-h-[54px] min-w-[84px] flex-none rounded-xl border px-3 text-[15px] font-bold leading-tight",
+                      x.date === dayOption?.date ? "border-forest-950 bg-forest-950 text-white" : "border-[#e6dcc4] bg-white",
+                    )}
+                  >
+                    {relativeDay(x.date)}
+                    <small className={cn("block text-xs font-medium", x.date === dayOption?.date ? "text-[#d5dfd9]" : "text-ink-600")}>
+                      {new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${x.date}T12:00:00Z`))}
+                    </small>
+                  </button>
+                ))}
+              </div>
+              <div role="radiogroup" aria-label="Saat aralığı" className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {dayOption?.slots.map((s) => (
+                  <button
+                    key={s.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={slot === s.key}
+                    disabled={s.full}
+                    onClick={() => setSlot(s.key)}
+                    className={cn(
+                      "min-h-[50px] rounded-xl border px-2 text-[15px] font-bold",
+                      s.full ? "cursor-not-allowed border-dashed border-[#e6dcc4] text-ink-600 opacity-60" : slot === s.key ? "border-forest-950 bg-forest-950 text-white" : "border-[#e6dcc4] bg-white",
+                    )}
+                  >
+                    {s.start}–{s.end}
+                    {s.full ? <small className="block text-xs font-medium">Dolu</small> : s.remaining != null && s.remaining <= 3 && <small className="block text-xs font-medium">Son {s.remaining}</small>}
+                  </button>
+                ))}
+                {dayOption && dayOption.slots.length === 0 && <p className="col-span-full text-[15px] text-ink-600">Bu gün için saat kalmadı.</p>}
+              </div>
+            </>
+          )}
+        </section>
+
+        <section aria-labelledby="who" className={box}>
+          <h2 id="who" className={h2}>
+            Size nasıl ulaşalım?
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-sm font-semibold">
+              Ad soyad
+              <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required className={field} />
+            </label>
+            <label className="text-sm font-semibold">
+              Cep telefonu
+              <input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="tel" placeholder="05xx xxx xx xx" required className={field} />
+            </label>
+            {!customer && (
+              <label className="text-sm font-semibold sm:col-span-2">
+                E-posta <span className="font-normal text-ink-600">(sipariş onayı ve sözleşmeler gönderilir)</span>
+                <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" required className={field} />
+              </label>
+            )}
+            <label className="text-sm font-semibold sm:col-span-2">
+              Kuryeye not <span className="font-normal text-ink-600">(isteğe bağlı)</span>
+              <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Örn. zil çalışmıyor, arayın" className={field} />
+            </label>
+            <label className="flex min-h-[44px] items-center gap-2.5 text-[15px] sm:col-span-2">
+              <input type="checkbox" checked={gift} onChange={(e) => setGift(e.target.checked)} className="h-5 w-5 accent-forest-900" />
+              Bu bir hediye, pakete not ekleyin
+            </label>
+            {gift && (
+              <label className="text-sm font-semibold sm:col-span-2">
+                Hediye notu
+                <textarea value={giftNote} onChange={(e) => setGiftNote(e.target.value)} maxLength={200} rows={2} className={cn(field, "h-auto py-2.5")} />
+              </label>
+            )}
+            {!customer && (
+              <label className="flex items-start gap-2.5 text-sm sm:col-span-2">
                 <input type="checkbox" checked={kvkk} onChange={(e) => setKvkk(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-forest-900" />
                 <span>
                   Kişisel verilerimin siparişimin teslimi için işlenmesine ilişkin{" "}
-                  <Link href="/yasal/kvkk-aydinlatma-metni" target="_blank" className="font-semibold text-forest-900 underline underline-offset-4">
+                  <Link href="/yasal/kvkk-aydinlatma-metni" target="_blank" className="font-semibold underline underline-offset-4">
                     KVKK Aydınlatma Metni
                   </Link>
                   ’ni okudum.
                 </span>
               </label>
-            </div>
-          </section>
-        )}
-
-        <section aria-labelledby="addr-title" className="rounded-card border border-line bg-white p-5 sm:p-6">
-          <h2 id="addr-title" className="flex items-center gap-2 font-display text-2xl text-forest-900">
-            <MapPin aria-hidden="true" className="h-5 w-5 text-gold-600" /> Teslimat Adresi
-          </h2>
-          <div className="mt-2 text-sm text-ink-600">
-            {site.orders.deliveryAreaNote ?? `Yalnızca ${DELIVERY_CITY} içinde aşağıdaki bölgelere teslimat yapıyoruz.`}{" "}
-            <details className="inline">
-              <summary className="inline cursor-pointer font-semibold text-forest-900 underline underline-offset-4">Teslimat bölgeleri</summary>
-              <ul className="mt-2 space-y-1">
-                {zones.map((z) => (
-                  <li key={z.id}>
-                    <strong>{z.name}</strong> ({z.fee === 0 ? "ücretsiz" : formatTry(z.fee)}
-                    {z.minOrderAmount != null && `, en az ${formatTry(z.minOrderAmount)}`}): {z.areas.map((a) => (a.neighbourhoods.length ? `${a.district} — ${a.neighbourhoods.join(", ")}` : `${a.district} (tümü)`)).join("; ")}
-                  </li>
-                ))}
-              </ul>
-            </details>
+            )}
           </div>
-          {customer && addresses.length > 0 && (
-            <fieldset className="mt-4 space-y-3">
-              <legend className="sr-only">Adres seçin</legend>
-              {addresses.map((a) => {
-                const ok = inArea(a);
-                return (
-                  <label
-                    key={a.id}
-                    className={cn("flex items-start gap-3 rounded-lg border p-4", ok ? "cursor-pointer" : "cursor-not-allowed opacity-60", addressId === a.id ? "border-forest-900 bg-cream-100/60" : "border-line")}
-                  >
-                    <input type="radio" name="address" value={a.id} disabled={!ok} checked={addressId === a.id} onChange={() => setAddressId(a.id)} className="mt-1 h-5 w-5 accent-forest-900" />
-                    <span className="min-w-0 text-sm">
-                      <span className="block font-semibold text-forest-900">
-                        {a.title} · {a.fullName}
-                      </span>
-                      <span className="block text-ink-600">
-                        {a.neighbourhood}, {a.line}, {a.district} / {a.city}
-                      </span>
-                      <span className="block text-ink-600">{a.phone}</span>
-                      {!ok && <span className="mt-1 block font-semibold text-error">Teslimat bölgemizin dışında</span>}
-                    </span>
-                  </label>
-                );
-              })}
-              <label className={cn("flex cursor-pointer items-center gap-3 rounded-lg border p-4", addressId === "new" ? "border-forest-900 bg-cream-100/60" : "border-line")}>
-                <input type="radio" name="address" value="new" checked={addressId === "new"} onChange={() => setAddressId("new")} className="h-5 w-5 accent-forest-900" />
-                <span className="font-semibold text-forest-900">Yeni adres gir</span>
-              </label>
-            </fieldset>
-          )}
-
-          {addressId === "new" && (
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <FormField label="Alıcı ad soyad">{(id) => <input id={id} value={addr.fullName} onChange={setA("fullName")} autoComplete="name" required minLength={3} className={inputCls} />}</FormField>
-              <FormField label="Cep telefonu">{(id) => <input id={id} value={addr.phone} onChange={setA("phone")} type="tel" inputMode="tel" autoComplete="tel" required placeholder="05xx xxx xx xx" className={inputCls} />}</FormField>
-              <FormField label="İl">{(id) => <input id={id} value={DELIVERY_CITY} readOnly aria-readonly="true" className={`${inputCls} bg-cream-100`} />}</FormField>
-              <FormField label="İlçe">
-                {(id) => (
-                  <select id={id} value={addr.district} onChange={setA("district")} required className={inputCls}>
-                    <option value="">Seçin</option>
-                    {districts.map((d) => (
-                      <option key={d.district} value={d.district}>
-                        {d.district}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </FormField>
-              <FormField label="Mahalle" className="sm:col-span-2" hint={district && !district.whole ? "Bu ilçede yalnızca listelenen mahallelere teslimat yapıyoruz." : undefined}>
-                {(id, d) =>
-                  district && !district.whole ? (
-                    <select id={id} value={addr.neighbourhood} onChange={setA("neighbourhood")} required aria-describedby={d} className={inputCls}>
-                      <option value="">Seçin</option>
-                      {district.neighbourhoods.map((n) => (
-                        <option key={n} value={n}>
-                          {n}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <>
-                      <input id={id} value={addr.neighbourhood} onChange={setA("neighbourhood")} required list="kk-mahalleler" disabled={!addr.district} className={inputCls} />
-                      <datalist id="kk-mahalleler">
-                        {district?.neighbourhoods.map((n) => <option key={n} value={n} />)}
-                      </datalist>
-                    </>
-                  )
-                }
-              </FormField>
-              <FormField label="Açık adres" hint="Cadde, sokak, bina no, daire no ve varsa tarif." className="sm:col-span-2">
-                {(id, d) => <textarea id={id} value={addr.line} onChange={setA("line")} autoComplete="street-address" required minLength={5} rows={3} aria-describedby={d} className={inputCls} />}
-              </FormField>
-              {customer && (
-                <label className="flex items-center gap-3 text-sm sm:col-span-2">
-                  <input type="checkbox" checked={saveAddress} onChange={(e) => setSaveAddress(e.target.checked)} className="h-5 w-5 accent-forest-900" />
-                  Bu adresi sonraki siparişlerim için kaydet
-                </label>
-              )}
-            </div>
-          )}
-          {quote?.outOfArea && (
-            <p role="alert" className="mt-4 flex items-start gap-2 rounded-lg bg-error/5 px-3 py-2.5 text-sm font-medium text-error">
-              <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /> Bu adres teslimat bölgemizin dışında; bu adrese sipariş verilemiyor.
-            </p>
-          )}
         </section>
 
-        <section aria-labelledby="time-title" className="rounded-card border border-line bg-white p-5 sm:p-6">
-          <h2 id="time-title" className="flex items-center gap-2 font-display text-2xl text-forest-900">
-            <CalendarClock aria-hidden="true" className="h-5 w-5 text-gold-600" /> Teslimat Zamanı
+        <section aria-labelledby="pay" className={box}>
+          <h2 id="pay" className={h2}>
+            Kapıda nasıl ödeyeceksiniz?
           </h2>
-          {days.length === 0 ? (
-            <p className="mt-3 rounded-lg bg-cream-100 px-3 py-2.5 text-sm text-ink-900">Şu anda seçilebilecek teslimat saati yok. Lütfen daha sonra tekrar deneyin veya WhatsApp’tan yazın.</p>
-          ) : (
-            <div className="mt-4 space-y-4">
-              {days.map((d) => (
-                <fieldset key={d.date}>
-                  <legend className="text-sm font-semibold text-forest-900">{d.label}</legend>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {d.slots.map((s) => (
-                      <label
-                        key={s.key}
-                        className={cn(
-                          "flex min-h-[44px] items-center gap-2 rounded-lg border px-3 text-sm font-semibold",
-                          s.full ? "cursor-not-allowed border-line text-ink-600 line-through opacity-60" : "cursor-pointer",
-                          slot === s.key ? "border-forest-900 bg-forest-900 text-cream-50" : !s.full && "border-line bg-white text-forest-900 hover:border-forest-800",
-                        )}
-                      >
-                        <input type="radio" name="slot" value={s.key} disabled={s.full} checked={slot === s.key} onChange={() => setSlot(s.key)} className="sr-only" />
-                        {s.start}–{s.end}
-                        {s.full ? <span className="text-xs font-normal no-underline">(dolu)</span> : s.remaining != null && s.remaining <= 3 && <span className="text-xs font-normal">(son {s.remaining})</span>}
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section aria-labelledby="pay-title" className="rounded-card border border-line bg-white p-5 sm:p-6">
-          <h2 id="pay-title" className="font-display text-2xl text-forest-900">
-            Ödeme Yöntemi
-          </h2>
-          <p className="mt-1 text-sm text-ink-600">Ödemenizi sipariş size teslim edilirken yaparsınız. Sitede kart bilgisi alınmaz.</p>
-          <fieldset className="mt-4 grid gap-3 sm:grid-cols-2">
-            <legend className="sr-only">Ödeme yöntemi</legend>
-            {methods.map(({ id, label, text, Icon }) => (
-              <label key={id} className={cn("flex cursor-pointer items-start gap-3 rounded-lg border p-4", payment === id ? "border-forest-900 bg-cream-100/60" : "border-line")}>
-                <input type="radio" name="payment" value={id} checked={payment === id} onChange={() => setPayment(id)} className="mt-1 h-5 w-5 accent-forest-900" />
-                <span>
-                  <span className="flex items-center gap-2 font-semibold text-forest-900">
-                    <Icon aria-hidden="true" className="h-5 w-5 text-gold-600" /> {label}
-                  </span>
-                  <span className="mt-0.5 block text-sm text-ink-600">{text}</span>
-                </span>
-              </label>
+          <div role="radiogroup" aria-label="Ödeme yöntemi" className="grid grid-cols-2 gap-2">
+            {methods.map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={payment === m}
+                onClick={() => setPayment(m)}
+                className={cn("min-h-[54px] rounded-xl border px-3 text-[15px] font-bold", payment === m ? "border-forest-950 bg-forest-950 text-white" : "border-[#e6dcc4] bg-white")}
+              >
+                {m === "CASH_ON_DELIVERY" ? "Nakit" : "Kredi / banka kartı"}
+              </button>
             ))}
-          </fieldset>
+          </div>
+          <p className="mt-2 text-sm text-ink-600">Ödemeyi ürünler kapınıza geldiğinde yaparsınız. Sitede kart bilgisi istenmez.</p>
         </section>
 
-        <section aria-labelledby="note-title" className="rounded-card border border-line bg-white p-5 sm:p-6">
-          <h2 id="note-title" className="font-display text-2xl text-forest-900">
-            Sipariş Notu <span className="text-base font-normal text-ink-600">(isteğe bağlı)</span>
+        <section aria-labelledby="docs" className={box}>
+          <h2 id="docs" className={h2}>
+            Sözleşmeler
           </h2>
-          <label htmlFor="order-note" className="sr-only">
-            Sipariş notu
-          </label>
-          <textarea id="order-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={3} placeholder="Örn. zil çalışmıyor, kapıcıya bırakılabilir…" className={`${inputCls} mt-3`} />
-        </section>
-
-        <section aria-labelledby="docs-title" className="rounded-card border border-line bg-white p-5 sm:p-6">
-          <h2 id="docs-title" className="flex items-center gap-2 font-display text-2xl text-forest-900">
-            <FileText aria-hidden="true" className="h-5 w-5 text-gold-600" /> Sözleşmeler
-          </h2>
-          <p className="mt-1 text-sm text-ink-600">Siparişinizi onaylamadan önce lütfen okuyun. Bilgileriniz metne otomatik eklenir; onayladığınız metin siparişinizle saklanır{customer || email ? " ve e-postanıza gönderilir" : ""}.</p>
-          {docs.map((d, i) => (
-            <details key={d.slug} open={i === 0} className="mt-4 rounded-lg border border-line">
-              <summary className="cursor-pointer px-4 py-3 font-semibold text-forest-900">{d.title}</summary>
-              <div tabIndex={0} aria-label={d.title} className="max-h-72 overflow-y-auto border-t border-line px-4 py-3 text-sm leading-relaxed text-ink-900">
-                {renderLegal(d.sections, vars).map((s, j) => (
+          <p className="text-sm text-ink-600">Bilgileriniz metne otomatik eklenir; onayladığınız metin siparişinizle saklanır.</p>
+          {docs.map((doc) => (
+            <details key={doc.slug} className="mt-3 rounded-xl border border-[#e6dcc4]">
+              <summary className="min-h-[44px] cursor-pointer px-4 py-3 font-semibold">{doc.title}</summary>
+              <div tabIndex={0} aria-label={doc.title} className="max-h-72 overflow-y-auto border-t border-[#e6dcc4] px-4 py-3 text-sm leading-relaxed">
+                {renderLegal(doc.sections, vars).map((s, j) => (
                   <div key={j} className="mb-3">
                     {s.heading && <h3 className="font-semibold text-forest-900">{s.heading}</h3>}
                     {s.body.map((p, k) => (
@@ -403,73 +377,66 @@ export function CheckoutForm({
         </section>
       </div>
 
-      <aside aria-label="Sipariş özeti" className="h-fit rounded-card border border-line bg-white p-5 lg:sticky lg:top-28">
-        <h2 className="font-display text-2xl text-forest-900">Siparişiniz</h2>
-        <ul className="mt-4 divide-y divide-line">
+      <aside aria-label="Sipariş özeti" className={cn(box, "h-fit lg:sticky lg:top-44")}>
+        <h2 className={h2}>Siparişiniz</h2>
+        <ul className="space-y-1.5 text-[15px]">
           {cart.items.map((i) => {
             const l = quote?.lines.find((x) => x.slug === i.slug && x.variant === i.variant);
-            const img = l?.image ?? i.image;
             return (
-              <li key={`${i.slug}|${i.variant}`} className="flex items-center gap-3 py-3">
-                <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-md bg-cream-100">{img && <Image src={img.src} alt="" fill sizes="48px" className="object-cover" />}</span>
-                <span className="min-w-0 flex-1 text-sm">
-                  <span className="block truncate font-semibold text-forest-900">{l?.name ?? i.name}</span>
-                  <span className="text-ink-600">
-                    {i.variant} × {i.qty}
-                  </span>
-                  {l && !l.orderable && <span className="block font-medium text-error">{l.problem}</span>}
+              <li key={`${i.slug}|${i.variant}`} className="flex justify-between gap-3">
+                <span className="min-w-0">
+                  {i.qty} × {l?.name ?? i.name} <span className="text-ink-600">{i.variant}</span>
+                  {l && !l.orderable && <span className="block text-sm font-medium text-error">{l.problem}</span>}
                 </span>
-                <span className="shrink-0 text-sm font-semibold">{l?.lineTotal != null ? formatTry(l.lineTotal) : ""}</span>
+                <span className="shrink-0">{l?.lineTotal != null ? tl(l.lineTotal) : ""}</span>
               </li>
             );
           })}
         </ul>
-        <OrderTotals quote={quote} loading={loading} />
-        {slotOption && (
-          <p className="mt-3 flex items-start gap-2 text-sm text-forest-900">
-            <CalendarClock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
-            {formatDeliveryWindow(slotOption.date, slotOption.start, slotOption.end)}
-          </p>
-        )}
-        {payment && (
-          <p className="mt-1 text-sm text-ink-600">
-            Ödeme: {PAYMENT_LABEL[payment]}
-            {quote?.deliveryFee != null && <> — teslimatta {formatTry(quote.total)} ödeyeceksiniz.</>}
-          </p>
-        )}
-        {!customer && email && (
-          <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-600">
-            <Mail aria-hidden="true" className="h-4 w-4" /> {email}
-          </p>
-        )}
+        <dl className="mt-3 space-y-1.5 border-t border-[#e6dcc4] pt-3 text-[15px]">
+          <div className="flex justify-between">
+            <dt>Ürünler</dt>
+            <dd>{quote ? tl(quote.subtotal) : loading ? "…" : "—"}</dd>
+          </div>
+          <div className="flex justify-between">
+            <dt>Teslimat{a ? ` (${a.neighbourhood})` : ""}</dt>
+            <dd>{!quote || quote.deliveryFee == null ? "—" : quote.deliveryFee === 0 ? <span className="text-[#1f7a4d]">Ücretsiz</span> : tl(quote.deliveryFee)}</dd>
+          </div>
+          <div className="flex justify-between border-t border-[#e6dcc4] pt-2 text-lg font-extrabold">
+            <dt>Kapıda ödenecek</dt>
+            <dd>{quote ? tl(quote.total) : "—"}</dd>
+          </div>
+        </dl>
+        {slotOption && <p className="mt-2 text-sm text-ink-900">Teslimat: {formatDeliveryWindow(slotOption.date, slotOption.start, slotOption.end)}</p>}
+        {payment && <p className="text-sm text-ink-600">Ödeme: {PAYMENT_LABEL[payment]}</p>}
 
-        <label className="mt-5 flex items-start gap-3 text-sm">
+        <label className="mt-4 flex items-start gap-2.5 text-sm">
           <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-forest-900" />
           <span>
-            {docs.map((d, i) => (
-              <span key={d.slug}>
+            {docs.map((doc, i) => (
+              <span key={doc.slug}>
                 {i > 0 && (i === docs.length - 1 ? " ve " : ", ")}
-                <Link href={`/yasal/${d.slug}`} target="_blank" className="font-semibold text-forest-900 underline underline-offset-4">
-                  {d.title}
+                <Link href={`/yasal/${doc.slug}`} target="_blank" className="font-semibold underline underline-offset-4">
+                  {doc.title}
                 </Link>
               </span>
             ))}
             ’ni okudum, onaylıyorum.
           </span>
         </label>
-
-        <div className="mt-4">
+        <div className="mt-3">
           <FormError>{error ?? undefined}</FormError>
         </div>
-        <button type="submit" disabled={pending || loading || !quote} aria-busy={pending} className="btn-gold mt-4 w-full min-h-[56px] text-[16px] font-bold leading-tight">
+        <button
+          type="submit"
+          disabled={pending || loading || !quote}
+          aria-busy={pending}
+          className={cn("btn-gold mt-3 w-full min-h-[58px] text-[16px] font-extrabold leading-tight", reason && "opacity-70")}
+        >
           {pending ? "Sipariş gönderiliyor…" : CONFIRM_BUTTON_TEXT}
         </button>
-        <p className="mt-3 text-center text-xs text-ink-600">Bu düğmeye bastığınızda siparişiniz kesinleşir ve teslimatta ödeme yükümlülüğü doğar.</p>
-        {problems.length > 0 && (
-          <Link href="/sepet" className="mt-3 block text-center text-sm font-semibold text-forest-900 underline underline-offset-4">
-            Sepete dön
-          </Link>
-        )}
+        {reason && !error && <p className="mt-2 text-center text-sm text-ink-600">{reason}</p>}
+        <p className="mt-2 text-center text-xs text-ink-600">Bu düğmeye bastığınızda siparişiniz kesinleşir ve teslimatta ödeme yükümlülüğü doğar.</p>
       </aside>
     </form>
   );

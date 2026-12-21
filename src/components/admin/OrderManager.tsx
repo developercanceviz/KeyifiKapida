@@ -169,7 +169,12 @@ export function OrderManager({ order: o }: { order: SerializedOrder }) {
             </a>
             {o.note && (
               <p className="mt-3 rounded-lg bg-gold-200/40 px-3 py-2 text-sm">
-                <strong>Müşteri notu:</strong> {o.note}
+                <strong>Kuryeye not:</strong> {o.note}
+              </p>
+            )}
+            {o.giftNote && (
+              <p className="mt-2 rounded-lg bg-cream-100 px-3 py-2 text-sm">
+                <strong>🎁 Hediye notu (pakete eklenecek):</strong> {o.giftNote}
               </p>
             )}
           </Card>
