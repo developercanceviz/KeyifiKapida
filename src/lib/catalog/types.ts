@@ -11,6 +11,7 @@ export interface Category {
   icon: CategoryIcon;
   image?: { src: string; alt: string };
   sortOrder: number;
+  showOnHome: boolean;
 }
 
 export interface ProductVariant {

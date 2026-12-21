@@ -1,17 +1,25 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ChevronRight, Coffee, Dessert, Instagram, MapPin, Nut, Store } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronRight, Coffee, Dessert, Instagram, MapPin, MessageCircle, Nut, PackageCheck, Search, Store, Tag } from "lucide-react";
 import { ImageSlot } from "@/components/ui/ImageSlot";
 import { Ornament, SectionHeading, categoryIcons } from "@/components/ui/primitives";
 import { ProductGrid } from "@/components/product/ProductCard";
-import { getCategories, getFeaturedProducts } from "@/lib/catalog";
-import { getFaqGroups, getSettings } from "@/lib/settings";
+import { getCategories, getFeaturedProducts, getHomeCategorySections, type Category, type Product } from "@/lib/catalog";
+import { getActiveCampaigns, getFaqGroups, getSettings } from "@/lib/settings";
+import { cn } from "@/lib/utils";
 import { GENERIC_MESSAGE, whatsappUrl } from "@/lib/whatsapp";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 
 
 export default async function HomePage() {
-  const [cats, featured, settings, faq] = await Promise.all([getCategories(), getFeaturedProducts(4), getSettings(), getFaqGroups(false)]);
+  const [cats, featured, sections, campaigns, settings, faq] = await Promise.all([
+    getCategories(),
+    getFeaturedProducts(4),
+    getHomeCategorySections(3),
+    getActiveCampaigns(),
+    getSettings(),
+    getFaqGroups(false),
+  ]);
   const faqTeaser = faq.flatMap((g) => g.items).slice(0, 3);
   const heroImage = settings.hero.image;
   const shopPhotos = settings.shopPhotos;
@@ -78,6 +86,9 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Active campaigns (admin → Kampanyalar); hidden when none are running */}
+      {campaigns.length > 0 && <CampaignStrip campaigns={campaigns.slice(0, 2)} more={campaigns.length > 2} />}
+
       {/* Featured products */}
       <section aria-labelledby="featured-title" className="section-y">
         <div className="container-site">
@@ -88,6 +99,40 @@ export default async function HomePage() {
               Tüm Ürünleri Gör
               <ArrowRight aria-hidden="true" className="h-4 w-4" />
             </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* One row per category (admin → Kategoriler → “Ana sayfada ürün bölümü göster”, ordered by “Sıra”) */}
+      {sections.map(({ category, products }, i) => (
+        <CategoryRow key={category.slug} category={category} products={products} flip={i % 2 === 1} tinted={i % 2 === 0} />
+      ))}
+
+      {/* How ordering works — WhatsApp-first, no checkout */}
+      <section aria-labelledby="how-title" className="section-y border-t border-line">
+        <div className="container-site">
+          <SectionHeading id="how-title" title="Nasıl Sipariş Verilir?" />
+          <ol className="grid gap-5 md:grid-cols-3">
+            {[
+              { Icon: Search, title: "Ürünü seçin", text: "Kategorilere göz atın, ilgilendiğiniz ürünü ve gramajı belirleyin." },
+              { Icon: MessageCircle, title: "WhatsApp’tan yazın", text: "Ürün sayfasındaki WhatsApp düğmesi, ürün ve gramaj bilgisini içeren mesajı sizin için hazırlar." },
+              { Icon: PackageCheck, title: "Mağazamız teyit etsin", text: "Güncel stok, fiyat ve teslimat bilgisini mağazamız sizinle paylaşır." },
+            ].map(({ Icon, title, text }, n) => (
+              <li key={title} className="relative rounded-card border border-line bg-white p-6">
+                <span aria-hidden="true" className="absolute right-5 top-4 font-display text-[40px] leading-none text-gold-400/40">{n + 1}</span>
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-forest-900">
+                  <Icon aria-hidden="true" className="h-6 w-6 text-gold-200" />
+                </span>
+                <h3 className="mt-4 font-display text-[21px] text-forest-900">{title}</h3>
+                <p className="mt-1.5 text-ink-600">{text}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-8 text-center">
+            <a href={wa(GENERIC_MESSAGE)} target="_blank" rel="noopener noreferrer" className="btn-primary px-6" data-wa-source="home-steps">
+              <WhatsAppIcon className="h-6 w-6" />
+              WhatsApp’tan Yaz
+            </a>
           </div>
         </div>
       </section>
@@ -177,6 +222,86 @@ export default async function HomePage() {
         </section>
       )}
     </>
+  );
+}
+
+// Static class maps so Tailwind keeps them. With fewer products the tile widens to fill the row.
+const TILE_SPAN: Record<number, string> = { 1: "lg:col-span-3", 2: "lg:col-span-2", 3: "lg:col-span-1" };
+const GRID_SPAN: Record<number, string> = { 1: "lg:col-span-1 lg:grid-cols-1 xl:grid-cols-1", 2: "lg:col-span-2 lg:grid-cols-2 xl:grid-cols-2", 3: "lg:col-span-3 lg:grid-cols-3 xl:grid-cols-3" };
+
+/** A category's image tile beside up to three of its products; tile side alternates. */
+function CategoryRow({ category: c, products, flip, tinted }: { category: Category; products: Product[]; flip: boolean; tinted: boolean }) {
+  const titleId = `home-cat-${c.slug}`;
+  const n = Math.min(Math.max(products.length, 1), 3);
+  return (
+    <section aria-labelledby={titleId} className={cn("border-t border-line py-12 lg:py-16", tinted ? "bg-cream-100" : "paper")}>
+      <div className="container-site grid gap-5 lg:grid-cols-4 lg:gap-6">
+        <Link
+          href={`/kategori/${c.slug}`}
+          className={cn(
+            "on-dark group relative flex min-h-[190px] flex-col justify-end overflow-hidden rounded-card border border-gold-400/30 shadow-sm transition-shadow hover:shadow-card",
+            TILE_SPAN[n],
+            flip && "lg:order-last",
+          )}
+        >
+          <ImageSlot
+            image={c.image}
+            icon={categoryIcons[c.icon]}
+            tone="forest"
+            sizes={n === 3 ? "(max-width: 1024px) 100vw, 25vw" : "(max-width: 1024px) 100vw, 50vw"}
+            className="!absolute inset-0 h-full w-full transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
+          />
+          <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-forest-950/95 via-forest-950/60 to-forest-950/10" />
+          <span className={cn("relative block p-5 lg:p-6", n < 3 && "lg:max-w-md lg:p-8")}>
+            <h2 id={titleId} className="font-display text-[26px] font-medium text-white lg:text-[30px]">
+              {c.name}
+            </h2>
+            {c.intro && <span className="mt-2 line-clamp-3 block text-sm leading-relaxed text-cream-100/90">{c.intro}</span>}
+            <span className="mt-4 inline-flex items-center gap-1.5 font-semibold text-gold-200">
+              Tümünü gör
+              <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </span>
+        </Link>
+        {/* Mobile shows two products (one full row); desktop shows up to three. */}
+        <ProductGrid products={products} className={cn(GRID_SPAN[n], "[&>li:nth-child(3)]:hidden lg:[&>li:nth-child(3)]:block")} />
+      </div>
+    </section>
+  );
+}
+
+type CampaignRow = { slug: string; title: string; startsAt: Date; endsAt: Date };
+const fmtDate = (d: Date) => new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long" }).format(new Date(d));
+
+function CampaignStrip({ campaigns, more }: { campaigns: CampaignRow[]; more: boolean }) {
+  return (
+    <section aria-labelledby="campaigns-title" className="border-b border-gold-400/40 bg-gold-200/40">
+      <div className="container-site flex flex-col gap-4 py-6 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-start gap-3">
+          <Tag aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-gold-600" />
+          <div>
+            <h2 id="campaigns-title" className="font-display text-[22px] text-forest-900">
+              Güncel Kampanyalar
+            </h2>
+            <ul className="mt-1 space-y-1">
+              {campaigns.map((c) => (
+                <li key={c.slug} className="flex flex-wrap items-center gap-x-3 text-ink-900">
+                  <span className="font-semibold">{c.title}</span>
+                  <span className="inline-flex items-center gap-1 text-sm text-ink-600">
+                    <CalendarDays aria-hidden="true" className="h-4 w-4" />
+                    {fmtDate(c.startsAt)} – {fmtDate(c.endsAt)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <Link href="/kampanyalar" className="btn-secondary shrink-0">
+          {more ? "Tüm Kampanyalar" : "Kampanya Detayı"}
+          <ArrowRight aria-hidden="true" className="h-4 w-4" />
+        </Link>
+      </div>
+    </section>
   );
 }
 

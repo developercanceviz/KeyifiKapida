@@ -226,6 +226,7 @@ export const categoryInput = z.object({
   image: imageRef.nullable().optional(),
   sortOrder: z.number().int().min(0).max(1000).default(0),
   isActive: z.boolean().default(true),
+  showOnHome: z.boolean().default(true),
 });
 export type CategoryInput = z.input<typeof categoryInput>;
 
@@ -240,6 +241,7 @@ export async function listCategoriesAdmin() {
     image: c.imageUrl ? { src: c.imageUrl, alt: c.imageAlt ?? "" } : null,
     sortOrder: c.sortOrder,
     isActive: c.isActive,
+    showOnHome: c.showOnHome,
     productCount: c._count.products,
   }));
 }
@@ -258,6 +260,7 @@ export async function saveCategory(raw: CategoryInput, actor: Actor, idOrSlug?: 
     imageAlt: input.image?.alt ?? null,
     sortOrder: input.sortOrder,
     isActive: input.isActive,
+    showOnHome: input.showOnHome,
   };
   const saved = existing ? await prisma.category.update({ where: { id: existing.id }, data }) : await prisma.category.create({ data });
   await audit(actor, existing ? "update" : "create", "category", saved.id, saved.name);

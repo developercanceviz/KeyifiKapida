@@ -292,6 +292,7 @@ export function createMcpServer(key: { id: string; name: string; scope: "READ" |
         image: imageShape.nullable().optional(),
         sortOrder: z.number().int().min(0).optional(),
         isActive: z.boolean().optional(),
+        showOnHome: z.boolean().optional().describe("Ana sayfada bu kategori için ürün bölümü gösterilsin mi"),
       },
     },
     async ({ category, ...patch }) =>

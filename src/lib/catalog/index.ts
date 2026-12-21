@@ -28,6 +28,7 @@ export function toCategory(c: CategoryRow): Category {
     icon: asIcon(c.icon),
     image: c.imageUrl ? { src: c.imageUrl, alt: c.imageAlt ?? "" } : undefined,
     sortOrder: c.sortOrder,
+    showOnHome: c.showOnHome,
   };
 }
 
@@ -80,6 +81,18 @@ export async function getProduct(slug: string): Promise<Product | undefined> {
 
 export async function getFeaturedProducts(limit = 4): Promise<Product[]> {
   return (await getProducts()).filter((p) => p.featured && p.status !== "unavailable").slice(0, limit);
+}
+
+/** Home page rows: categories marked "show on home", each with its featured products first. Empty categories are skipped. */
+export async function getHomeCategorySections(perCategory = 3): Promise<{ category: Category; products: Product[] }[]> {
+  const [cats, products] = await Promise.all([getCategories(), getProducts()]);
+  return cats
+    .filter((c) => c.showOnHome)
+    .map((category) => {
+      const inCat = products.filter((p) => p.category === category.slug && p.status !== "unavailable");
+      return { category, products: [...inCat.filter((p) => p.featured), ...inCat.filter((p) => !p.featured)].slice(0, perCategory) };
+    })
+    .filter((s) => s.products.length > 0);
 }
 
 export async function getRelatedProducts(product: Product, limit = 4): Promise<Product[]> {

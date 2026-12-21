@@ -19,6 +19,7 @@ interface Cat {
   image: { src: string; alt: string } | null;
   sortOrder: number;
   isActive: boolean;
+  showOnHome: boolean;
   productCount: number;
 }
 
@@ -54,7 +55,7 @@ export function CategoriesManager({ categories, media }: { categories: Cat[]; me
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-forest-900">
-                    {c.name} {!c.isActive && <Badge>Gizli</Badge>}
+                    {c.name} {!c.isActive && <Badge>Gizli</Badge>} {c.isActive && c.showOnHome && <Badge tone="ok">Ana sayfada</Badge>}
                   </p>
                   <p className="truncate text-xs text-ink-600">
                     /kategori/{c.slug} · {c.productCount} ürün · sıra {c.sortOrder}
@@ -101,6 +102,7 @@ function CategoryEditor({ cat, media, nextOrder, onDone }: { cat: Cat | null; me
     image: cat?.image ?? null,
     sortOrder: cat?.sortOrder ?? nextOrder,
     isActive: cat?.isActive ?? true,
+    showOnHome: cat?.showOnHome ?? true,
   });
 
   return (
@@ -148,9 +150,11 @@ function CategoryEditor({ cat, media, nextOrder, onDone }: { cat: Cat | null; me
           <SingleImagePicker value={f.image} onChange={(image) => setF({ ...f, image })} media={media} label="Kategori görseli" />
         </div>
         <Field label="Sıra">{(id) => <TextInput id={id} type="number" min={0} value={f.sortOrder} onChange={(e) => setF({ ...f, sortOrder: Number(e.target.value) || 0 })} />}</Field>
-        <div className="flex items-end pb-2">
+        <div className="flex flex-col justify-end gap-3 pb-2">
           <Toggle checked={f.isActive} onChange={(v) => setF({ ...f, isActive: v })} label="Sitede göster" />
+          <Toggle checked={f.showOnHome} onChange={(v) => setF({ ...f, showOnHome: v })} label="Ana sayfada ürün bölümü göster" />
         </div>
+        <p className="text-xs text-ink-600 md:col-span-2">Ana sayfa bölümleri “Sıra” değerine göre dizilir; her bölümde önce öne çıkan ürünler, en fazla 3 ürün gösterilir.</p>
         <div className="flex gap-2 md:col-span-2">
           <button type="submit" className={btn.primary} disabled={pending}>
             {pending ? "Kaydediliyor…" : "Kaydet"}
