@@ -4,6 +4,7 @@ import { SiteProvider } from "./SiteProvider";
 import { CartProvider } from "@/components/cart/CartProvider";
 import { CartToast } from "@/components/cart/CartToast";
 import { CookieConsent } from "./CookieConsent";
+import { FavoritesProvider } from "@/components/favorites/FavoritesProvider";
 import { getCategories } from "@/lib/catalog";
 import { getSettings, toPublicInfo } from "@/lib/settings";
 
@@ -14,6 +15,7 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
   return (
     <SiteProvider value={toPublicInfo(settings)}>
       <CartProvider>
+      <FavoritesProvider>
       {settings.announcement && (
         <p className="bg-gold-200 px-4 py-2 text-center text-sm font-semibold text-forest-950">{settings.announcement}</p>
       )}
@@ -24,6 +26,7 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
       <Footer categories={navCategories} settings={settings} />
       {settings.orders.enabled && <CartToast />}
       {settings.gaMeasurementId && <CookieConsent gaId={settings.gaMeasurementId} />}
+      </FavoritesProvider>
       </CartProvider>
     </SiteProvider>
   );

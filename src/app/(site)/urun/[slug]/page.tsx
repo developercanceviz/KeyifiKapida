@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Info, PackageX } from "lucide-react";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductPurchase } from "@/components/product/ProductPurchase";
+import { FavoriteButton } from "@/components/favorites/FavoriteButton";
 import { ProductGrid } from "@/components/product/ProductCard";
 import { Breadcrumbs, Ornament, SampleBadge, SectionHeading } from "@/components/ui/primitives";
 import { StatePanel } from "@/components/ui/StatePanel";
@@ -86,7 +87,10 @@ export default async function ProductPage({ params }: { params: { slug: string }
               </Link>
               {product.isSample && <SampleBadge />}
             </p>
-            <h1 className="mt-2 font-display text-[32px] font-medium text-forest-900 lg:text-[44px]">{product.name}</h1>
+            <div className="mt-2 flex items-start justify-between gap-3">
+              <h1 className="font-display text-[32px] font-medium text-forest-900 lg:text-[44px]">{product.name}</h1>
+              <FavoriteButton slug={product.slug} name={product.name} className="static mt-1 shrink-0 border border-line" />
+            </div>
             <Ornament className="mt-3" />
             <p className="mt-4 text-ink-900">{product.summary}</p>
 

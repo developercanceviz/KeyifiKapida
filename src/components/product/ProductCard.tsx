@@ -5,6 +5,7 @@ import { SampleBadge, categoryIcons } from "@/components/ui/primitives";
 import { formatTry } from "@/lib/catalog/query";
 import type { Product } from "@/lib/catalog/types";
 import { cn } from "@/lib/utils";
+import { FavoriteButton } from "@/components/favorites/FavoriteButton";
 
 export function availabilityLabel(p: Product): string {
   if (p.status === "unavailable") return "Şu anda mevcut değil";
@@ -25,6 +26,7 @@ export function ProductCard({ product, headingLevel = "h3" }: { product: Product
         icon={categoryIcons[product.categoryIcon]}
         className={cn("aspect-[4/5] w-full", unavailable && "opacity-60")}
       />
+      <FavoriteButton slug={product.slug} name={product.name} />
       <div className="flex flex-1 flex-col gap-1.5 p-4">
         <p className="flex flex-wrap items-center gap-2 text-xs font-medium text-gold-600">
           {product.categoryName}

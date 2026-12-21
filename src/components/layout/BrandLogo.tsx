@@ -23,10 +23,10 @@ export function BrandLogo({
       className={cn("inline-flex shrink-0 items-center rounded-md", tone === "dark" && "on-dark", className)}
     >
       {logo ? (
-        <Image src={logo.src} alt="" width={logo.width} height={logo.height} priority className="h-12 w-auto lg:h-14" />
+        <Image src={logo.src} alt="" width={logo.width} height={logo.height} priority className="h-10 w-auto min-[380px]:h-12 lg:h-14" />
       ) : (
         <span className="flex flex-col leading-none">
-          <span className={cn("font-display text-[22px] font-semibold lg:text-2xl", tone === "dark" ? "text-cream-50" : "text-forest-900")}>
+          <span className={cn("font-display text-[19px] font-semibold min-[380px]:text-[22px] lg:text-2xl", tone === "dark" ? "text-cream-50" : "text-forest-900")}>
             Keyf-i Kuruyemiş
           </span>
           <span className={cn("mt-1 text-[11px] font-medium tracking-wide", tone === "dark" ? "text-gold-200" : "text-gold-600")}>

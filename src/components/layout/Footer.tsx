@@ -40,7 +40,8 @@ export function Footer({ categories, settings }: { categories: { slug: string; n
             <li><FooterLink href="/kampanyalar">Kampanyalar</FooterLink></li>
             <li><FooterLink href="/hakkimizda">Hakkımızda</FooterLink></li>
             <li><FooterLink href="/sikca-sorulan-sorular">Sıkça Sorulan Sorular</FooterLink></li>
-            {settings.orders.enabled && <li><FooterLink href="/hesabim">Hesabım ve Siparişlerim</FooterLink></li>}
+            <li><FooterLink href="/hesabim">Hesabım ve Siparişlerim</FooterLink></li>
+            <li><FooterLink href="/favorilerim">Favorilerim</FooterLink></li>
           </ul>
         </nav>
 

@@ -22,6 +22,8 @@ import { getSiteUrl } from "@/lib/site";
 import { safeNextPath } from "@/lib/customer/paths";
 import { availableDays } from "@/lib/delivery/service";
 import type { DayOption } from "@/lib/delivery/shared";
+import { getProducts } from "@/lib/catalog";
+import type { Product } from "@/lib/catalog/types";
 
 export type ShopResult<T = undefined> = { ok: true; data?: T; message?: string } | { ok: false; error: string };
 
@@ -191,4 +193,12 @@ export async function deleteAccountAction(confirmText: string): Promise<ShopResu
   } catch (e) {
     return fail(e);
   }
+}
+
+/** Public catalog data for the browser's favourite slugs, in the saved order. */
+export async function favoriteProductsAction(slugs: unknown): Promise<Product[]> {
+  if (!Array.isArray(slugs)) return [];
+  const wanted = slugs.filter((s): s is string => typeof s === "string").slice(0, 100);
+  const bySlug = new Map((await getProducts()).map((p) => [p.slug, p]));
+  return wanted.map((s) => bySlug.get(s)).filter((p): p is Product => !!p);
 }
