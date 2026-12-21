@@ -38,6 +38,8 @@ export function Footer({ categories, settings }: { categories: { slug: string; n
             <li><FooterLink href="/kampanyalar">Kampanyalar</FooterLink></li>
             <li><FooterLink href="/hakkimizda">Hakkımızda</FooterLink></li>
             <li><FooterLink href="/sikca-sorulan-sorular">Sıkça Sorulan Sorular</FooterLink></li>
+            {settings.orders.enabled && <li><FooterLink href="/hesabim">Hesabım ve Siparişlerim</FooterLink></li>}
+            {settings.orders.hasTerms && <li><FooterLink href="/satis-kosullari">Satış ve Teslimat Koşulları</FooterLink></li>}
             <li><FooterLink href="/gizlilik-politikasi">Gizlilik Politikası</FooterLink></li>
           </ul>
         </nav>

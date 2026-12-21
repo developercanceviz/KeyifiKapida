@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
     return { rules: { userAgent: "*", disallow: "/" } };
   }
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/arama", "/admin", "/api/"] },
+    rules: { userAgent: "*", allow: "/", disallow: ["/arama", "/admin", "/api/", "/sepet", "/siparis", "/hesabim", "/giris", "/kayit", "/sifremi-unuttum", "/sifre-sifirla"] },
     sitemap: `${siteUrl}/sitemap.xml`,
   };
 }

@@ -19,6 +19,8 @@ import {
   Menu,
   X,
   ExternalLink,
+  ShoppingBag,
+  Contact,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { logoutAction } from "@/app/admin/actions";
@@ -26,6 +28,8 @@ import { ToastProvider } from "./ui";
 
 const NAV = [
   { href: "/admin", label: "Panel", icon: LayoutDashboard },
+  { href: "/admin/siparisler", label: "Siparişler", icon: ShoppingBag },
+  { href: "/admin/musteriler", label: "Müşteriler", icon: Contact },
   { href: "/admin/urunler", label: "Ürünler", icon: Package },
   { href: "/admin/kategoriler", label: "Kategoriler", icon: FolderTree },
   { href: "/admin/kampanyalar", label: "Kampanyalar", icon: Megaphone },
@@ -39,7 +43,15 @@ const OWNER_NAV = [
   { href: "/admin/kayitlar", label: "İşlem Kaydı", icon: ScrollText },
 ];
 
-export function AdminShell({ user, children }: { user: { email: string; name: string; role: "OWNER" | "STAFF" }; children: React.ReactNode }) {
+export function AdminShell({
+  user,
+  pendingOrders = 0,
+  children,
+}: {
+  user: { email: string; name: string; role: "OWNER" | "STAFF" };
+  pendingOrders?: number;
+  children: React.ReactNode;
+}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const items = user.role === "OWNER" ? [...NAV, ...OWNER_NAV] : NAV;
@@ -60,6 +72,11 @@ export function AdminShell({ user, children }: { user: { email: string; name: st
         >
           <Icon className="h-[18px] w-[18px]" aria-hidden />
           {label}
+          {href === "/admin/siparisler" && pendingOrders > 0 && (
+            <span className="ml-auto rounded-full bg-error px-2 py-0.5 text-xs font-bold text-white" aria-label={`${pendingOrders} onay bekleyen sipariş`}>
+              {pendingOrders}
+            </span>
+          )}
         </Link>
       ))}
     </nav>

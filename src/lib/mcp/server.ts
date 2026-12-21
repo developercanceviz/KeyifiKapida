@@ -13,6 +13,8 @@ import * as svc from "@/lib/admin/services";
 import { saveImage, slugifyFile } from "@/lib/admin/storage";
 import { getProducts, matchesQuery } from "@/lib/catalog";
 import { getSiteUrl } from "@/lib/site";
+import * as orderSvc from "@/lib/orders/service";
+import { ORDER_STATUSES } from "@/lib/orders/labels";
 
 type Json = Record<string, unknown> | unknown[];
 const ok = (data: Json | string) => ({
@@ -69,7 +71,7 @@ export function createMcpServer(key: { id: string; name: string; scope: "READ" |
     {
       instructions:
         "Keyf-i Kuruyemiş (Akabe Mah., Karatay / Konya) ürün kataloğu ve mağaza bilgileri. Site Türkçedir; ürün adları, açıklamalar ve SSS Türkçe yazılmalıdır. " +
-        "Sipariş WhatsApp üzerinden alınır; sepet/ödeme yoktur. Fiyat, içerik, alerjen, çalışma saati, adres gibi bilgileri ASLA uydurma — yalnızca kullanıcının verdiği doğrulanmış bilgileri gir. " +
+        "Sipariş web sitesindeki sepetten (kapıda nakit/kart ödeme, online ödeme yok) veya WhatsApp üzerinden alınır. Sipariş araçları müşteri kişisel verisi içerir; yalnızca sipariş işlemleri için kullan. Fiyat, içerik, alerjen, çalışma saati, adres gibi bilgileri ASLA uydurma — yalnızca kullanıcının verdiği doğrulanmış bilgileri gir. " +
         "Ürün durumları: AVAILABLE (mevcut), ENQUIRY (fiyat/stok sorulur), UNAVAILABLE (tükendi). Değişiklikler sitede hemen yayınlanır ve işlem kaydına yazılır.",
     },
   );
@@ -365,6 +367,44 @@ export function createMcpServer(key: { id: string; name: string; scope: "READ" |
         const s = await svc.updateSettings(settings as svc.SettingsInput, actor);
         return { ...s, updatedAt: s.updatedAt.toISOString() };
       }),
+  );
+
+  // ─── Orders (personal data → WRITE keys only) ─────────────────────
+
+  server.registerTool(
+    "list_orders",
+    {
+      title: "Siparişleri listele",
+      description: "Web sitesinden gelen siparişler. status: open (açık olanlar) veya PENDING, CONFIRMED, PREPARING, OUT_FOR_DELIVERY, DELIVERED, CANCELLED. q: sipariş no / ad / e-posta / telefon.",
+      inputSchema: { status: z.string().optional(), q: z.string().optional(), limit: z.number().int().min(1).max(100).default(20) },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ status, q, limit }) => safe(() => orderSvc.listOrders({ status, q, take: limit })),
+  );
+
+  server.registerTool(
+    "get_order",
+    { title: "Sipariş ayrıntısı", inputSchema: { order: z.string().describe("Sipariş no (KK-00001) veya id") }, annotations: { readOnlyHint: true } },
+    async ({ order }) =>
+      safe(async () => {
+        const o = await orderSvc.getOrderAdmin(order);
+        if (!o) throw new Error(`Sipariş bulunamadı: ${order}`);
+        return o;
+      }),
+  );
+
+  server.registerTool(
+    "update_order_status",
+    {
+      title: "Sipariş durumunu değiştir",
+      description: "Durumu günceller; müşteri hesabında görünür (e-posta ayarlıysa müşteriye bildirilir). İptalde 'note' iptal nedenidir.",
+      inputSchema: {
+        order: z.string().describe("Sipariş no (KK-00001) veya id"),
+        status: z.enum(ORDER_STATUSES as [string, ...string[]]),
+        note: z.string().max(500).optional(),
+      },
+    },
+    async ({ order, status, note }) => safe(() => orderSvc.updateOrderStatus(order, { status: status as never, note }, { name: key.name, via: "mcp" })),
   );
 
   return server;

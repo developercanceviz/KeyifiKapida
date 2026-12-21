@@ -2,6 +2,7 @@ import { getRawSettings } from "@/lib/admin/services";
 import { listMediaItems } from "@/lib/admin/media";
 import { SettingsForm, type SettingsValues } from "@/components/admin/SettingsForm";
 import { PageTitle } from "@/components/admin/ui";
+import { mailEnabled } from "@/lib/mail";
 
 export const metadata = { title: "Mağaza Bilgileri" };
 
@@ -33,11 +34,21 @@ export default async function StoreSettingsPage() {
     privacyUpdated: s.privacyUpdated ?? "",
     privacySections: arr(s.privacySections),
     logo: s.logoUrl ? { src: s.logoUrl, alt: "Keyf-i Kuruyemiş logosu" } : null,
+    ordersEnabled: s.ordersEnabled,
+    cashOnDelivery: s.cashOnDelivery,
+    cardOnDelivery: s.cardOnDelivery,
+    deliveryFee: s.deliveryFee?.toString() ?? "",
+    freeDeliveryThreshold: s.freeDeliveryThreshold?.toString() ?? "",
+    minOrderAmount: s.minOrderAmount?.toString() ?? "",
+    deliveryAreaNote: s.deliveryAreaNote ?? "",
+    orderNotifyEmail: s.orderNotifyEmail ?? "",
+    salesTermsUpdated: s.salesTermsUpdated ?? "",
+    salesTermsSections: arr(s.salesTermsSections),
   };
   return (
     <>
       <PageTitle title="Mağaza Bilgileri" description="İletişim, adres, çalışma saatleri, ana sayfa metinleri ve logo. Kaydettiğinizde site hemen güncellenir." />
-      <SettingsForm initial={initial} media={media} />
+      <SettingsForm initial={initial} media={media} mailEnabled={mailEnabled()} />
     </>
   );
 }

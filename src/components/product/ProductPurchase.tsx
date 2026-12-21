@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Info } from "lucide-react";
+import { Check, Info, Minus, Plus, ShoppingBag } from "lucide-react";
+import { useCart } from "@/components/cart/CartProvider";
 import { formatTry } from "@/lib/catalog/query";
 import type { Product } from "@/lib/catalog/types";
 import { useSite } from "@/components/layout/SiteProvider";
@@ -20,6 +21,19 @@ export function ProductPurchase({ product }: { product: Product }) {
   const message = productMessage(product.name, variant?.label);
   const href = whatsappUrl(site.whatsappNumber, message);
   const unavailableVariants = product.variants.filter((v) => !v.available);
+  const cart = useCart();
+  const canOrder = site.orders.enabled && product.status !== "unavailable" && product.variants.some((v) => v.available);
+  const [qty, setQty] = useState(1);
+  const [needVariant, setNeedVariant] = useState(false);
+  const addToCart = () => {
+    if (!variant || !variant.available) {
+      setNeedVariant(true);
+      document.getElementById(`variant-${firstAvailable}`)?.focus();
+      return;
+    }
+    cart.add({ slug: product.slug, variant: variant.label, name: product.name, image: product.images[0] ?? null, price: variant.priceTry ?? null }, qty);
+    setQty(1);
+  };
 
   const onRadioKey = (e: React.KeyboardEvent, index: number) => {
     if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(e.key)) return;
@@ -65,7 +79,11 @@ export function ProductPurchase({ product }: { product: Product }) {
                   aria-checked={isSel}
                   aria-disabled={!v.available}
                   tabIndex={tabbable ? 0 : -1}
-                  onClick={() => v.available && setSelected(i)}
+                  onClick={() => {
+                    if (!v.available) return;
+                    setSelected(i);
+                    setNeedVariant(false);
+                  }}
                   onKeyDown={(e) => onRadioKey(e, i)}
                   className={cn(
                     "inline-flex min-h-[44px] min-w-[76px] items-center justify-center gap-1.5 rounded-lg border px-4 text-[15px] font-semibold transition-colors",
@@ -87,18 +105,53 @@ export function ProductPurchase({ product }: { product: Product }) {
               {unavailableVariants.map((v) => v.label).join(", ")} seçeneği şu anda seçilemiyor; güncel durum için WhatsApp’tan sorabilirsiniz.
             </p>
           )}
-          {selected < 0 && <p className="mt-3 text-sm text-ink-600">Mesajınıza eklemek için bir gramaj seçin.</p>}
+          {selected < 0 && (
+            <p role={needVariant ? "alert" : undefined} className={cn("mt-3 text-sm", needVariant ? "font-semibold text-error" : "text-ink-600")}>
+              {canOrder ? "Sepete eklemek veya WhatsApp’tan sormak için bir gramaj seçin." : "Mesajınıza eklemek için bir gramaj seçin."}
+            </p>
+          )}
         </fieldset>
       )}
 
-      <div className="mt-6 hidden md:block">
-        <WhatsAppCta href={href} product={product.slug} variant={variant?.label} />
+      {canOrder && (
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <QtyStepper value={qty} onChange={setQty} />
+          <button type="button" onClick={addToCart} className="btn-gold min-h-[48px] flex-1 px-6 text-[16px] font-bold">
+            <ShoppingBag aria-hidden="true" className="h-5 w-5" />
+            Sepete Ekle
+          </button>
+        </div>
+      )}
+
+      <div className="mt-3 hidden md:block">
+        <WhatsAppCta href={href} product={product.slug} variant={variant?.label} secondary={canOrder} />
         <MessagePreview message={message} />
       </div>
 
       {/* Mobile sticky CTA */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-cream-50/95 px-5 pt-3 backdrop-blur md:hidden" style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
-        <WhatsAppCta href={href} product={product.slug} variant={variant?.label} label={variant ? `WhatsApp’tan Sor · ${variant.label}` : undefined} />
+        {canOrder ? (
+          <div className="flex gap-2">
+            <button type="button" onClick={addToCart} className="btn-gold min-h-[48px] flex-1 text-[16px] font-bold">
+              <ShoppingBag aria-hidden="true" className="h-5 w-5" />
+              {variant ? `Sepete Ekle · ${variant.label}` : "Sepete Ekle"}
+            </button>
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-wa-source="urun"
+              data-wa-product={product.slug}
+              data-wa-variant={variant?.label}
+              aria-label="WhatsApp’tan sor (yeni sekmede açılır)"
+              className="btn-secondary min-h-[48px] w-14 shrink-0 px-0"
+            >
+              <WhatsAppIcon className="h-6 w-6" />
+            </a>
+          </div>
+        ) : (
+          <WhatsAppCta href={href} product={product.slug} variant={variant?.label} label={variant ? `WhatsApp’tan Sor · ${variant.label}` : undefined} />
+        )}
       </div>
       <div className="md:hidden">
         <MessagePreview message={message} />
@@ -107,9 +160,25 @@ export function ProductPurchase({ product }: { product: Product }) {
   );
 }
 
-function WhatsAppCta({ href, label, product, variant }: { href: string; label?: string; product: string; variant?: string }) {
+function QtyStepper({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" data-wa-source="urun" data-wa-product={product} data-wa-variant={variant} className="btn-primary w-full text-[16px]">
+    <div className="flex h-12 items-center rounded-lg border border-line bg-white" role="group" aria-label="Adet">
+      <button type="button" onClick={() => onChange(Math.max(1, value - 1))} disabled={value <= 1} aria-label="Adedi azalt" className="flex h-full w-11 items-center justify-center text-forest-900 disabled:opacity-40">
+        <Minus aria-hidden="true" className="h-4 w-4" />
+      </button>
+      <span aria-live="polite" className="w-8 text-center font-semibold tabular-nums text-forest-900">
+        {value}
+      </span>
+      <button type="button" onClick={() => onChange(Math.min(99, value + 1))} disabled={value >= 99} aria-label="Adedi artır" className="flex h-full w-11 items-center justify-center text-forest-900 disabled:opacity-40">
+        <Plus aria-hidden="true" className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
+function WhatsAppCta({ href, label, product, variant, secondary }: { href: string; label?: string; product: string; variant?: string; secondary?: boolean }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" data-wa-source="urun" data-wa-product={product} data-wa-variant={variant} className={cn(secondary ? "btn-secondary" : "btn-primary", "w-full text-[16px]")}>
       <WhatsAppIcon className="h-6 w-6" />
       {label ?? "WhatsApp’tan Sor"}
       <span className="sr-only"> (WhatsApp yeni sekmede açılır)</span>

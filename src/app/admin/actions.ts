@@ -11,6 +11,8 @@ import { prisma } from "@/lib/db";
 import { attemptLogin, clearSessionCookie, hashPassword, reissueSession, requireAdmin, verifyPassword } from "@/lib/auth/server";
 import * as svc from "@/lib/admin/services";
 import { deleteImage } from "@/lib/admin/storage";
+import * as orderSvc from "@/lib/orders/service";
+import { setCustomerPasswordByAdmin } from "@/lib/customer/auth";
 
 export type ActionResult<T = undefined> = { ok: true; data?: T; message?: string } | { ok: false; error: string };
 
@@ -240,6 +242,52 @@ export async function revokeApiKeyAction(id: string): Promise<ActionResult> {
     const { actor: a } = await actor("OWNER");
     await svc.revokeApiKey(id, a);
     return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+// ─── Orders & customers ─────────────────────────────────────────────
+
+
+export async function updateOrderStatusAction(id: string, status: string, note?: string): Promise<ActionResult> {
+  try {
+    const { actor: a } = await actor();
+    await orderSvc.updateOrderStatus(id, { status: status as never, note }, a);
+    return { ok: true, message: "Sipariş durumu güncellendi." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function setOrderNoteAction(id: string, note: string): Promise<ActionResult> {
+  try {
+    const { actor: a } = await actor();
+    await orderSvc.setOrderAdminNote(id, note, a);
+    return { ok: true, message: "Not kaydedildi." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function setCustomerActiveAction(id: string, isActive: boolean): Promise<ActionResult> {
+  try {
+    const { actor: a } = await actor();
+    await orderSvc.setCustomerActive(id, isActive, a);
+    return { ok: true, message: isActive ? "Müşteri hesabı açıldı." : "Müşteri hesabı kapatıldı." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Owner only: give a locked-out buyer a temporary password (when e-mail reset is not configured). */
+export async function setCustomerPasswordAction(id: string, password: string): Promise<ActionResult> {
+  try {
+    const { actor: a } = await actor("OWNER");
+    await setCustomerPasswordByAdmin(id, password);
+    const c = await prisma.customer.findUniqueOrThrow({ where: { id }, select: { email: true } });
+    await prisma.auditLog.create({ data: { actor: a.name, via: "admin", action: "password", entity: "customer", entityId: id, summary: c.email } });
+    return { ok: true, message: "Geçici şifre kaydedildi. Müşteriye iletin ve değiştirmesini isteyin." };
   } catch (e) {
     return fail(e);
   }

@@ -1,6 +1,8 @@
 import { Header } from "./Header";
 import { Footer } from "./Footer";
 import { SiteProvider } from "./SiteProvider";
+import { CartProvider } from "@/components/cart/CartProvider";
+import { CartToast } from "@/components/cart/CartToast";
 import { getCategories } from "@/lib/catalog";
 import { getSettings, toPublicInfo } from "@/lib/settings";
 
@@ -10,6 +12,7 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
   const navCategories = categories.map((c) => ({ slug: c.slug, name: c.name }));
   return (
     <SiteProvider value={toPublicInfo(settings)}>
+      <CartProvider>
       {settings.announcement && (
         <p className="bg-gold-200 px-4 py-2 text-center text-sm font-semibold text-forest-950">{settings.announcement}</p>
       )}
@@ -18,6 +21,8 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
         {children}
       </main>
       <Footer categories={navCategories} settings={settings} />
+      {settings.orders.enabled && <CartToast />}
+      </CartProvider>
     </SiteProvider>
   );
 }

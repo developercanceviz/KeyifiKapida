@@ -7,7 +7,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider  = "postgresql"
   url       = env("DATABASE_URL")
   // Migrations use a direct (non-pooled) connection; locally it is the same URL.
   directUrl = env("DATABASE_URL_UNPOOLED")
@@ -32,20 +32,20 @@ enum ApiKeyScope {
 // ─── Catalog ────────────────────────────────────────────────────────
 
 model Category {
-  id        String   @id @default(cuid())
-  slug      String   @unique
-  name      String
-  intro     String   @default("")
+  id         String   @id @default(cuid())
+  slug       String   @unique
+  name       String
+  intro      String   @default("")
   /// nut | coffee | dessert | leaf | cookie | candy
-  icon      String   @default("nut")
-  imageUrl  String?
-  imageAlt  String?
-  sortOrder Int      @default(0)
-  isActive  Boolean  @default(true)
+  icon       String   @default("nut")
+  imageUrl   String?
+  imageAlt   String?
+  sortOrder  Int      @default(0)
+  isActive   Boolean  @default(true)
   /// Show a product row for this category on the home page
-  showOnHome Boolean @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  showOnHome Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   products Product[]
 
@@ -72,9 +72,10 @@ model Product {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  category Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  variants ProductVariant[]
-  images   ProductImage[]
+  category   Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  variants   ProductVariant[]
+  images     ProductImage[]
+  orderItems OrderItem[]
 
   @@index([categoryId, published])
   @@index([featured])
@@ -144,38 +145,52 @@ model FaqItem {
 
 /// Singleton row (id = 1).
 model StoreSettings {
-  id                 Int      @id @default(1)
-  whatsappNumber     String   @default("905434099596")
-  whatsappDisplay    String   @default("+90 543 409 95 96")
-  phoneTel           String?
-  phoneDisplay       String?
-  instagramHandle    String   @default("@keyfikuruyemis")
-  instagramUrl       String   @default("https://www.instagram.com/keyfikuruyemis/")
-  addressNeighbourhood String @default("Akabe Mah.")
-  addressDistrict    String   @default("Karatay")
-  addressCity        String   @default("Konya")
-  addressStreet      String?
-  mapUrl             String?
-  mapEmbedUrl        String?
+  id                    Int      @id @default(1)
+  whatsappNumber        String   @default("905434099596")
+  whatsappDisplay       String   @default("+90 543 409 95 96")
+  phoneTel              String?
+  phoneDisplay          String?
+  instagramHandle       String   @default("@keyfikuruyemis")
+  instagramUrl          String   @default("https://www.instagram.com/keyfikuruyemis/")
+  addressNeighbourhood  String   @default("Akabe Mah.")
+  addressDistrict       String   @default("Karatay")
+  addressCity           String   @default("Konya")
+  addressStreet         String?
+  mapUrl                String?
+  mapEmbedUrl           String?
   /// [{ days, hours }]
-  openingHours       Json     @default("[]")
-  heroHeadline       String   @default("Her lokmada keyif")
-  heroSubtitle       String   @default("Kuruyemişler, kahveler, lokumlar ve baharatlarla Keyf-i Kuruyemiş’te geleneksel lezzetleri keşfedin.")
-  heroImageUrl       String?
-  heroImageAlt       String?
+  openingHours          Json     @default("[]")
+  heroHeadline          String   @default("Her lokmada keyif")
+  heroSubtitle          String   @default("Kuruyemişler, kahveler, lokumlar ve baharatlarla Keyf-i Kuruyemiş’te geleneksel lezzetleri keşfedin.")
+  heroImageUrl          String?
+  heroImageAlt          String?
   /// string[]
-  aboutStory         Json     @default("[]")
+  aboutStory            Json     @default("[]")
   /// [{ src, alt }]
-  shopPhotos         Json     @default("[]")
-  announcementText   String?
-  announcementActive Boolean  @default(false)
-  privacyUpdated     String?
+  shopPhotos            Json     @default("[]")
+  announcementText      String?
+  announcementActive    Boolean  @default(false)
+  privacyUpdated        String?
   /// [{ heading, body: string[] }]
-  privacySections    Json     @default("[]")
-  logoUrl            String?
-  logoWidth          Int?
-  logoHeight         Int?
-  updatedAt          DateTime @updatedAt
+  privacySections       Json     @default("[]")
+  logoUrl               String?
+  logoWidth             Int?
+  logoHeight            Int?
+  // ─── Online orders (kapıda ödeme only — no online payment) ───
+  ordersEnabled         Boolean  @default(true)
+  cashOnDelivery        Boolean  @default(true)
+  cardOnDelivery        Boolean  @default(true)
+  /// TRY; null → no fee shown / "teslimat ücreti mağaza tarafından bildirilir"
+  deliveryFee           Decimal? @db.Decimal(10, 2)
+  freeDeliveryThreshold Decimal? @db.Decimal(10, 2)
+  minOrderAmount        Decimal? @db.Decimal(10, 2)
+  deliveryAreaNote      String?
+  /// Where "new order" e-mails go (needs RESEND_API_KEY)
+  orderNotifyEmail      String?
+  salesTermsUpdated     String?
+  /// [{ heading, body: string[] }] — owner/legal-approved sales & delivery terms
+  salesTermsSections    Json     @default("[]")
+  updatedAt             DateTime @updatedAt
 
   @@map("store_settings")
 }
@@ -267,4 +282,143 @@ model AuditLog {
 
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+// ─── Buyers & orders ───────────────────────────────────────────────
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH_ON_DELIVERY
+  CARD_ON_DELIVERY
+}
+
+model Customer {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  name           String
+  phone          String
+  passwordHash   String
+  isActive       Boolean   @default(true)
+  /// Bumped on password change / deactivation to end every session.
+  sessionVersion Int       @default(0)
+  kvkkAcceptedAt DateTime
+  lastLoginAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  addresses   CustomerAddress[]
+  orders      Order[]
+  resetTokens PasswordResetToken[]
+
+  @@map("customers")
+}
+
+model CustomerAddress {
+  id            String   @id @default(cuid())
+  customerId    String
+  title         String   @default("Ev")
+  fullName      String
+  phone         String
+  city          String
+  district      String
+  neighbourhood String
+  line          String
+  isDefault     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@map("customer_addresses")
+}
+
+model PasswordResetToken {
+  id         String    @id @default(cuid())
+  customerId String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@map("password_reset_tokens")
+}
+
+model Order {
+  id               String        @id @default(cuid())
+  /// Human order number shown as KK-00001
+  seq              Int           @unique @default(autoincrement())
+  customerId       String?
+  status           OrderStatus   @default(PENDING)
+  paymentMethod    PaymentMethod
+  // Snapshot of contact + delivery address at order time
+  customerName     String
+  customerPhone    String
+  customerEmail    String
+  city             String
+  district         String
+  neighbourhood    String
+  addressLine      String
+  note             String?
+  /// Sum of priced lines only
+  subtotal         Decimal       @db.Decimal(10, 2)
+  deliveryFee      Decimal?      @db.Decimal(10, 2)
+  total            Decimal       @db.Decimal(10, 2)
+  /// true → some lines had no price; shop confirms the final amount
+  hasUnpricedItems Boolean       @default(false)
+  adminNote        String?
+  cancelReason     String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  customer Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  items    OrderItem[]
+  events   OrderEvent[]
+
+  @@index([status, createdAt])
+  @@index([customerId, createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id           String   @id @default(cuid())
+  orderId      String
+  productId    String?
+  productSlug  String
+  productName  String
+  variantLabel String
+  imageUrl     String?
+  unitPrice    Decimal? @db.Decimal(10, 2)
+  quantity     Int
+  lineTotal    Decimal? @db.Decimal(10, 2)
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model OrderEvent {
+  id        String      @id @default(cuid())
+  orderId   String
+  status    OrderStatus
+  note      String?
+  /// "müşteri", admin e-mail or "mcp:<key>"
+  actor     String
+  createdAt DateTime    @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("order_events")
 }

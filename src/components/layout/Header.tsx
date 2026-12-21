@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight, Instagram, MapPin, Menu, Search, X } from "lucide-react";
+import { ChevronRight, Instagram, MapPin, Menu, Search, ShoppingBag, User, X } from "lucide-react";
+import { useCart } from "@/components/cart/CartProvider";
 import { BrandLogo } from "./BrandLogo";
 import { SearchBox } from "@/components/search/SearchBox";
 import { useDialog } from "@/components/ui/useDialog";
@@ -33,6 +34,13 @@ export function Header({
   const menuRef = useDialog(menuOpen, () => setMenuOpen(false));
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
+  const cart = useCart();
+  const ordering = site.orders.enabled;
+  // Pages are static: read the non-secret hint cookie after mount to label the account link.
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => setSignedIn(/(?:^|;\s*)kk_cs=1/.test(document.cookie)), [pathname]);
+  const accountHref = signedIn ? "/hesabim" : "/giris";
+  const accountLabel = signedIn ? "Hesabım" : "Giriş yap";
 
   return (
     <header className="on-dark sticky top-0 z-40 border-b border-gold-400/50 bg-forest-950 text-cream-50">
@@ -65,17 +73,37 @@ export function Header({
           </ul>
         </nav>
 
-        <div className="ml-auto flex items-center gap-1 xl:ml-4">
+        <div className="ml-auto flex shrink-0 items-center sm:gap-1 xl:ml-4">
           <button
             type="button"
             onClick={() => setSearchOpen((o) => !o)}
             aria-expanded={searchOpen}
             aria-controls="header-search"
             aria-label={searchOpen ? "Aramayı kapat" : "Ürün ara"}
-            className="flex h-11 w-11 items-center justify-center rounded-md text-cream-50 hover:bg-white/10"
+            className="flex h-11 w-10 items-center justify-center rounded-md text-cream-50 hover:bg-white/10 sm:w-11"
           >
             {searchOpen ? <X aria-hidden="true" className="h-5 w-5" /> : <Search aria-hidden="true" className="h-5 w-5" />}
           </button>
+          {ordering && (
+            <>
+              <Link href={accountHref} aria-label={accountLabel} title={accountLabel} className="flex h-11 w-10 items-center justify-center rounded-md text-cream-50 hover:bg-white/10 sm:w-11">
+                <User aria-hidden="true" className="h-5 w-5" />
+              </Link>
+              <Link
+                href="/sepet"
+                aria-label={cart.count ? `Sepet, ${cart.count} ürün` : "Sepet"}
+                title="Sepet"
+                className="relative flex h-11 w-10 items-center justify-center rounded-md text-cream-50 hover:bg-white/10 sm:w-11"
+              >
+                <ShoppingBag aria-hidden="true" className="h-5 w-5" />
+                {cart.count > 0 && (
+                  <span aria-hidden="true" className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-gold-400 px-1 text-[11px] font-bold text-forest-950">
+                    {cart.count > 99 ? "99+" : cart.count}
+                  </span>
+                )}
+              </Link>
+            </>
+          )}
           <a
             href={whatsappUrl(site.whatsappNumber, GENERIC_MESSAGE)}
             target="_blank"
@@ -91,7 +119,7 @@ export function Header({
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             aria-label="Menüyü aç"
-            className="flex h-11 w-11 items-center justify-center rounded-md hover:bg-white/10 xl:hidden"
+            className="flex h-11 w-10 items-center justify-center rounded-md hover:bg-white/10 sm:w-11 xl:hidden"
           >
             <Menu aria-hidden="true" className="h-6 w-6" />
           </button>
@@ -146,6 +174,23 @@ export function Header({
                 </li>
               ))}
             </ul>
+            {ordering && (
+              <>
+                <p className="mt-3 border-t border-line px-3 pb-1 pt-4 text-xs font-semibold text-ink-600">Alışveriş</p>
+                <ul>
+                  <li>
+                    <MenuLink href="/sepet" onClick={() => setMenuOpen(false)}>
+                      Sepetim{cart.count > 0 ? ` (${cart.count})` : ""}
+                    </MenuLink>
+                  </li>
+                  <li>
+                    <MenuLink href={accountHref} onClick={() => setMenuOpen(false)}>
+                      {signedIn ? "Hesabım ve Siparişlerim" : "Giriş Yap / Üye Ol"}
+                    </MenuLink>
+                  </li>
+                </ul>
+              </>
+            )}
             <p className="mt-3 border-t border-line px-3 pb-1 pt-4 text-xs font-semibold text-ink-600">Keyf-i Kuruyemiş</p>
             <ul>
               {[

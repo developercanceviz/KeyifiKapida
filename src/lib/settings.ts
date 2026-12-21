@@ -18,6 +18,20 @@ export interface SiteSettings {
   announcement: string | null;
   privacy: { updated: string | null; sections: { heading: string; body: string[] }[] };
   logo: { src: string; width: number; height: number } | null;
+  orders: OrderSettings;
+  salesTerms: { updated: string | null; sections: { heading: string; body: string[] }[] };
+}
+
+/** Online ordering (kapıda ödeme). Amounts in TRY; null = not set by the owner. */
+export interface OrderSettings {
+  enabled: boolean;
+  cash: boolean;
+  card: boolean;
+  deliveryFee: number | null;
+  freeDeliveryThreshold: number | null;
+  minOrderAmount: number | null;
+  deliveryAreaNote: string | null;
+  hasTerms: boolean;
 }
 
 /** Client-safe subset passed to client components through SiteProvider. */
@@ -26,7 +40,10 @@ export interface PublicSiteInfo {
   whatsappDisplay: string;
   instagram: { handle: string; url: string };
   shortAddress: string;
+  orders: OrderSettings;
 }
+
+const num = (v: { toString(): string } | null) => (v == null ? null : Number(v.toString()));
 
 const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 
@@ -53,11 +70,23 @@ export const getSettings = cache(async (): Promise<SiteSettings> => {
     announcement: s.announcementActive && s.announcementText ? s.announcementText : null,
     privacy: { updated: s.privacyUpdated, sections: arr<{ heading: string; body: string[] }>(s.privacySections) },
     logo: s.logoUrl && s.logoWidth && s.logoHeight ? { src: s.logoUrl, width: s.logoWidth, height: s.logoHeight } : null,
+    orders: {
+      // Ordering needs at least one payment method.
+      enabled: s.ordersEnabled && (s.cashOnDelivery || s.cardOnDelivery),
+      cash: s.cashOnDelivery,
+      card: s.cardOnDelivery,
+      deliveryFee: num(s.deliveryFee),
+      freeDeliveryThreshold: num(s.freeDeliveryThreshold),
+      minOrderAmount: num(s.minOrderAmount),
+      deliveryAreaNote: s.deliveryAreaNote,
+      hasTerms: arr(s.salesTermsSections).length > 0,
+    },
+    salesTerms: { updated: s.salesTermsUpdated, sections: arr<{ heading: string; body: string[] }>(s.salesTermsSections) },
   };
 });
 
 export function toPublicInfo(s: SiteSettings): PublicSiteInfo {
-  return { whatsappNumber: s.whatsappNumber, whatsappDisplay: s.whatsappDisplay, instagram: s.instagram, shortAddress: s.shortAddress };
+  return { whatsappNumber: s.whatsappNumber, whatsappDisplay: s.whatsappDisplay, instagram: s.instagram, shortAddress: s.shortAddress, orders: s.orders };
 }
 
 export const FAQ_GROUPS: { id: string; title: string }[] = [

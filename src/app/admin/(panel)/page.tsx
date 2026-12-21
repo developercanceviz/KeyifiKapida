@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, Package } from "lucide-react";
+import { AlertTriangle, ArrowRight, Package, ShoppingBag } from "lucide-react";
+import { listOrders } from "@/lib/orders/service";
+import { formatTry } from "@/lib/catalog/query";
+import { prisma } from "@/lib/db";
 import { dashboardStats, enquiryDaily } from "@/lib/admin/services";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 
@@ -13,6 +16,7 @@ const ACTION_LABELS: Record<string, string> = {
   upload: "görsel yükledi",
   revoke: "iptal etti",
   password: "şifre değiştirdi",
+  status: "durumunu değiştirdi",
 };
 const ENTITY_LABELS: Record<string, string> = {
   product: "Ürün",
@@ -23,10 +27,19 @@ const ENTITY_LABELS: Record<string, string> = {
   media: "Medya",
   user: "Kullanıcı",
   api_key: "MCP anahtarı",
+  order: "Sipariş",
+  customer: "Müşteri",
 };
 
 export default async function DashboardPage() {
-  const [s, daily] = await Promise.all([dashboardStats(30), enquiryDaily(30)]);
+  const since30 = new Date(Date.now() - 30 * 86400000);
+  const [s, daily, pending, orders30, delivered30] = await Promise.all([
+    dashboardStats(30),
+    enquiryDaily(30),
+    listOrders({ status: "PENDING", take: 6 }),
+    prisma.order.count({ where: { createdAt: { gte: since30 } } }),
+    prisma.order.aggregate({ where: { status: "DELIVERED", createdAt: { gte: since30 } }, _sum: { total: true }, _count: { _all: true } }),
+  ]);
   const max = Math.max(1, ...daily.map((d) => d.count));
 
   const todo = [
@@ -40,6 +53,36 @@ export default async function DashboardPage() {
       <div className="mb-6">
         <h1 className="font-display text-[28px] font-semibold text-forest-900">Hoş geldiniz</h1>
         <p className="mt-1 text-sm text-ink-600">Mağazanızın son 30 güne ait özeti.</p>
+      </div>
+
+      {pending.length > 0 && (
+        <section className="mb-6 rounded-panel border border-error/30 bg-white p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 font-bold text-forest-900">
+              <ShoppingBag className="h-5 w-5 text-error" aria-hidden /> Onay bekleyen siparişler
+            </h2>
+            <Link href="/admin/siparisler?durum=PENDING" className="text-sm font-semibold text-forest-900 underline-offset-4 hover:underline">
+              Tümü
+            </Link>
+          </div>
+          <ul className="mt-3 divide-y divide-line">
+            {pending.map((o) => (
+              <li key={o.id}>
+                <Link href={`/admin/siparisler/${o.id}`} className="flex items-center justify-between gap-3 py-2.5 text-sm hover:bg-cream-100/50">
+                  <span className="min-w-0 truncate">
+                    <span className="font-bold text-forest-900">{o.number}</span> · {o.customerName} · {o.address.district}
+                  </span>
+                  <span className="shrink-0 font-semibold">{formatTry(o.total)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Sipariş (30 gün)" value={orders30} icon={<ShoppingBag className="h-5 w-5 text-forest-800" />} />
+        <Stat label="Teslim edilen (30 gün)" value={delivered30._count._all} hint={delivered30._sum.total ? `${formatTry(Number(delivered30._sum.total))} ciro` : undefined} />
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

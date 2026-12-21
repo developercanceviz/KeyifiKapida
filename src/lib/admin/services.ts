@@ -357,6 +357,9 @@ const urlOrNull = z
   .transform((v) => (v ? v : null))
   .refine((v) => v === null || /^https:\/\//.test(v), "Bağlantı https:// ile başlamalı.");
 
+/** TRY amount or null (empty = not set). */
+const money = z.number().min(0).max(1_000_000).nullable().optional();
+
 export const settingsInput = z
   .object({
     whatsappNumber: z.string().trim().regex(/^\d{10,15}$/, "WhatsApp numarası ülke koduyla yalnızca rakam olmalı (ör. 905xxxxxxxxx)."),
@@ -385,6 +388,23 @@ export const settingsInput = z
     logoUrl: optText(500),
     logoWidth: z.number().int().positive().max(4000).nullable().optional(),
     logoHeight: z.number().int().positive().max(4000).nullable().optional(),
+    ordersEnabled: z.boolean(),
+    cashOnDelivery: z.boolean(),
+    cardOnDelivery: z.boolean(),
+    deliveryFee: money,
+    freeDeliveryThreshold: money,
+    minOrderAmount: money,
+    deliveryAreaNote: optText(300),
+    orderNotifyEmail: z
+      .string()
+      .trim()
+      .max(160)
+      .optional()
+      .nullable()
+      .transform((v) => (v ? v.toLowerCase() : null))
+      .refine((v) => v === null || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), "Bildirim e-postası geçerli olmalı."),
+    salesTermsUpdated: optText(40),
+    salesTermsSections: z.array(z.object({ heading: z.string().trim().min(1).max(120), body: z.array(z.string().trim().min(1).max(4000)).min(1) })).max(30),
   })
   .partial();
 export type SettingsInput = z.input<typeof settingsInput>;

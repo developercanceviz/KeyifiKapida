@@ -1,0 +1,42 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { quoteCartAction } from "@/app/shop-actions";
+import type { Quote } from "@/lib/orders/service";
+import { useCart } from "./CartProvider";
+
+/** Re-prices the local cart on the server whenever it changes (debounced). */
+export function useQuote() {
+  const { items, ready } = useCart();
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const key = JSON.stringify(items.map((i) => [i.slug, i.variant, i.qty]));
+
+  useEffect(() => {
+    if (!ready) return;
+    if (items.length === 0) {
+      setQuote(null);
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    const t = setTimeout(async () => {
+      const r = await quoteCartAction(items.map(({ slug, variant, qty }) => ({ slug, variant, qty })));
+      if (cancelled) return;
+      if (r.ok) {
+        setQuote(r.data!);
+        setError(null);
+      } else setError(r.error);
+      setLoading(false);
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, ready]);
+
+  return { quote, error, loading: loading || !ready };
+}

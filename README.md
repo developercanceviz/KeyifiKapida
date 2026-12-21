@@ -30,18 +30,30 @@ Turkish UI, server-checked auth (signed httpOnly cookie, bcrypt, 5-attempt rate 
 
 | Section | What the shop can do |
 | --- | --- |
-| Panel | WhatsApp-click counts (7/30 days, daily chart), most-asked products, to-do list (sample data, missing allergens, draft FAQ), recent activity |
+| Panel | Orders awaiting approval, orders/delivered in the last 30 days, WhatsApp-click counts (7/30 days, daily chart), most-asked products, to-do list (sample data, missing allergens, draft FAQ), recent activity |
+| Siparişler | Website orders with status tabs and search; one-click next step (Onayla → Hazırlanıyor → Yola çıktı → Teslim edildi), cancel with reason, manual status + note (buyer sees it), shop-only note, call / WhatsApp the buyer, map link, print. The menu shows the number of orders awaiting approval |
+| Müşteriler | Registered buyers, their order count, close/reopen account; *(owner)* set a temporary password for a locked-out buyer |
 | Ürünler | Create/edit/delete; gramaj options with optional TL prices and per-option availability; status (mevcut / fiyat sorulur / tükendi); featured, published, sample flag; images (upload, library, order, alt text); ingredients, allergens, storage; quick status/featured/published toggles in the list |
 | Kategoriler | Name, URL, intro, icon, banner image, order, show/hide |
 | Kampanyalar | Title, description, terms, start/end (auto-hidden after end), draft/published |
 | Sıkça Sorulanlar | Groups, order, draft → approve (only approved answers appear) |
-| Mağaza Bilgileri | WhatsApp (used by every button), phone, Instagram, address, Google Maps link + embed, opening hours, hero text/image, About story, real shop photos, announcement bar, privacy/KVKK text, logo |
+| Mağaza Bilgileri | WhatsApp (used by every button), phone, Instagram, address, Google Maps link + embed, opening hours, hero text/image, About story, real shop photos, announcement bar, privacy/KVKK text, logo; **Sipariş ve teslimat**: online ordering on/off, cash / card on delivery, delivery fee, free-delivery threshold, minimum order, delivery area note, order e-mail; **Satış koşulları**: sales & delivery terms (buyers must accept them at checkout once added) |
 | Medya | Upload (auto WebP, max 1600 px), alt text, delete (blocked while in use) |
 | Kullanıcılar *(owner)* | Owner / staff accounts, reset password, deactivate (kills sessions immediately) |
 | MCP / Yapay Zekâ *(owner)* | Create/revoke API keys (read-only or read+write); key shown once, stored as SHA-256 |
 | İşlem Kaydı *(owner)* | Audit log of every change from the panel and from MCP |
 
 Every save refreshes the public site immediately (`revalidatePath`); pages otherwise revalidate every 5 minutes. WhatsApp-click tracking is anonymous (path, product slug, gramaj, time; no cookies, IPs or personal data).
+
+## Buyer accounts, cart and orders
+
+No online payment — **kapıda ödeme** only (cash or card at the door).
+
+- **Cart** (`/sepet`): stored in the browser (localStorage), works before login, synced across tabs. Prices are always re-read from the database; unavailable or removed items are flagged. Products without a price can still be ordered — the shop confirms the amount.
+- **Accounts** (`/kayit`, `/giris`): e-mail + password + mobile number, KVKK notice checkbox. Separate signed httpOnly cookie (`kk_customer`, 30 days) that can never be used as an admin session. Rate-limited login and sign-up.
+- **Checkout** (`/siparis`, login required): saved or new address, cash/card on delivery, note, sales-terms checkbox (when terms exist). Server re-validates everything: availability, payment method, minimum order, max 5 orders per buyer per hour.
+- **My account** (`/hesabim`): orders with live status steps and history, cancel while “Onay bekliyor”, address book, profile, password change, account deletion (orders are kept for the shop's records but unlinked).
+- **E-mail (optional):** set `RESEND_API_KEY` and `MAIL_FROM` to send order confirmations, status updates, password-reset links and new-order alerts to the shop. Without them nothing is e-mailed; the owner resets buyer passwords in **Müşteriler → Geçici şifre**.
 
 ## MCP server (`/api/mcp`)
 
@@ -52,7 +64,7 @@ claude mcp add --transport http keyfi-kuruyemis https://<site>/api/mcp --header 
 ```
 
 - **Read tools (any key):** `list_categories`, `list_products`, `get_product`, `search_site`, `list_campaigns`, `list_faq`, `get_store_settings`, `get_enquiry_stats`, `list_media`
-- **Write tools (WRITE keys only):** `create_product`, `update_product`, `set_product_availability`, `set_product_prices`, `delete_product`, `add_image_from_url` (https only, internal addresses blocked), `upsert_category`, `upsert_campaign`, `delete_campaign`, `upsert_faq`, `delete_faq`, `update_store_settings`
+- **Write tools (WRITE keys only):** `create_product`, `update_product`, `set_product_availability`, `set_product_prices`, `delete_product`, `add_image_from_url` (https only, internal addresses blocked), `upsert_category`, `upsert_campaign`, `delete_campaign`, `upsert_faq`, `delete_faq`, `update_store_settings`, and order tools `list_orders`, `get_order`, `update_order_status` (WRITE only, because orders contain buyers' personal data)
 
 Writes use the same validation as the admin, are logged as `MCP: <key name>` and update the site immediately. The server instructions tell the AI never to invent prices, ingredients, allergens, hours or addresses.
 
@@ -66,7 +78,8 @@ Vercel + Neon (or any Postgres) + Vercel Blob:
 | `AUTH_SECRET` | 32+ random characters |
 | `BLOB_READ_WRITE_TOKEN` | Required for uploads on Vercel (local dev writes to `public/uploads/`) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Only used by the first `db:seed` |
-| `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_ALLOW_INDEXING` | Indexing stays off until both are set |
+| `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_ALLOW_INDEXING` | Indexing stays off until both are set. The site URL is also used in e-mail links |
+| `RESEND_API_KEY`, `MAIL_FROM` | Optional order / password e-mails (e.g. `Keyf-i Kuruyemiş <siparis@yourdomain>`, domain verified in Resend) |
 
 On Vercel, `npm run vercel-build` applies pending migrations before building. Run `npm run db:seed` once against the production database (with `DATABASE_URL` pointing at it) to load the starter catalog and create the owner account.
 
@@ -98,3 +111,5 @@ All of these are now done by the shop in `/admin` — no code changes needed.
 8. Privacy policy / KVKK text from owner or legal adviser → Mağaza Bilgileri → Gizlilik.
 9. Campaigns with dates and terms → Kampanyalar.
 10. Production domain → `NEXT_PUBLIC_SITE_URL`; then enable indexing.
+11. Online orders → Mağaza Bilgileri → Sipariş ve teslimat: delivery fee, free-delivery threshold, minimum order, delivery area note; switch card-on-delivery off if there is no POS device. Prices must be set on products for totals to appear.
+12. Sales & delivery terms (mesafeli satış / ön bilgilendirme, iade/cayma) from the owner or legal adviser → Mağaza Bilgileri → Satış koşulları. The KVKK text (item 8) must also cover buyer accounts and orders.
