@@ -640,7 +640,7 @@ async function notifyNewOrder(id: string) {
     const attached = docs.map((d) => `\n\n${"─".repeat(40)}\n${d.content}`).join("");
     await sendMail(
       o.customerEmail,
-      `Siparişiniz alındı (${o.number}) — Keyf-i Kuruyemiş`,
+      `Siparişiniz alındı (${o.number}) — Keyfi Kapıda`,
       `Merhaba ${o.customerName},\n\n${o.number} numaralı siparişiniz alındı. Ödemeyi teslimatta yapacaksınız; mağazamız siparişinizi hazırlamaya başladığında size haber verilecek.\n\n${orderText(o)}${
         site ? `\n\nSiparişinizi takip edin: ${site}${trackingPath(o)}` : ""
       }${docs.length ? `\n\nSipariş sırasında onayladığınız metinler aşağıdadır. Bu e-postayı saklamanızı öneririz.${attached}` : ""}`,

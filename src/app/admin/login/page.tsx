@@ -10,7 +10,7 @@ export default async function LoginPage({ searchParams }: { searchParams: { next
     <div className="flex min-h-screen items-center justify-center bg-forest-950 px-4 py-12">
       <div className="w-full max-w-sm">
         <p className="mb-6 text-center font-display text-3xl font-semibold text-cream-50">
-          Keyf-i <span className="text-gold-400">Kuruyemiş</span>
+          Keyfi <span className="text-gold-400">Kapıda</span>
         </p>
         <div className="rounded-panel bg-cream-50 p-6 shadow-card md:p-8">
           <h1 className="text-xl font-bold text-forest-900">Yönetim paneli girişi</h1>

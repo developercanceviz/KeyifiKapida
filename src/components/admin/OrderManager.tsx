@@ -38,7 +38,7 @@ export function OrderManager({ order: o }: { order: SerializedOrder }) {
       router.refresh();
     });
 
-  const waText = `Merhaba ${o.customerName.split(" ")[0]}, Keyf-i Kuruyemiş’ten yazıyoruz. ${o.number} numaralı siparişinizin durumu: ${STATUS_LABEL[o.status]}.`;
+  const waText = `Merhaba ${o.customerName.split(" ")[0]}, Keyfi Kapıda’dan yazıyoruz. ${o.number} numaralı siparişinizin durumu: ${STATUS_LABEL[o.status]}.`;
 
   return (
     <div className="space-y-6">

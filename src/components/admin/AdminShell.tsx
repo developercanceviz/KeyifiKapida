@@ -109,7 +109,7 @@ export function AdminShell({
   const brand = (
     <div className="flex items-center justify-between border-b border-forest-800 px-5 py-4">
       <Link href="/admin" className="font-display text-xl font-semibold text-cream-50">
-        Keyf-i <span className="text-gold-400">Yönetim</span>
+        Keyfi Kapıda <span className="text-gold-400">Yönetim</span>
       </Link>
       <a href="/" target="_blank" rel="noopener noreferrer" className="text-cream-100/70 hover:text-gold-200" aria-label="Siteyi yeni sekmede aç" title="Siteyi aç">
         <ExternalLink className="h-4 w-4" />
@@ -145,7 +145,7 @@ export function AdminShell({
             <button type="button" onClick={() => setOpen(true)} className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-forest-900 hover:bg-cream-100" aria-label="Menüyü aç">
               <Menu className="h-5 w-5" />
             </button>
-            <span className="font-display text-lg font-semibold text-forest-900">Keyf-i Yönetim</span>
+            <span className="font-display text-lg font-semibold text-forest-900">Keyfi Kapıda Yönetim</span>
             <span className="w-10" aria-hidden />
           </header>
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-8 md:py-8">{children}</main>

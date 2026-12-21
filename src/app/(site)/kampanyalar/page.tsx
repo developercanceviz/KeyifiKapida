@@ -7,7 +7,7 @@ import { getActiveCampaigns, getSettings } from "@/lib/settings";
 
 export const metadata: Metadata = {
   title: "Kampanyalar",
-  description: "Keyf-i Kuruyemiş güncel kampanyaları.",
+  description: "Keyfi Kapıda güncel kampanyaları.",
   alternates: { canonical: "/kampanyalar" },
 };
 export const revalidate = 3600;

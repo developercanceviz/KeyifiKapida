@@ -1,5 +1,5 @@
 /**
- * MCP server for Keyf-i Kuruyemiş. Exposes the catalog and store settings to
+ * MCP server for Keyfi Kapıda. Exposes the catalog and store settings to
  * MCP clients (Claude Code, Claude Desktop, …). Read tools need a READ key;
  * write tools are only registered for WRITE keys. All writes go through the
  * same validated services as the admin panel and appear in the audit log.
@@ -70,7 +70,7 @@ export function createMcpServer(key: { id: string; name: string; scope: "READ" |
     { name: "keyfi-kuruyemis", version: "1.0.0" },
     {
       instructions:
-        "Keyf-i Kuruyemiş (Akabe Mah., Karatay / Konya) ürün kataloğu ve mağaza bilgileri. Site Türkçedir; ürün adları, açıklamalar ve SSS Türkçe yazılmalıdır. " +
+        "Keyfi Kapıda (keyfikapida.com; mağaza Akabe Mah., Karatay / Konya) ürün kataloğu ve mağaza bilgileri. Site Türkçedir; ürün adları, açıklamalar ve SSS Türkçe yazılmalıdır. " +
         "Sipariş web sitesindeki sepetten (kapıda nakit/kart ödeme, online ödeme yok) veya WhatsApp üzerinden alınır. Sipariş araçları müşteri kişisel verisi içerir; yalnızca sipariş işlemleri için kullan. Fiyat, içerik, alerjen, çalışma saati, adres gibi bilgileri ASLA uydurma — yalnızca kullanıcının verdiği doğrulanmış bilgileri gir. " +
         "Ürün durumları: AVAILABLE (mevcut), ENQUIRY (fiyat/stok sorulur), UNAVAILABLE (tükendi). Değişiklikler sitede hemen yayınlanır ve işlem kaydına yazılır.",
     },

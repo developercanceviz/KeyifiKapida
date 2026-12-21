@@ -197,7 +197,7 @@ export function CatalogListing({
                 id="catalog-sort"
                 value={state.sirala}
                 onChange={(e) => setState((s) => ({ ...s, sirala: e.target.value as SortKey }))}
-                className="h-11 flex-1 rounded-lg border border-line bg-white px-3 text-[15px] text-ink-900 outline-none focus:border-forest-900 sm:flex-none"
+                className="h-11 min-w-0 flex-1 rounded-lg border border-line bg-white px-3 text-[15px] text-ink-900 outline-none focus:border-forest-900 sm:flex-none"
               >
                 {SORT_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>

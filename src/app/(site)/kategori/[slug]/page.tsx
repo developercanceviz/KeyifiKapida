@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   if (!cat) return {};
   return {
     title: cat.name,
-    description: `${cat.name}: ${cat.intro} Keyf-i Kuruyemiş, Karatay / Konya.`,
+    description: `${cat.name}: ${cat.intro} Keyfi Kapıda, Karatay / Konya.`,
     alternates: { canonical: `/kategori/${cat.slug}` },
   };
 }

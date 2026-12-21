@@ -34,7 +34,7 @@ export default async function StoreSettingsPage() {
     shopPhotos: arr(s.shopPhotos),
     announcementText: s.announcementText ?? "",
     announcementActive: s.announcementActive,
-    logo: s.logoUrl ? { src: s.logoUrl, alt: "Keyf-i Kuruyemiş logosu" } : null,
+    logo: s.logoUrl ? { src: s.logoUrl, alt: "Keyfi Kapıda logosu" } : null,
     ordersEnabled: s.ordersEnabled,
     cashOnDelivery: s.cashOnDelivery,
     cardOnDelivery: s.cardOnDelivery,

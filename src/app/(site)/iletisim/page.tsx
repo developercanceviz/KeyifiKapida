@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const s = await getSettings();
   return {
     title: "İletişim",
-    description: `Keyf-i Kuruyemiş iletişim: WhatsApp ${s.whatsappDisplay}, Instagram ${s.instagram.handle}, ${s.shortAddress}.`,
+    description: `Keyfi Kapıda iletişim: WhatsApp ${s.whatsappDisplay}, Instagram ${s.instagram.handle}, ${s.shortAddress}.`,
     alternates: { canonical: "/iletisim" },
   };
 }
@@ -88,7 +88,7 @@ export default async function ContactPage() {
         <div>
           {business.mapEmbedUrl ? (
             <iframe
-              title={`Keyf-i Kuruyemiş konumu — ${shortAddress}`}
+              title={`Keyfi Kapıda konumu — ${shortAddress}`}
               src={business.mapEmbedUrl}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"

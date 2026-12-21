@@ -77,7 +77,7 @@ export async function requestResetAction(_: unknown, form: FormData): Promise<{ 
   if (t && site) {
     await sendMail(
       t.customer.email,
-      "Şifre sıfırlama — Keyf-i Kuruyemiş",
+      "Şifre sıfırlama — Keyfi Kapıda",
       `Merhaba ${t.customer.name},\n\nŞifrenizi sıfırlamak için bu bağlantıyı 1 saat içinde açın:\n${site}/sifre-sifirla?token=${t.token}\n\nBu isteği siz yapmadıysanız bu e-postayı yok sayabilirsiniz.`,
     );
   }

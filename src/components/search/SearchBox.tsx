@@ -42,7 +42,9 @@ export function SearchBox({
   tone = "light",
   className,
   onNavigate,
+  placeholder = "Ürün ara…",
 }: {
+  placeholder?: string;
   defaultValue?: string;
   autoFocus?: boolean;
   tone?: "light" | "dark";
@@ -105,7 +107,7 @@ export function SearchBox({
         aria-activedescendant={showList && active >= 0 ? `${id}-opt-${active}` : undefined}
         autoComplete="off"
         autoFocus={autoFocus}
-        placeholder="Ürün ara…"
+        placeholder={placeholder}
         value={value}
         onChange={(e) => {
           setValue(e.target.value);

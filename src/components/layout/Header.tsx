@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight, Heart, Instagram, MapPin, Menu, Search, ShoppingBag, User, X } from "lucide-react";
+import { ChevronRight, Heart, Instagram, MapPin, Menu, ShoppingBag, User, X } from "lucide-react";
 import { useFavorites } from "@/components/favorites/FavoritesProvider";
 import { useCart } from "@/components/cart/CartProvider";
 import { useCartDrawer } from "@/components/shop/CartDrawer";
+import { useDelivery } from "@/components/shop/DeliveryProvider";
+import { formatTry } from "@/lib/catalog/query";
 import { BrandLogo } from "./BrandLogo";
 import { SearchBox } from "@/components/search/SearchBox";
 import { useDialog } from "@/components/ui/useDialog";
@@ -23,25 +25,43 @@ export function Header({
   logo: { src: string; width: number; height: number } | null;
 }) {
   const site = useSite();
-  // Desktop nav: catalog + first four categories + about/contact (as in the reference concept).
-  const primaryNav = [
-    { href: "/urunler", label: "Ürünler" },
-    ...categories.slice(0, 4).map((c) => ({ href: `/kategori/${c.slug}`, label: c.name })),
-    { href: "/hakkimizda", label: "Hakkımızda" },
-    { href: "/iletisim", label: "İletişim" },
-  ];
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
   const menuRef = useDialog(menuOpen, () => setMenuOpen(false));
-
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
   const cart = useCart();
   const drawer = useCartDrawer();
   const fav = useFavorites();
+  const d = useDelivery();
+  const a = d.address;
+  const ordering = site.orders.enabled;
   // Pages are static: read the non-secret hint cookie after mount to label the account link.
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => setSignedIn(/(?:^|;\s*)kk_cs=1/.test(document.cookie)), [pathname]);
+
+  const tabs = [{ href: "/urunler", label: "Tüm ürünler" }, ...categories.map((c) => ({ href: `/kategori/${c.slug}`, label: c.name })), { href: "/kampanyalar", label: "Kampanyalar" }];
+  const tl0 = (n: number) => formatTry(n).replace(/,00$/, "");
+  const eta = (() => {
+    const f = d.firstSlot;
+    if (!ordering || !f || !d.earliest) return null;
+    if (d.earliest.startsWith("Bugün")) {
+      const [h, m] = f.start.split(":").map(Number);
+      const close = `${String(Math.max(0, h - 1)).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+      return (
+        <span>
+          <b className="text-gold-400">{close}</b>’e kadar sipariş verin, bugün <b className="text-gold-400">{f.start}–{f.end}</b> kapınızda
+        </span>
+      );
+    }
+    return (
+      <span>
+        İlk teslimat: <b className="text-gold-400">{d.earliest}</b>
+      </span>
+    );
+  })();
+  const iconBtn = "relative flex min-h-[48px] flex-col items-center justify-center rounded-md px-2 text-[13px] font-semibold text-cream-50 hover:bg-white/10";
+  const addressLabel = a ? `${a.title} · ${a.neighbourhood}${a.street ? ", " + a.street : ""}` : "Teslimat adresi seçin";
+  const addressSub = a ? (d.zone ? `Teslimat ${d.zone.fee === 0 ? "ücretsiz" : tl0(d.zone.fee)}${d.earliest ? ` · ${d.earliest}` : ""}` : "Bu mahalleye teslimat yok") : "Konumunuzla saniyeler içinde";
 
   return (
     <header className="on-dark sticky top-0 z-40 border-b border-gold-400/50 bg-forest-950 text-cream-50">
@@ -51,87 +71,64 @@ export function Header({
       >
         İçeriğe geç
       </a>
-      <div className="container-site flex h-[72px] items-center gap-3 sm:gap-4 lg:h-20">
+      {/* Info strip */}
+      <div className="border-b border-white/10 text-[13px] text-cream-100/90 sm:text-sm">
+        <div className="container-site flex flex-wrap justify-center gap-x-6 gap-y-0.5 py-1.5 text-center">
+          {eta}
+          <span className={eta ? "hidden sm:inline" : undefined}>
+            Kapıda <b className="text-gold-400">nakit veya kartla</b> ödeme
+          </span>
+          {site.google && (
+            <a href={site.google.url} target="_blank" rel="noopener noreferrer" className="hidden hover:underline md:inline">
+              Google’da <b className="text-gold-400">{site.google.rating.toLocaleString("tr-TR", { minimumFractionDigits: 1 })} ★</b>
+            </a>
+          )}
+        </div>
+      </div>
+
+      {/* Logo · search · address · icons */}
+      <div className="container-site flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 lg:flex-nowrap lg:gap-4 lg:py-3">
         <BrandLogo logo={logo} />
-
-        <nav aria-label="Ana menü" className="ml-auto hidden xl:block">
-          <ul className="flex items-center gap-1">
-            {primaryNav.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  aria-current={isActive(item.href) ? "page" : undefined}
-                  className={cn(
-                    "relative inline-flex min-h-[44px] items-center rounded-md px-3 text-[15px] font-medium text-cream-50/90 hover:text-white",
-                    "after:absolute after:inset-x-3 after:bottom-2 after:h-px after:bg-gold-400 after:opacity-0 after:transition-opacity hover:after:opacity-100",
-                    isActive(item.href) && "text-white after:opacity-100",
-                  )}
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div className="ml-auto flex shrink-0 items-center sm:gap-1 xl:ml-4">
+        <div className="order-last w-full lg:order-none lg:w-auto lg:min-w-0 lg:flex-1">
+          <SearchBox tone="dark" placeholder="Fıstık, lokum, kahve ara" />
+        </div>
+        {ordering && (
           <button
             type="button"
-            onClick={() => setSearchOpen((o) => !o)}
-            aria-expanded={searchOpen}
-            aria-controls="header-search"
-            aria-label={searchOpen ? "Aramayı kapat" : "Ürün ara"}
-            className="flex h-11 w-9 items-center justify-center rounded-md text-cream-50 hover:bg-white/10 sm:w-11"
+            onClick={() => d.openPicker()}
+            aria-label={a ? `Teslimat adresi: ${addressLabel}. Değiştir` : "Teslimat adresi seçin"}
+            className="ml-auto hidden min-h-[48px] max-w-[250px] items-center gap-2 rounded-lg border border-gold-400/40 px-3 text-left hover:bg-white/10 md:flex lg:ml-0"
           >
-            {searchOpen ? <X aria-hidden="true" className="h-5 w-5" /> : <Search aria-hidden="true" className="h-5 w-5" />}
+            <MapPin aria-hidden="true" className="h-5 w-5 shrink-0 text-gold-400" />
+            <span className="min-w-0">
+              <strong className="block truncate text-sm font-semibold">{addressLabel}</strong>
+              <small className="block truncate text-xs text-cream-100/75">{addressSub}</small>
+            </span>
           </button>
-          <Link
-            href="/favorilerim"
-            aria-label={fav.count ? `Favorilerim, ${fav.count} ürün` : "Favorilerim"}
-            title="Favorilerim"
-            className="relative flex h-11 w-9 items-center justify-center rounded-md text-cream-50 hover:bg-white/10 sm:w-11"
-          >
+        )}
+        <nav aria-label="Hesap ve sepet" className={cn("flex shrink-0 items-center", !ordering && "ml-auto", ordering && "ml-auto md:ml-0")}>
+          {ordering && (
+            <button type="button" onClick={() => d.openPicker()} aria-label="Teslimat adresi" className="flex h-11 w-10 items-center justify-center rounded-md hover:bg-white/10 md:hidden">
+              <MapPin aria-hidden="true" className="h-5 w-5" />
+            </button>
+          )}
+          <Link href={signedIn ? "/hesabim" : "/giris"} className={cn(iconBtn, "hidden md:flex")}>
+            <User aria-hidden="true" className="h-5 w-5" />
+            {signedIn ? "Hesabım" : "Giriş / Kayıt"}
+          </Link>
+          <Link href="/favorilerim" aria-label={fav.count ? `Favoriler, ${fav.count} ürün` : "Favoriler"} className={cn(iconBtn, "w-10 md:w-auto")}>
             <Heart aria-hidden="true" className="h-5 w-5" />
+            <span className="hidden md:inline">Favoriler</span>
             {fav.count > 0 && <Badge n={fav.count} />}
           </Link>
-          {signedIn ? (
-            <Link href="/hesabim" aria-label="Hesabım" title="Hesabım" className="hidden flex h-11 w-9 items-center justify-center rounded-md text-cream-50 hover:bg-white/10 sm:w-11 sm:flex">
-              <User aria-hidden="true" className="h-5 w-5" />
-            </Link>
-          ) : (
-            <>
-              <Link href="/giris" aria-label="Giriş yap" title="Giriş yap" className="hidden flex h-11 w-9 items-center justify-center rounded-md text-cream-50 hover:bg-white/10 sm:w-11 sm:flex 2xl:hidden">
-                <User aria-hidden="true" className="h-5 w-5" />
-              </Link>
-              <Link href="/giris" className="hidden min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-[14px] font-medium text-cream-50/90 hover:bg-white/10 hover:text-white 2xl:inline-flex">
-                <User aria-hidden="true" className="h-4 w-4" />
-                Giriş Yap
-              </Link>
-              <Link href="/kayit" className="mx-1 hidden min-h-[40px] items-center whitespace-nowrap rounded-md bg-gold-400 px-3.5 text-[14px] font-semibold text-forest-950 hover:bg-gold-200 lg:inline-flex">
-                Kayıt Ol
-              </Link>
-            </>
-          )}
-          <button
-            type="button"
-            onClick={() => drawer.setOpen(true)}
-            aria-label={cart.count ? `Sepet, ${cart.count} ürün` : "Sepet"}
-            title="Sepet"
-            className="relative flex h-11 w-9 items-center justify-center rounded-md text-cream-50 hover:bg-white/10 sm:w-11"
-          >
+          <button type="button" onClick={() => drawer.setOpen(true)} aria-label={cart.count ? `Sepet, ${cart.count} ürün` : "Sepet"} className={cn(iconBtn, "w-10 md:w-auto")}>
             <ShoppingBag aria-hidden="true" className="h-5 w-5" />
+            <span className="hidden md:inline">Sepet</span>
             {cart.count > 0 && <Badge n={cart.count} />}
           </button>
-          <a
-            href={whatsappUrl(site.whatsappNumber, GENERIC_MESSAGE)}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="WhatsApp’tan Sor"
-            title="WhatsApp’tan Sor"
-            className="btn hidden border border-gold-400/70 px-2.5 text-[14px] text-cream-50 hover:bg-white/10 md:inline-flex 2xl:px-4"
-          >
-            <WhatsAppIcon className="h-6 w-6" />
-            <span className="hidden 2xl:inline">WhatsApp’tan Sor</span>
+          <a href={whatsappUrl(site.whatsappNumber, GENERIC_MESSAGE)} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp’tan Sor" className={cn(iconBtn, "hidden md:flex")}>
+            <WhatsAppIcon className="h-5 w-5" />
+            WhatsApp
           </a>
           <button
             type="button"
@@ -139,21 +136,44 @@ export function Header({
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             aria-label="Menüyü aç"
-            className="flex h-11 w-9 items-center justify-center rounded-md hover:bg-white/10 sm:w-11 xl:hidden"
+            className="flex h-11 w-10 items-center justify-center rounded-md hover:bg-white/10 md:hidden"
           >
             <Menu aria-hidden="true" className="h-6 w-6" />
           </button>
-        </div>
+        </nav>
       </div>
 
-      <div id="header-search" hidden={!searchOpen} className="border-t border-gold-400/20 bg-forest-950">
-        <div className="container-site py-3">
-          {searchOpen && <SearchBox autoFocus tone="dark" className="mx-auto max-w-2xl" onNavigate={() => setSearchOpen(false)} />}
+      {/* Category tabs */}
+      <nav aria-label="Kategoriler" className="border-t border-white/10">
+        <div className="container-site flex items-center gap-1 overflow-x-auto py-1.5 [scrollbar-width:none]">
+          {tabs.map((t) => (
+            <Link
+              key={t.href}
+              href={t.href}
+              aria-current={isActive(t.href) ? "page" : undefined}
+              className={cn(
+                "flex min-h-[40px] flex-none items-center rounded-full px-3.5 text-[15px] font-medium text-cream-50/90 hover:bg-white/10 hover:text-white",
+                isActive(t.href) && "bg-gold-400 text-forest-950 hover:bg-gold-400 hover:text-forest-950",
+              )}
+            >
+              {t.label}
+            </Link>
+          ))}
+          <span className="ml-auto hidden gap-1 lg:flex">
+            {[
+              { href: "/hakkimizda", label: "Hakkımızda" },
+              { href: "/iletisim", label: "İletişim" },
+            ].map((t) => (
+              <Link key={t.href} href={t.href} aria-current={isActive(t.href) ? "page" : undefined} className={cn("flex min-h-[40px] items-center rounded-full px-3 text-[15px] text-cream-50/80 hover:text-white", isActive(t.href) && "text-gold-200")}>
+                {t.label}
+              </Link>
+            ))}
+          </span>
         </div>
-      </div>
+      </nav>
 
       {/* Mobile / tablet menu sheet */}
-      <div hidden={!menuOpen} className="fixed inset-0 z-50 xl:hidden">
+      <div hidden={!menuOpen} className="fixed inset-0 z-50 md:hidden">
         <div className="absolute inset-0 bg-forest-950/60" onClick={() => setMenuOpen(false)} aria-hidden="true" />
         <div
           ref={menuRef}
@@ -174,9 +194,6 @@ export function Header({
             >
               <X aria-hidden="true" className="h-6 w-6" />
             </button>
-          </div>
-          <div className="px-5 py-4">
-            <SearchBox onNavigate={() => setMenuOpen(false)} />
           </div>
           <nav aria-label="Mobil menü" className="px-2">
             <p className="px-3 pb-1 pt-2 text-xs font-semibold text-ink-600">Kategoriler</p>
@@ -227,7 +244,7 @@ export function Header({
                 </>
               )}
             </ul>
-            <p className="mt-3 border-t border-line px-3 pb-1 pt-4 text-xs font-semibold text-ink-600">Keyf-i Kuruyemiş</p>
+            <p className="mt-3 border-t border-line px-3 pb-1 pt-4 text-xs font-semibold text-ink-600">Keyfi Kapıda</p>
             <ul>
               {[
                 { href: "/kampanyalar", label: "Kampanyalar" },

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: { default: "Yönetim", template: "%s · Yönetim | Keyf-i Kuruyemiş" },
+  title: { default: "Yönetim", template: "%s · Yönetim | Keyfi Kapıda" },
   robots: { index: false, follow: false },
 };
 

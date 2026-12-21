@@ -151,7 +151,7 @@ export default async function HomePage() {
               </h2>
               <Ornament className="mt-3" />
               <p className="mt-5 max-w-prose text-ink-900">
-                Keyf-i Kuruyemiş; kuruyemiş, kahve, lokum, baharat, çikolata ve şekerleme çeşitlerini Konya Karatay’daki mağazasında bir araya getirir. Ürünleri yerinde görebilir ya da WhatsApp üzerinden doğrudan sorabilirsiniz.
+                Keyfi Kapıda; kuruyemiş, kahve, lokum, baharat, çikolata ve şekerleme çeşitlerini Konya Karatay’daki mağazasında bir araya getirir. Ürünleri yerinde görebilir ya da WhatsApp üzerinden doğrudan sorabilirsiniz.
               </p>
               <div className="mt-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-8">
                 <p className="flex items-start gap-3">

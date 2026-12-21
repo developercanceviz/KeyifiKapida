@@ -9,7 +9,7 @@ import { editorialImages } from "@/lib/editorial";
 
 export const metadata: Metadata = {
   title: "Hakkımızda",
-  description: "Keyf-i Kuruyemiş, Konya Karatay’da kuruyemiş, kahve, lokum, baharat, çikolata ve şekerleme sunar.",
+  description: "Keyfi Kapıda, Konya Karatay’da kuruyemiş, kahve, lokum, baharat, çikolata ve şekerleme sunar.",
   alternates: { canonical: "/hakkimizda" },
 };
 
@@ -19,7 +19,7 @@ export default async function AboutPage() {
   return (
     <>
       <PageHeader
-        title="Keyf-i Kuruyemiş’e hoş geldiniz"
+        title="Keyfi Kapıda’ya hoş geldiniz"
         crumbs={[{ label: "Ana Sayfa", href: "/" }, { label: "Hakkımızda" }]}
       />
 
@@ -29,7 +29,7 @@ export default async function AboutPage() {
           <Ornament className="mt-3" />
           <div className="mt-5 max-w-prose space-y-4">
             <p>
-              Keyf-i Kuruyemiş; kuruyemiş, kahve, lokum, baharat, çikolata ve şekerleme çeşitlerini {address.district} / {address.city}’daki mağazasında bir araya getirir.
+              Keyfi Kapıda; kuruyemiş, kahve, lokum, baharat, çikolata ve şekerleme çeşitlerini {address.district} / {address.city}’daki mağazasında bir araya getirir.
             </p>
             {aboutStory.map((para, i) => (
               <p key={i}>{para}</p>

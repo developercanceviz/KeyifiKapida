@@ -8,7 +8,7 @@ import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 
 export const metadata: Metadata = {
   title: "Sıkça Sorulan Sorular",
-  description: "Keyf-i Kuruyemiş’ten WhatsApp ile sipariş, ürün bilgileri ve mağaza hakkında sık sorulan sorular.",
+  description: "Keyfi Kapıda’dan WhatsApp ile sipariş, ürün bilgileri ve mağaza hakkında sık sorulan sorular.",
   alternates: { canonical: "/sikca-sorulan-sorular" },
 };
 

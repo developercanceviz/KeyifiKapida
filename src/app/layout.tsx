@@ -11,15 +11,15 @@ const siteUrl = getSiteUrl();
 export const metadata: Metadata = {
   ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
   title: {
-    default: "Keyf-i Kuruyemiş | Kuruyemiş, Kahve, Lokum ve Baharat — Karatay, Konya",
-    template: "%s | Keyf-i Kuruyemiş",
+    default: "Keyfi Kapıda | Kuruyemiş, Kahve, Lokum ve Baharat — Karatay, Konya",
+    template: "%s | Keyfi Kapıda",
   },
-  description: "Keyf-i Kuruyemiş: Konya Karatay’da kuruyemiş, kahve, lokum, baharat, çikolata ve şekerleme. Ürünleri inceleyin, WhatsApp’tan sorun.",
-  applicationName: "Keyf-i Kuruyemiş",
+  description: "Keyfi Kapıda: Konya Karatay’da kuruyemiş, kahve, lokum, baharat, çikolata ve şekerleme. Ürünleri inceleyin, WhatsApp’tan sorun.",
+  applicationName: "Keyfi Kapıda",
   openGraph: {
     type: "website",
     locale: "tr_TR",
-    siteName: "Keyf-i Kuruyemiş",
+    siteName: "Keyfi Kapıda",
     ...(siteUrl ? { images: [{ url: "/images/site/hero.webp", width: 1774, height: 887, alt: "Kuruyemiş, lokum ve Türk kahvesi" }] } : {}),
   },
   robots: isIndexable() ? { index: true, follow: true } : { index: false, follow: false },
