@@ -62,7 +62,7 @@ Vercel + Neon (or any Postgres) + Vercel Blob:
 
 | Env var | Notes |
 | --- | --- |
-| `DATABASE_URL` | Neon pooled connection string |
+| `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Neon pooled and direct connection strings (set automatically by the Vercel Neon integration) |
 | `AUTH_SECRET` | 32+ random characters |
 | `BLOB_READ_WRITE_TOKEN` | Required for uploads on Vercel (local dev writes to `public/uploads/`) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Only used by the first `db:seed` |
