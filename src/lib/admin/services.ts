@@ -383,16 +383,12 @@ export const settingsInput = z
     shopPhotos: z.array(imageRef).max(12),
     announcementText: optText(160),
     announcementActive: z.boolean(),
-    privacyUpdated: optText(40),
-    privacySections: z.array(z.object({ heading: z.string().trim().min(1).max(120), body: z.array(z.string().trim().min(1).max(4000)).min(1) })).max(30),
     logoUrl: optText(500),
     logoWidth: z.number().int().positive().max(4000).nullable().optional(),
     logoHeight: z.number().int().positive().max(4000).nullable().optional(),
     ordersEnabled: z.boolean(),
     cashOnDelivery: z.boolean(),
     cardOnDelivery: z.boolean(),
-    deliveryFee: money,
-    freeDeliveryThreshold: money,
     minOrderAmount: money,
     deliveryAreaNote: optText(300),
     orderNotifyEmail: z
@@ -403,8 +399,23 @@ export const settingsInput = z
       .nullable()
       .transform((v) => (v ? v.toLowerCase() : null))
       .refine((v) => v === null || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), "Bildirim e-postası geçerli olmalı."),
-    salesTermsUpdated: optText(40),
-    salesTermsSections: z.array(z.object({ heading: z.string().trim().min(1).max(120), body: z.array(z.string().trim().min(1).max(4000)).min(1) })).max(30),
+    sellerName: optText(160),
+    taxOffice: optText(80),
+    taxNumber: optText(20),
+    sellerAddress: optText(300),
+    contactEmail: z
+      .string()
+      .trim()
+      .max(160)
+      .optional()
+      .nullable()
+      .transform((v) => (v ? v.toLowerCase() : null))
+      .refine((v) => v === null || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), "İletişim e-postası geçerli olmalı."),
+    chamberRegistryNo: optText(60),
+    foodRegistrationNo: optText(60),
+    etbisNo: optText(60),
+    etbisUrl: urlOrNull,
+    gaMeasurementId: optText(30).refine((v) => v == null || /^G-[A-Z0-9]{4,20}$/.test(v), "Google Analytics kimliği G-XXXXXXX biçiminde olmalı."),
   })
   .partial();
 export type SettingsInput = z.input<typeof settingsInput>;

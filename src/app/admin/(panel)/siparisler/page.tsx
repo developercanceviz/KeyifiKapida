@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronRight, Search, ShoppingBag } from "lucide-react";
 import { listOrders, orderCounts } from "@/lib/orders/service";
-import { ORDER_STATUSES, PAYMENT_LABEL, STATUS_LABEL } from "@/lib/orders/labels";
+import { OPEN_STATUSES, ORDER_STATUSES, PAYMENT_SHORT, STATUS_LABEL } from "@/lib/orders/labels";
 import { formatTry } from "@/lib/catalog/query";
 import { Badge, PageTitle } from "@/components/admin/ui";
 import { STATUS_TONE } from "@/lib/orders/labels";
@@ -13,7 +13,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleString("tr-TR", { dateStyle: 
 export default async function OrdersPage({ searchParams }: { searchParams: { durum?: string; q?: string } }) {
   const status = searchParams.durum ?? "open";
   const [orders, counts] = await Promise.all([listOrders({ status: status === "all" ? undefined : status, q: searchParams.q }), orderCounts()]);
-  const open = counts.PENDING + counts.CONFIRMED + counts.PREPARING + counts.OUT_FOR_DELIVERY;
+  const open = OPEN_STATUSES.reduce((n, s) => n + counts[s], 0);
   const tabs = [
     { id: "open", label: "Açık", n: open },
     ...ORDER_STATUSES.map((s) => ({ id: s, label: STATUS_LABEL[s], n: counts[s] })),
@@ -67,16 +67,16 @@ export default async function OrdersPage({ searchParams }: { searchParams: { dur
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold text-forest-900">{o.number}</span>
                     <Badge tone={STATUS_TONE[o.status]}>{STATUS_LABEL[o.status]}</Badge>
-                    {o.hasUnpricedItems && <Badge tone="warn">Fiyat teyidi</Badge>}
+                    {o.guest && <Badge>Üyeliksiz</Badge>}
                   </div>
                   <p className="mt-0.5 truncate text-sm text-ink-900">
                     {o.customerName} · {o.customerPhoneDisplay} · {o.address.district}
                   </p>
                   <p className="truncate text-xs text-ink-600">
-                    {fmt(o.createdAt)} · {o.items.reduce((n, i) => n + i.qty, 0)} ürün · {PAYMENT_LABEL[o.paymentMethod]}
+                    Teslimat: {o.delivery.label} · {o.items.reduce((n, i) => n + i.qty, 0)} ürün · {PAYMENT_SHORT[o.paymentMethod]} · sipariş {fmt(o.createdAt)}
                   </p>
                 </div>
-                <span className="shrink-0 text-right font-bold text-forest-900">{o.total === 0 && o.hasUnpricedItems ? "Teyit edilecek" : formatTry(o.total)}</span>
+                <span className="shrink-0 text-right font-bold text-forest-900">{formatTry(o.total)}</span>
                 <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-600" />
               </Link>
             </li>

@@ -2,16 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { quoteCartAction } from "@/app/shop-actions";
-import type { Quote } from "@/lib/orders/service";
+import type { Quote, QuoteDestination } from "@/lib/orders/service";
 import { useCart } from "./CartProvider";
 
-/** Re-prices the local cart on the server whenever it changes (debounced). */
-export function useQuote() {
+/** Re-prices the local cart on the server whenever it (or the delivery address) changes (debounced). */
+export function useQuote(dest?: QuoteDestination | null) {
   const { items, ready } = useCart();
   const [quote, setQuote] = useState<Quote | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const key = JSON.stringify(items.map((i) => [i.slug, i.variant, i.qty]));
+  const key = JSON.stringify([items.map((i) => [i.slug, i.variant, i.qty]), dest?.district ?? "", dest?.neighbourhood ?? ""]);
 
   useEffect(() => {
     if (!ready) return;
@@ -23,7 +23,10 @@ export function useQuote() {
     let cancelled = false;
     setLoading(true);
     const t = setTimeout(async () => {
-      const r = await quoteCartAction(items.map(({ slug, variant, qty }) => ({ slug, variant, qty })));
+      const r = await quoteCartAction(
+        items.map(({ slug, variant, qty }) => ({ slug, variant, qty })),
+        dest?.district ? dest : null,
+      );
       if (cancelled) return;
       if (r.ok) {
         setQuote(r.data!);

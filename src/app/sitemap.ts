@@ -10,7 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const [cats, products, settings] = await Promise.all([getCategories(), getProducts(), getSettings()]);
   const staticPaths = ["", "/urunler", "/kampanyalar", "/hakkimizda", "/iletisim", "/sikca-sorulan-sorular"];
-  if (settings.privacy.sections.length) staticPaths.push("/gizlilik-politikasi");
+  staticPaths.push(...settings.legalPages.map((p) => `/yasal/${p.slug}`));
 
   return [
     ...staticPaths.map((p) => ({ url: `${siteUrl}${p}`, changeFrequency: "weekly" as const, priority: p === "" ? 1 : 0.7 })),

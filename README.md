@@ -45,13 +45,21 @@ Turkish UI, server-checked auth (signed httpOnly cookie, bcrypt, 5-attempt rate 
 
 Every save refreshes the public site immediately (`revalidatePath`); pages otherwise revalidate every 5 minutes. WhatsApp-click tracking is anonymous (path, product slug, gramaj, time; no cookies, IPs or personal data).
 
+## Delivery, legal texts and courier list
+
+- **Teslimat** (`/admin/teslimat`): delivery zones in Konya (district, optionally specific neighbourhoods) each with fee, minimum order and free-delivery threshold; time slots (weekdays, order limit); cut-off minutes before a slot, days bookable ahead, closed dates. Addresses outside every zone cannot order.
+- **Yasal Metinler** (`/admin/yasal`, owner): 8 pages at `/yasal/<slug>` (ön bilgilendirme, mesafeli satış, iade ve cayma, teslimat ve ödeme, KVKK, çerez, üyelik, gizlilik). Contracts support `{{SATICI_UNVAN}}`, `{{TOPLAM}}` … placeholders; the filled-in text accepted at checkout is stored per order (`order_documents`, delete-restricted) and e-mailed.
+- **Mağaza Bilgileri → Yasal bilgiler**: seller name, tax office/no, address, e-mail, chamber and food registration no, ETBİS — shown in the footer. Optional Google Analytics id: loads only after cookie consent.
+- **Kurye Listesi** (`/admin/kurye`): orders of a delivery day by slot with address, phone, amount and cash/card; expected, collected (delivered) and outstanding totals. Printable.
+- Online ordering switches on only when: ordering enabled, a payment method, a zone, a slot, both checkout contracts and seller name/address exist (checklist in Mağaza Bilgileri → Sipariş).
+
 ## Buyer accounts, cart and orders
 
 No online payment — **kapıda ödeme** only (cash or card at the door).
 
 - **Cart** (`/sepet`): stored in the browser (localStorage), works before login, synced across tabs. Prices are always re-read from the database; unavailable or removed items are flagged. Products without a price can still be ordered — the shop confirms the amount.
 - **Accounts** (`/kayit`, `/giris`): e-mail + password + mobile number, KVKK notice checkbox. Separate signed httpOnly cookie (`kk_customer`, 30 days) that can never be used as an admin session. Rate-limited login and sign-up.
-- **Checkout** (`/siparis`, login required): saved or new address, cash/card on delivery, note, sales-terms checkbox (when terms exist). Server re-validates everything: availability, payment method, minimum order, max 5 orders per buyer per hour.
+- **Checkout** (`/siparis`, members or guests — guests track via a private `/siparis-takip/<token>` link): saved or new address, cash/card on delivery, note, sales-terms checkbox (when terms exist). Server re-validates everything: availability, payment method, minimum order, max 5 orders per buyer per hour.
 - **My account** (`/hesabim`): orders with live status steps and history, cancel while “Onay bekliyor”, address book, profile, password change, account deletion (orders are kept for the shop's records but unlinked).
 - **E-mail (optional):** set `RESEND_API_KEY` and `MAIL_FROM` to send order confirmations, status updates, password-reset links and new-order alerts to the shop. Without them nothing is e-mailed; the owner resets buyer passwords in **Müşteriler → Geçici şifre**.
 

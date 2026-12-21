@@ -3,13 +3,16 @@ import { listMediaItems } from "@/lib/admin/media";
 import { SettingsForm, type SettingsValues } from "@/components/admin/SettingsForm";
 import { PageTitle } from "@/components/admin/ui";
 import { mailEnabled } from "@/lib/mail";
+import { listSlots, listZones } from "@/lib/delivery/service";
+import { listLegalPages } from "@/lib/legal/service";
+import { CHECKOUT_DOCS } from "@/lib/legal/pages";
 
 export const metadata = { title: "Mağaza Bilgileri" };
 
 const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 
 export default async function StoreSettingsPage() {
-  const [s, media] = await Promise.all([getRawSettings(), listMediaItems()]);
+  const [s, media, zones, slots, legal] = await Promise.all([getRawSettings(), listMediaItems(), listZones(true), listSlots(true), listLegalPages()]);
   const initial: SettingsValues = {
     whatsappNumber: s.whatsappNumber,
     whatsappDisplay: s.whatsappDisplay,
@@ -31,24 +34,33 @@ export default async function StoreSettingsPage() {
     shopPhotos: arr(s.shopPhotos),
     announcementText: s.announcementText ?? "",
     announcementActive: s.announcementActive,
-    privacyUpdated: s.privacyUpdated ?? "",
-    privacySections: arr(s.privacySections),
     logo: s.logoUrl ? { src: s.logoUrl, alt: "Keyf-i Kuruyemiş logosu" } : null,
     ordersEnabled: s.ordersEnabled,
     cashOnDelivery: s.cashOnDelivery,
     cardOnDelivery: s.cardOnDelivery,
-    deliveryFee: s.deliveryFee?.toString() ?? "",
-    freeDeliveryThreshold: s.freeDeliveryThreshold?.toString() ?? "",
     minOrderAmount: s.minOrderAmount?.toString() ?? "",
     deliveryAreaNote: s.deliveryAreaNote ?? "",
     orderNotifyEmail: s.orderNotifyEmail ?? "",
-    salesTermsUpdated: s.salesTermsUpdated ?? "",
-    salesTermsSections: arr(s.salesTermsSections),
+    sellerName: s.sellerName ?? "",
+    taxOffice: s.taxOffice ?? "",
+    taxNumber: s.taxNumber ?? "",
+    sellerAddress: s.sellerAddress ?? "",
+    contactEmail: s.contactEmail ?? "",
+    chamberRegistryNo: s.chamberRegistryNo ?? "",
+    foodRegistrationNo: s.foodRegistrationNo ?? "",
+    etbisNo: s.etbisNo ?? "",
+    etbisUrl: s.etbisUrl ?? "",
+    gaMeasurementId: s.gaMeasurementId ?? "",
+  };
+  const readiness = {
+    zones: zones.length,
+    slots: slots.length,
+    docs: legal.filter((p) => CHECKOUT_DOCS.includes(p.slug as (typeof CHECKOUT_DOCS)[number])).map((p) => ({ title: p.title, ok: p.sections.length > 0 })),
   };
   return (
     <>
       <PageTitle title="Mağaza Bilgileri" description="İletişim, adres, çalışma saatleri, ana sayfa metinleri ve logo. Kaydettiğinizde site hemen güncellenir." />
-      <SettingsForm initial={initial} media={media} mailEnabled={mailEnabled()} />
+      <SettingsForm initial={initial} media={media} mailEnabled={mailEnabled()} readiness={readiness} />
     </>
   );
 }

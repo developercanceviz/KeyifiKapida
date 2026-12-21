@@ -9,6 +9,7 @@ import { ZodError } from "zod";
 import {
   changeCustomerPassword,
   clearCustomerCookies,
+  clientIp,
   createResetToken,
   getCustomer,
   loginCustomer,
@@ -19,6 +20,8 @@ import * as orders from "@/lib/orders/service";
 import { mailEnabled, sendMail } from "@/lib/mail";
 import { getSiteUrl } from "@/lib/site";
 import { safeNextPath } from "@/lib/customer/paths";
+import { availableDays } from "@/lib/delivery/service";
+import type { DayOption } from "@/lib/delivery/shared";
 
 export type ShopResult<T = undefined> = { ok: true; data?: T; message?: string } | { ok: false; error: string };
 
@@ -41,6 +44,7 @@ export async function registerAction(_: unknown, form: FormData): Promise<{ erro
     phone: form.get("phone"),
     password: form.get("password"),
     kvkk: form.get("kvkk") === "on",
+    terms: form.get("terms") === "on",
   });
   if (!r.ok) return { error: r.message };
   redirect(safeNext(form.get("next")));
@@ -86,20 +90,40 @@ export async function resetPasswordAction(_: unknown, form: FormData): Promise<{
 
 // ─── Cart & checkout ────────────────────────────────────────────────
 
-export async function quoteCartAction(items: orders.CartItemInput[]): Promise<ShopResult<orders.Quote>> {
+export async function quoteCartAction(items: orders.CartItemInput[], dest?: orders.QuoteDestination | null): Promise<ShopResult<orders.Quote>> {
   try {
-    return { ok: true, data: await orders.quoteCart(items) };
+    return { ok: true, data: await orders.quoteCart(items, dest) };
   } catch (e) {
     return fail(e);
   }
 }
 
-export async function placeOrderAction(input: orders.PlaceOrderInput): Promise<ShopResult<{ seq: number; number: string }>> {
+/** Bookable delivery days and slots (refreshed while the checkout page is open). */
+export async function deliveryDaysAction(): Promise<ShopResult<DayOption[]>> {
+  try {
+    return { ok: true, data: await availableDays() };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Members and guests. Returns where to send the buyer next. */
+export async function placeOrderAction(input: orders.PlaceOrderInput): Promise<ShopResult<{ number: string; redirect: string }>> {
   try {
     const c = await getCustomer();
-    if (!c) return { ok: false, error: "Oturumunuz sona erdi. Lütfen tekrar giriş yapın." };
-    const o = await orders.placeOrder(c, input);
-    return { ok: true, data: { seq: o.seq, number: o.number } };
+    if (!c && !input.guest) return { ok: false, error: "Oturumunuz sona erdi. Lütfen tekrar giriş yapın veya üye olmadan devam edin." };
+    const o = await orders.placeOrder(c, c ? { ...input, guest: undefined } : input, { ip: clientIp() });
+    const redirectTo = c ? `/hesabim/siparisler/${o.seq}?yeni=1` : `/siparis-takip/${o.accessToken}?yeni=1`;
+    return { ok: true, data: { number: o.number, redirect: redirectTo } };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function cancelGuestOrderAction(token: string): Promise<ShopResult> {
+  try {
+    await orders.cancelOrderByToken(token);
+    return { ok: true, message: "Siparişiniz iptal edildi." };
   } catch (e) {
     return fail(e);
   }

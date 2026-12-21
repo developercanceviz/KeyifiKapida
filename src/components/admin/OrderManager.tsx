@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Phone, Printer } from "lucide-react";
+import { CalendarClock, FileText, Phone, Printer } from "lucide-react";
 import { setOrderNoteAction, updateOrderStatusAction } from "@/app/admin/actions";
 import type { SerializedOrder } from "@/lib/orders/service";
 import { ORDER_STATUSES, PAYMENT_LABEL, STATUS_LABEL, STATUS_TONE, type OrderStatusKey } from "@/lib/orders/labels";
@@ -13,8 +13,7 @@ import { whatsappUrl } from "@/lib/whatsapp";
 import { Badge, Card, Field, Select, TextArea, TextInput, btn, useToast } from "./ui";
 
 const NEXT: Partial<Record<OrderStatusKey, { to: OrderStatusKey; label: string }>> = {
-  PENDING: { to: "CONFIRMED", label: "Siparişi onayla" },
-  CONFIRMED: { to: "PREPARING", label: "Hazırlanıyor" },
+  PENDING: { to: "PREPARING", label: "Onayla, hazırlamaya başla" },
   PREPARING: { to: "OUT_FOR_DELIVERY", label: "Yola çıktı" },
   OUT_FOR_DELIVERY: { to: "DELIVERED", label: "Teslim edildi" },
 };
@@ -49,7 +48,10 @@ export function OrderManager({ order: o }: { order: SerializedOrder }) {
             {o.number} <Badge tone={STATUS_TONE[o.status]}>{STATUS_LABEL[o.status]}</Badge>
           </h1>
           <p className="mt-1 text-sm text-ink-600">
-            {fmt(o.createdAt)} · {PAYMENT_LABEL[o.paymentMethod]}
+            {fmt(o.createdAt)} · {PAYMENT_LABEL[o.paymentMethod]} {o.guest && <Badge>Üyeliksiz</Badge>}
+          </p>
+          <p className="mt-2 flex items-center gap-2 text-base font-semibold text-forest-900">
+            <CalendarClock className="h-5 w-5 text-gold-600" /> Teslimat: {o.delivery.label}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
@@ -65,7 +67,23 @@ export function OrderManager({ order: o }: { order: SerializedOrder }) {
         </div>
       </div>
 
-      {o.status !== "CANCELLED" && o.status !== "DELIVERED" && (
+      {o.status === "DELIVERED" && (
+        <Card className="print:hidden">
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => {
+              const reason = window.prompt("İade nedeni (müşteri görür):", "Müşteri iade etti");
+              if (reason !== null) change("RETURNED", reason.trim() || undefined);
+            }}
+            className={btn.secondary}
+          >
+            İade olarak işaretle
+          </button>
+        </Card>
+      )}
+
+      {o.status !== "CANCELLED" && o.status !== "DELIVERED" && o.status !== "RETURNED" && (
         <Card className="print:hidden">
           <div className="flex flex-wrap items-center gap-3">
             {next && (
@@ -114,11 +132,11 @@ export function OrderManager({ order: o }: { order: SerializedOrder }) {
               <dd className="font-semibold">{formatTry(o.subtotal)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-ink-600">Teslimat</dt>
-              <dd className="font-semibold">{o.deliveryFee == null ? "Belirtilmedi" : formatTry(o.deliveryFee)}</dd>
+              <dt className="text-ink-600">Teslimat ({o.delivery.zone})</dt>
+              <dd className="font-semibold">{o.deliveryFee == null ? "Belirtilmedi" : o.deliveryFee === 0 ? "Ücretsiz" : formatTry(o.deliveryFee)}</dd>
             </div>
             <div className="flex justify-between text-base">
-              <dt className="font-bold">Tahsil edilecek</dt>
+              <dt className="font-bold">Tahsil edilecek ({o.paymentMethod === "CASH_ON_DELIVERY" ? "nakit" : "kart"})</dt>
               <dd className="font-bold text-forest-900">
                 {formatTry(o.total)}
                 {o.hasUnpricedItems && " + fiyatsız ürünler"}
@@ -137,7 +155,7 @@ export function OrderManager({ order: o }: { order: SerializedOrder }) {
               · {o.customerEmail}
             </p>
             <p className="mt-2 text-sm">
-              {o.address.neighbourhood}, {o.address.line}
+              {o.address.neighbourhood} Mah., {o.address.line}
               <br />
               {o.address.district} / {o.address.city}
             </p>
@@ -155,6 +173,21 @@ export function OrderManager({ order: o }: { order: SerializedOrder }) {
               </p>
             )}
           </Card>
+
+          {o.documents.length > 0 && (
+            <Card title="Onaylanan metinler" description="Müşterinin sipariş anında onayladığı metinler (en az 3 yıl saklanır)." className="print:hidden">
+              <ul className="space-y-2 text-sm">
+                {o.documents.map((d) => (
+                  <li key={d.id}>
+                    <a href={`/admin/siparisler/${o.id}/belge/${d.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 font-semibold text-forest-900 underline underline-offset-4">
+                      <FileText className="h-4 w-4" /> {d.title}
+                    </a>
+                    <span className="block text-xs text-ink-600">Onay: {fmt(d.acceptedAt)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
 
           <Card title="Mağaza notu" description="Yalnızca yöneticiler görür." className="print:hidden">
             <TextArea value={adminNote} onChange={(e) => setAdminNote(e.target.value)} maxLength={1000} aria-label="Mağaza notu" />

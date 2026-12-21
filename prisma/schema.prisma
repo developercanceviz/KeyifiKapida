@@ -145,52 +145,60 @@ model FaqItem {
 
 /// Singleton row (id = 1).
 model StoreSettings {
-  id                    Int      @id @default(1)
-  whatsappNumber        String   @default("905434099596")
-  whatsappDisplay       String   @default("+90 543 409 95 96")
-  phoneTel              String?
-  phoneDisplay          String?
-  instagramHandle       String   @default("@keyfikuruyemis")
-  instagramUrl          String   @default("https://www.instagram.com/keyfikuruyemis/")
-  addressNeighbourhood  String   @default("Akabe Mah.")
-  addressDistrict       String   @default("Karatay")
-  addressCity           String   @default("Konya")
-  addressStreet         String?
-  mapUrl                String?
-  mapEmbedUrl           String?
+  id                   Int      @id @default(1)
+  whatsappNumber       String   @default("905434099596")
+  whatsappDisplay      String   @default("+90 543 409 95 96")
+  phoneTel             String?
+  phoneDisplay         String?
+  instagramHandle      String   @default("@keyfikuruyemis")
+  instagramUrl         String   @default("https://www.instagram.com/keyfikuruyemis/")
+  addressNeighbourhood String   @default("Akabe Mah.")
+  addressDistrict      String   @default("Karatay")
+  addressCity          String   @default("Konya")
+  addressStreet        String?
+  mapUrl               String?
+  mapEmbedUrl          String?
   /// [{ days, hours }]
-  openingHours          Json     @default("[]")
-  heroHeadline          String   @default("Her lokmada keyif")
-  heroSubtitle          String   @default("Kuruyemişler, kahveler, lokumlar ve baharatlarla Keyf-i Kuruyemiş’te geleneksel lezzetleri keşfedin.")
-  heroImageUrl          String?
-  heroImageAlt          String?
+  openingHours         Json     @default("[]")
+  heroHeadline         String   @default("Her lokmada keyif")
+  heroSubtitle         String   @default("Kuruyemişler, kahveler, lokumlar ve baharatlarla Keyf-i Kuruyemiş’te geleneksel lezzetleri keşfedin.")
+  heroImageUrl         String?
+  heroImageAlt         String?
   /// string[]
-  aboutStory            Json     @default("[]")
+  aboutStory           Json     @default("[]")
   /// [{ src, alt }]
-  shopPhotos            Json     @default("[]")
-  announcementText      String?
-  announcementActive    Boolean  @default(false)
-  privacyUpdated        String?
-  /// [{ heading, body: string[] }]
-  privacySections       Json     @default("[]")
-  logoUrl               String?
-  logoWidth             Int?
-  logoHeight            Int?
+  shopPhotos           Json     @default("[]")
+  announcementText     String?
+  announcementActive   Boolean  @default(false)
+  logoUrl              String?
+  logoWidth            Int?
+  logoHeight           Int?
   // ─── Online orders (kapıda ödeme only — no online payment) ───
-  ordersEnabled         Boolean  @default(true)
-  cashOnDelivery        Boolean  @default(true)
-  cardOnDelivery        Boolean  @default(true)
-  /// TRY; null → no fee shown / "teslimat ücreti mağaza tarafından bildirilir"
-  deliveryFee           Decimal? @db.Decimal(10, 2)
-  freeDeliveryThreshold Decimal? @db.Decimal(10, 2)
-  minOrderAmount        Decimal? @db.Decimal(10, 2)
-  deliveryAreaNote      String?
+  ordersEnabled        Boolean  @default(true)
+  cashOnDelivery       Boolean  @default(true)
+  cardOnDelivery       Boolean  @default(true)
+  /// Global minimum order (a delivery zone can set its own)
+  minOrderAmount       Decimal? @db.Decimal(10, 2)
+  deliveryAreaNote     String?
   /// Where "new order" e-mails go (needs RESEND_API_KEY)
-  orderNotifyEmail      String?
-  salesTermsUpdated     String?
-  /// [{ heading, body: string[] }] — owner/legal-approved sales & delivery terms
-  salesTermsSections    Json     @default("[]")
-  updatedAt             DateTime @updatedAt
+  orderNotifyEmail     String?
+  /// Delivery time slots: booking closes this many minutes before a slot starts; days ahead that can be booked; closed dates ["2026-12-31"]
+  slotCutoffMinutes    Int      @default(60)
+  bookingDaysAhead     Int      @default(3)
+  closedDates          Json     @default("[]")
+  // ─── Legal seller information (footer + contracts) ───
+  sellerName           String?
+  taxOffice            String?
+  taxNumber            String?
+  sellerAddress        String?
+  contactEmail         String?
+  chamberRegistryNo    String?
+  foodRegistrationNo   String?
+  etbisNo              String?
+  etbisUrl             String?
+  /// Google Analytics 4 measurement id (G-XXXX); loads only after cookie consent
+  gaMeasurementId      String?
+  updatedAt            DateTime @updatedAt
 
   @@map("store_settings")
 }
@@ -288,11 +296,11 @@ model AuditLog {
 
 enum OrderStatus {
   PENDING
-  CONFIRMED
   PREPARING
   OUT_FOR_DELIVERY
   DELIVERED
   CANCELLED
+  RETURNED
 }
 
 enum PaymentMethod {
@@ -358,6 +366,16 @@ model Order {
   /// Human order number shown as KK-00001
   seq              Int           @unique @default(autoincrement())
   customerId       String?
+  /// Ordered without an account
+  guest            Boolean       @default(false)
+  /// Secret link for order tracking (/siparis-takip/<token>)
+  accessToken      String        @unique @default(cuid())
+  /// Same key twice (double click / retry) returns the first order
+  idempotencyKey   String?       @unique
+  deliveryZoneName String
+  deliveryDate     DateTime      @db.Date
+  slotStart        String
+  slotEnd          String
   status           OrderStatus   @default(PENDING)
   paymentMethod    PaymentMethod
   // Snapshot of contact + delivery address at order time
@@ -384,7 +402,10 @@ model Order {
   items    OrderItem[]
   events   OrderEvent[]
 
+  documents OrderDocument[]
+
   @@index([status, createdAt])
+  @@index([deliveryDate, slotStart])
   @@index([customerId, createdAt])
   @@map("orders")
 }
@@ -421,4 +442,63 @@ model OrderEvent {
 
   @@index([orderId])
   @@map("order_events")
+}
+
+/// Text the buyer accepted at checkout (ön bilgilendirme, mesafeli satış). Kept with the order (at least 3 years).
+model OrderDocument {
+  id         String   @id @default(cuid())
+  orderId    String
+  slug       String
+  title      String
+  content    String
+  /// LegalPage.updatedAt at acceptance
+  version    DateTime
+  acceptedAt DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@map("order_documents")
+}
+
+/// Delivery area with its own fee (Konya only). areas: [{ district, neighbourhoods: string[] }]; empty list = whole district.
+model DeliveryZone {
+  id                    String   @id @default(cuid())
+  name                  String
+  fee                   Decimal  @db.Decimal(10, 2)
+  minOrderAmount        Decimal? @db.Decimal(10, 2)
+  freeDeliveryThreshold Decimal? @db.Decimal(10, 2)
+  areas                 Json     @default("[]")
+  isActive              Boolean  @default(true)
+  sortOrder             Int      @default(0)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@map("delivery_zones")
+}
+
+/// Bookable delivery window, e.g. 10:00–13:00 on weekdays [1..6] (0 = Sunday). capacity null = unlimited.
+model DeliverySlot {
+  id        String   @id @default(cuid())
+  startTime String
+  endTime   String
+  capacity  Int?
+  weekdays  Int[]
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@map("delivery_slots")
+}
+
+/// Editable legal pages (ön bilgilendirme, mesafeli satış, iade, KVKK, çerez, üyelik, gizlilik …)
+model LegalPage {
+  slug         String   @id
+  title        String
+  updatedLabel String?
+  /// [{ heading, body: string[] }]
+  sections     Json     @default("[]")
+  updatedAt    DateTime @updatedAt
+
+  @@map("legal_pages")
 }

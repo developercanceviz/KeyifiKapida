@@ -46,6 +46,11 @@ export function LoginForm({ next, notice }: { next: string; notice?: string }) {
           Üye olun
         </Link>
       </p>
+      {next === "/siparis" && (
+        <Link href="/siparis" className="btn-secondary min-h-[48px] w-full">
+          Üye olmadan devam et
+        </Link>
+      )}
     </form>
   );
 }
@@ -64,13 +69,22 @@ export function RegisterForm({ next }: { next: string }) {
         {(id, d) => <PasswordInput id={id} name="password" autoComplete="new-password" describedBy={d} minLength={8} />}
       </FormField>
       <label className="flex items-start gap-3 text-sm text-ink-900">
+        <input type="checkbox" name="terms" required className="mt-0.5 h-5 w-5 shrink-0 accent-forest-900" />
+        <span>
+          <Link href="/yasal/uyelik-sozlesmesi" target="_blank" className="font-semibold text-forest-900 underline underline-offset-4">
+            Üyelik Sözleşmesi
+          </Link>
+          ’ni okudum, kabul ediyorum.
+        </span>
+      </label>
+      <label className="flex items-start gap-3 text-sm text-ink-900">
         <input type="checkbox" name="kvkk" required className="mt-0.5 h-5 w-5 shrink-0 accent-forest-900" />
         <span>
           Kişisel verilerimin üyelik ve sipariş işlemleri için işlenmesine ilişkin{" "}
-          <Link href="/gizlilik-politikasi" target="_blank" className="font-semibold text-forest-900 underline underline-offset-4">
-            aydınlatma metnini
-          </Link>{" "}
-          okudum.
+          <Link href="/yasal/kvkk-aydinlatma-metni" target="_blank" className="font-semibold text-forest-900 underline underline-offset-4">
+            KVKK Aydınlatma Metni
+          </Link>
+          ’ni okudum.
         </span>
       </label>
       <FormError>{state?.error}</FormError>

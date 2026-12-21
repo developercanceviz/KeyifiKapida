@@ -359,7 +359,7 @@ export function createMcpServer(key: { id: string; name: string; scope: "READ" |
     {
       title: "Mağaza bilgilerini güncelle",
       description:
-        "Yalnızca verilen alanları günceller. Alanlar: whatsappNumber (yalnız rakam, 90...), whatsappDisplay, phoneTel, phoneDisplay, instagramHandle, instagramUrl, addressNeighbourhood, addressDistrict, addressCity, addressStreet, mapUrl, mapEmbedUrl, openingHours [{days,hours}], heroHeadline, heroSubtitle, heroImageUrl, heroImageAlt, aboutStory [paragraf], shopPhotos [{src,alt}], announcementText, announcementActive, privacyUpdated, privacySections [{heading, body:[paragraf]}], logoUrl. Doğrulanmamış adres/saat/telefon girme.",
+        "Yalnızca verilen alanları günceller. Alanlar: whatsappNumber (yalnız rakam, 90...), whatsappDisplay, phoneTel, phoneDisplay, instagramHandle, instagramUrl, addressNeighbourhood, addressDistrict, addressCity, addressStreet, mapUrl, mapEmbedUrl, openingHours [{days,hours}], heroHeadline, heroSubtitle, heroImageUrl, heroImageAlt, aboutStory [paragraf], shopPhotos [{src,alt}], announcementText, announcementActive, logoUrl, ordersEnabled, cashOnDelivery, cardOnDelivery, minOrderAmount, deliveryAreaNote, sellerName, taxOffice, taxNumber, sellerAddress, contactEmail, chamberRegistryNo, foodRegistrationNo, etbisNo, etbisUrl. Yasal metinler ve teslimat bölgeleri/saatleri yalnızca yönetim panelinden düzenlenir. Doğrulanmamış adres/saat/telefon/vergi/sicil bilgisi girme.",
       inputSchema: { settings: z.record(z.unknown()).describe("Güncellenecek alanlar") },
     },
     async ({ settings }) =>
@@ -375,11 +375,26 @@ export function createMcpServer(key: { id: string; name: string; scope: "READ" |
     "list_orders",
     {
       title: "Siparişleri listele",
-      description: "Web sitesinden gelen siparişler. status: open (açık olanlar) veya PENDING, CONFIRMED, PREPARING, OUT_FOR_DELIVERY, DELIVERED, CANCELLED. q: sipariş no / ad / e-posta / telefon.",
+      description: "Web sitesinden gelen siparişler. status: open (açık olanlar) veya PENDING (yeni), PREPARING, OUT_FOR_DELIVERY, DELIVERED, CANCELLED, RETURNED (iade). q: sipariş no / ad / e-posta / telefon.",
       inputSchema: { status: z.string().optional(), q: z.string().optional(), limit: z.number().int().min(1).max(100).default(20) },
       annotations: { readOnlyHint: true },
     },
-    async ({ status, q, limit }) => safe(() => orderSvc.listOrders({ status, q, take: limit })),
+    async ({ status, q, limit }) => safe(async () => (await orderSvc.listOrders({ status, q, take: limit })).map(stripToken)),
+  );
+
+  server.registerTool(
+    "courier_day",
+    {
+      title: "Kurye listesi ve gün sonu",
+      description: "Bir teslimat gününün siparişleri (iptal/iade hariç) ve nakit/kart toplamları: beklenen, tahsil edilen (teslim edildi), kalan. date: YYYY-MM-DD.",
+      inputSchema: { date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ date }) =>
+      safe(async () => {
+        const d = await orderSvc.courierDay(date);
+        return { ...d, run: d.run.map(stripToken), excluded: d.excluded.map((o) => ({ number: o.number, status: o.status })) };
+      }),
   );
 
   server.registerTool(
@@ -389,7 +404,7 @@ export function createMcpServer(key: { id: string; name: string; scope: "READ" |
       safe(async () => {
         const o = await orderSvc.getOrderAdmin(order);
         if (!o) throw new Error(`Sipariş bulunamadı: ${order}`);
-        return o;
+        return stripToken(o);
       }),
   );
 
@@ -404,8 +419,19 @@ export function createMcpServer(key: { id: string; name: string; scope: "READ" |
         note: z.string().max(500).optional(),
       },
     },
-    async ({ order, status, note }) => safe(() => orderSvc.updateOrderStatus(order, { status: status as never, note }, { name: key.name, via: "mcp" })),
+    async ({ order, status, note }) =>
+      safe(async () => {
+        const o = await orderSvc.updateOrderStatus(order, { status: status as never, note }, { name: key.name, via: "mcp" });
+        return o ? stripToken(o) : o;
+      }),
   );
 
   return server;
+}
+
+/** The guest tracking token is a secret link; never hand it to an AI client. */
+function stripToken<T extends { accessToken?: string }>(o: T): Omit<T, "accessToken"> {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { accessToken, ...rest } = o;
+  return rest;
 }

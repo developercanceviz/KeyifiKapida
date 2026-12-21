@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Plus, Save, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { CheckCircle2, Plus, Save, Trash2, Truck, XCircle } from "lucide-react";
 import { saveSettingsAction } from "@/app/admin/actions";
 import { ImagePicker, SingleImagePicker, type MediaItem } from "./ImagePicker";
 import { Card, Field, TextArea, TextInput, Toggle, btn, useToast } from "./ui";
@@ -28,22 +29,30 @@ export interface SettingsValues {
   shopPhotos: { src: string; alt: string }[];
   announcementText: string;
   announcementActive: boolean;
-  privacyUpdated: string;
-  privacySections: { heading: string; body: string[] }[];
   logo: { src: string; alt: string } | null;
   ordersEnabled: boolean;
   cashOnDelivery: boolean;
   cardOnDelivery: boolean;
-  deliveryFee: string;
-  freeDeliveryThreshold: string;
   minOrderAmount: string;
   deliveryAreaNote: string;
   orderNotifyEmail: string;
-  salesTermsUpdated: string;
-  salesTermsSections: Section[];
+  sellerName: string;
+  taxOffice: string;
+  taxNumber: string;
+  sellerAddress: string;
+  contactEmail: string;
+  chamberRegistryNo: string;
+  foodRegistrationNo: string;
+  etbisNo: string;
+  etbisUrl: string;
+  gaMeasurementId: string;
 }
 
-type Section = { heading: string; body: string[] };
+export interface OrderReadiness {
+  zones: number;
+  slots: number;
+  docs: { title: string; ok: boolean }[];
+}
 
 /** "45,50" / "45.50" / "" → number | null */
 const toMoney = (v: string): number | null => {
@@ -52,8 +61,6 @@ const toMoney = (v: string): number | null => {
   const n = Number(t);
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN;
 };
-const cleanSections = (l: Section[]) =>
-  l.map((s) => ({ heading: s.heading.trim(), body: s.body.map((b) => b.trim()).filter(Boolean) })).filter((s) => s.heading && s.body.length);
 
 const TABS = [
   { id: "iletisim", label: "İletişim" },
@@ -61,13 +68,12 @@ const TABS = [
   { id: "anasayfa", label: "Ana sayfa" },
   { id: "hakkimizda", label: "Hakkımızda" },
   { id: "duyuru", label: "Duyuru" },
-  { id: "siparis", label: "Sipariş ve teslimat" },
-  { id: "satis", label: "Satış koşulları" },
-  { id: "gizlilik", label: "Gizlilik" },
+  { id: "siparis", label: "Sipariş" },
+  { id: "yasal", label: "Yasal bilgiler" },
   { id: "logo", label: "Logo" },
 ] as const;
 
-export function SettingsForm({ initial, media, mailEnabled }: { initial: SettingsValues; media: MediaItem[]; mailEnabled: boolean }) {
+export function SettingsForm({ initial, media, mailEnabled, readiness }: { initial: SettingsValues; media: MediaItem[]; mailEnabled: boolean; readiness: OrderReadiness }) {
   const router = useRouter();
   const toast = useToast();
   const [pending, start] = useTransition();
@@ -77,10 +83,14 @@ export function SettingsForm({ initial, media, mailEnabled }: { initial: Setting
 
   const save = () =>
     start(async () => {
-      const money = { deliveryFee: toMoney(v.deliveryFee), freeDeliveryThreshold: toMoney(v.freeDeliveryThreshold), minOrderAmount: toMoney(v.minOrderAmount) };
+      const money = { minOrderAmount: toMoney(v.minOrderAmount) };
       if (Object.values(money).some((n) => Number.isNaN(n))) {
         setTab("siparis");
         return toast("error", "Tutarları yalnızca rakamla girin (örn. 50 veya 49,90).");
+      }
+      if (v.gaMeasurementId.trim() && !/^G-[A-Z0-9]{4,20}$/i.test(v.gaMeasurementId.trim())) {
+        setTab("yasal");
+        return toast("error", "Google Analytics ölçüm kimliği G-XXXXXXX biçiminde olmalı.");
       }
       if (v.ordersEnabled && !v.cashOnDelivery && !v.cardOnDelivery) {
         setTab("siparis");
@@ -93,8 +103,16 @@ export function SettingsForm({ initial, media, mailEnabled }: { initial: Setting
         ...money,
         deliveryAreaNote: v.deliveryAreaNote,
         orderNotifyEmail: v.orderNotifyEmail,
-        salesTermsUpdated: v.salesTermsUpdated,
-        salesTermsSections: cleanSections(v.salesTermsSections),
+        sellerName: v.sellerName,
+        taxOffice: v.taxOffice,
+        taxNumber: v.taxNumber,
+        sellerAddress: v.sellerAddress,
+        contactEmail: v.contactEmail,
+        chamberRegistryNo: v.chamberRegistryNo,
+        foodRegistrationNo: v.foodRegistrationNo,
+        etbisNo: v.etbisNo,
+        etbisUrl: v.etbisUrl,
+        gaMeasurementId: v.gaMeasurementId.trim().toUpperCase(),
         whatsappNumber: v.whatsappNumber.replace(/\D/g, ""),
         whatsappDisplay: v.whatsappDisplay,
         phoneTel: v.phoneTel.replace(/[^\d+]/g, ""),
@@ -116,8 +134,6 @@ export function SettingsForm({ initial, media, mailEnabled }: { initial: Setting
         shopPhotos: v.shopPhotos,
         announcementText: v.announcementText,
         announcementActive: v.announcementActive,
-        privacyUpdated: v.privacyUpdated,
-        privacySections: cleanSections(v.privacySections),
         logoUrl: v.logo?.src ?? null,
       });
       if (!r.ok) return toast("error", r.error);
@@ -251,17 +267,9 @@ export function SettingsForm({ initial, media, mailEnabled }: { initial: Setting
         </Card>
       )}
 
-      {tab === "gizlilik" && (
-        <Card title="Gizlilik politikası / KVKK metni" description="Hukuki metin mağaza veya hukuk danışmanı tarafından onaylanmalıdır. Metin eklenene kadar sayfa arama motorlarına kapalıdır.">
-          <Field label="Son güncelleme tarihi" hint="Örn. 17 Aralık 2026">
-            {(id) => <TextInput id={id} value={v.privacyUpdated} onChange={(e) => set("privacyUpdated", e.target.value)} />}
-          </Field>
-          <SectionsEditor value={v.privacySections} onChange={(x) => set("privacySections", x)} />
-        </Card>
-      )}
-
       {tab === "siparis" && (
         <div className="space-y-6">
+          <ReadinessCard readiness={readiness} v={v} />
           <Card title="Online sipariş" description="Sepet ve sipariş özelliği. Ödeme yalnızca teslimatta alınır; online ödeme yoktur.">
             <div className="grid gap-4">
               <Toggle checked={v.ordersEnabled} onChange={(x) => set("ordersEnabled", x)} label="Online siparişi aç" hint="Kapalıyken sepet ve “Sepete ekle” düğmeleri gizlenir; WhatsApp ile sipariş devam eder." />
@@ -269,19 +277,18 @@ export function SettingsForm({ initial, media, mailEnabled }: { initial: Setting
               <Toggle checked={v.cardOnDelivery} onChange={(x) => set("cardOnDelivery", x)} label="Kapıda kartla ödeme" hint="Kuryenizde POS cihazı varsa açın." />
             </div>
           </Card>
-          <Card title="Teslimat" description="Boş bırakılan tutarlar sitede gösterilmez; teslimat ücreti boşsa “mağaza bildirecek” yazar.">
+          <Card title="Teslimat" description="Teslimat bölgeleri, ücretleri ve saat aralıkları “Teslimat” sayfasından yönetilir.">
             <div className="grid gap-4 md:grid-cols-3">
-              <Field label="Teslimat ücreti (₺)" hint="Örn. 50 — ücretsizse 0 yazın.">
-                {(id) => <TextInput id={id} inputMode="decimal" value={v.deliveryFee} onChange={(e) => set("deliveryFee", e.target.value)} />}
+              <Field label="Genel en az sipariş tutarı (₺)" hint="Bölgeye özel tutar girilmişse o geçerlidir.">
+                {(id) => <TextInput id={id} inputMode="decimal" value={v.minOrderAmount} onChange={(e) => set("minOrderAmount", e.target.value)} />}
               </Field>
-              <Field label="Ücretsiz teslimat alt limiti (₺)" hint="Bu tutar ve üzerinde teslimat ücretsiz.">
-                {(id) => <TextInput id={id} inputMode="decimal" value={v.freeDeliveryThreshold} onChange={(e) => set("freeDeliveryThreshold", e.target.value)} />}
-              </Field>
-              <Field label="En az sipariş tutarı (₺)">{(id) => <TextInput id={id} inputMode="decimal" value={v.minOrderAmount} onChange={(e) => set("minOrderAmount", e.target.value)} />}</Field>
-              <Field label="Teslimat bölgesi notu" hint="Sepet ve sipariş sayfasında gösterilir. Örn. “Konya merkez ilçelere teslimat yapılır.”" className="md:col-span-3">
+              <Field label="Teslimat bölgesi notu" hint="Sepet ve sipariş sayfasında gösterilir. Örn. “Konya merkez ilçelere teslimat yapılır.”" className="md:col-span-2">
                 {(id) => <TextInput id={id} value={v.deliveryAreaNote} maxLength={300} onChange={(e) => set("deliveryAreaNote", e.target.value)} />}
               </Field>
             </div>
+            <Link href="/admin/teslimat" className={`${btn.secondary} mt-4`}>
+              <Truck className="h-4 w-4" /> Bölgeler ve saat aralıkları
+            </Link>
           </Card>
           <Card
             title="Sipariş bildirimleri"
@@ -298,16 +305,44 @@ export function SettingsForm({ initial, media, mailEnabled }: { initial: Setting
         </div>
       )}
 
-      {tab === "satis" && (
-        <Card
-          title="Satış ve teslimat koşulları"
-          description="Mesafeli satış / ön bilgilendirme, teslimat, iade ve cayma koşulları. Metin mağaza veya hukuk danışmanı tarafından hazırlanmalıdır. Metin eklendiğinde sipariş sırasında müşteriden onay istenir."
-        >
-          <Field label="Son güncelleme tarihi" hint="Örn. 21 Aralık 2026">
-            {(id) => <TextInput id={id} value={v.salesTermsUpdated} onChange={(e) => set("salesTermsUpdated", e.target.value)} />}
-          </Field>
-          <SectionsEditor value={v.salesTermsSections} onChange={(x) => set("salesTermsSections", x)} />
-        </Card>
+      {tab === "yasal" && (
+        <div className="space-y-6">
+          <Card
+            title="Satıcı bilgileri"
+            description="Sitenin altında ve ön bilgilendirme formu / mesafeli satış sözleşmesinde kullanılır. Bilgileri resmi belgelerinizden aynen girin. Boş alanlar gösterilmez."
+          >
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field label="Satıcı unvanı / ad soyad" hint="Vergi levhasındaki gibi.">{(id) => <TextInput id={id} value={v.sellerName} maxLength={160} onChange={(e) => set("sellerName", e.target.value)} />}</Field>
+              <Field label="İletişim e-postası">{(id) => <TextInput id={id} type="email" value={v.contactEmail} onChange={(e) => set("contactEmail", e.target.value)} />}</Field>
+              <Field label="Vergi dairesi">{(id) => <TextInput id={id} value={v.taxOffice} maxLength={80} onChange={(e) => set("taxOffice", e.target.value)} />}</Field>
+              <Field label="Vergi / T.C. kimlik no">{(id) => <TextInput id={id} value={v.taxNumber} maxLength={20} onChange={(e) => set("taxNumber", e.target.value)} />}</Field>
+              <Field label="Açık adres" hint="Mahalle, cadde/sokak, no, ilçe / il." className="md:col-span-2">
+                {(id) => <TextArea id={id} rows={2} value={v.sellerAddress} maxLength={300} onChange={(e) => set("sellerAddress", e.target.value)} />}
+              </Field>
+              <Field label="Oda sicil no">{(id) => <TextInput id={id} value={v.chamberRegistryNo} maxLength={60} onChange={(e) => set("chamberRegistryNo", e.target.value)} />}</Field>
+              <Field label="Gıda işletme kayıt no">{(id) => <TextInput id={id} value={v.foodRegistrationNo} maxLength={60} onChange={(e) => set("foodRegistrationNo", e.target.value)} />}</Field>
+              <Field label="ETBİS kayıt no">{(id) => <TextInput id={id} value={v.etbisNo} maxLength={60} onChange={(e) => set("etbisNo", e.target.value)} />}</Field>
+              <Field label="ETBİS doğrulama bağlantısı" hint="ETBİS’in verdiği https:// bağlantısı (varsa).">
+                {(id) => <TextInput id={id} type="url" value={v.etbisUrl} onChange={(e) => set("etbisUrl", e.target.value)} />}
+              </Field>
+            </div>
+            <p className="mt-4 text-sm text-ink-600">
+              Telefon ve WhatsApp “İletişim” sekmesinden alınır. Sözleşme ve politika metinleri için{" "}
+              <Link href="/admin/yasal" className="font-semibold underline">
+                Yasal Metinler
+              </Link>{" "}
+              sayfasını kullanın.
+            </p>
+          </Card>
+          <Card
+            title="Google Analytics"
+            description="İsteğe bağlı. Kimlik girilirse sitede çerez bandı görünür; analiz kodu yalnızca ziyaretçi “Kabul et” derse yüklenir. Boşsa hiçbir izleme kodu çalışmaz."
+          >
+            <Field label="Ölçüm kimliği" hint="G-XXXXXXXXXX">
+              {(id) => <TextInput id={id} value={v.gaMeasurementId} placeholder="G-…" onChange={(e) => set("gaMeasurementId", e.target.value)} />}
+            </Field>
+          </Card>
+        </div>
       )}
 
       {tab === "logo" && (
@@ -327,32 +362,35 @@ export function SettingsForm({ initial, media, mailEnabled }: { initial: Setting
   );
 }
 
-function SectionsEditor({ value, onChange }: { value: Section[]; onChange: (v: Section[]) => void }) {
+function ReadinessCard({ readiness, v }: { readiness: OrderReadiness; v: SettingsValues }) {
+  const items = [
+    { label: "Online sipariş açık", ok: v.ordersEnabled },
+    { label: "En az bir ödeme yöntemi", ok: v.cashOnDelivery || v.cardOnDelivery },
+    { label: `Teslimat bölgesi (${readiness.zones} aktif)`, ok: readiness.zones > 0, href: "/admin/teslimat" },
+    { label: `Teslimat saat aralığı (${readiness.slots} aktif)`, ok: readiness.slots > 0, href: "/admin/teslimat" },
+    ...readiness.docs.map((d) => ({ label: d.title, ok: d.ok, href: "/admin/yasal" })),
+    { label: "Satıcı unvanı ve açık adres (Yasal bilgiler)", ok: !!(v.sellerName.trim() && v.sellerAddress.trim()) },
+  ];
+  const ready = items.every((i) => i.ok);
   return (
-    <>
-      <div className="mt-4 space-y-4">
-        {value.map((s, i) => (
-          <div key={i} className="rounded-lg border border-line p-3">
-            <div className="flex gap-2">
-              <TextInput value={s.heading} placeholder="Bölüm başlığı" aria-label={`Bölüm ${i + 1} başlık`} onChange={(e) => onChange(value.map((x, j) => (j === i ? { ...x, heading: e.target.value } : x)))} />
-              <button type="button" className={`${btn.ghost} text-error`} aria-label="Bölümü sil" onClick={() => onChange(value.filter((_, j) => j !== i))}>
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </div>
-            <TextArea
-              className="mt-2"
-              rows={5}
-              value={s.body.join("\n\n")}
-              placeholder="Paragraflar arasında boş satır bırakın."
-              aria-label={`Bölüm ${i + 1} metin`}
-              onChange={(e) => onChange(value.map((x, j) => (j === i ? { ...x, body: e.target.value.split(/\n\s*\n/) } : x)))}
-            />
-          </div>
+    <Card
+      title={ready ? "Sitede sipariş alınıyor" : "Sipariş almak için eksikler var"}
+      description={ready ? "Tüm koşullar tamam. Müşteriler sepete ekleyip sipariş verebilir." : "Aşağıdakilerin hepsi tamamlanana kadar sitede “Sepete Ekle” görünmez; WhatsApp ile sipariş devam eder."}
+    >
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {items.map((i) => (
+          <li key={i.label} className="flex items-center gap-2 text-sm">
+            {i.ok ? <CheckCircle2 className="h-4 w-4 shrink-0 text-success" /> : <XCircle className="h-4 w-4 shrink-0 text-error" />}
+            {i.href && !i.ok ? (
+              <Link href={i.href} className="underline underline-offset-2">
+                {i.label}
+              </Link>
+            ) : (
+              i.label
+            )}
+          </li>
         ))}
-      </div>
-      <button type="button" className={`${btn.secondary} mt-3`} onClick={() => onChange([...value, { heading: "", body: [""] }])}>
-        <Plus className="h-4 w-4" /> Bölüm ekle
-      </button>
-    </>
+      </ul>
+    </Card>
   );
 }

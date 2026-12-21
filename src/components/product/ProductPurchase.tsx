@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, Info, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/cart/CartProvider";
 import { formatTry } from "@/lib/catalog/query";
+import { perKgLabel } from "@/lib/catalog/unit-price";
 import type { Product } from "@/lib/catalog/types";
 import { useSite } from "@/components/layout/SiteProvider";
 import { productMessage, whatsappUrl } from "@/lib/whatsapp";
@@ -21,12 +22,18 @@ export function ProductPurchase({ product }: { product: Product }) {
   const message = productMessage(product.name, variant?.label);
   const href = whatsappUrl(site.whatsappNumber, message);
   const unavailableVariants = product.variants.filter((v) => !v.available);
+  const priced = product.variants.filter((v) => v.available && typeof v.priceTry === "number");
+  const cheapest = priced.length ? priced.reduce((a, b) => (b.priceTry! < a.priceTry! ? b : a)) : null;
   const cart = useCart();
-  const canOrder = site.orders.enabled && product.status !== "unavailable" && product.variants.some((v) => v.available);
+  // "Sepete Ekle" only for options that have a price and are in stock.
+  const orderable = (v: { available: boolean; priceTry?: number }) => v.available && typeof v.priceTry === "number";
+  const canOrder = site.orders.enabled && product.status !== "unavailable" && product.variants.some(orderable);
+  const variantOrderable = !variant || orderable(variant);
+  const showAdd = canOrder && variantOrderable;
   const [qty, setQty] = useState(1);
   const [needVariant, setNeedVariant] = useState(false);
   const addToCart = () => {
-    if (!variant || !variant.available) {
+    if (!variant || !orderable(variant)) {
       setNeedVariant(true);
       document.getElementById(`variant-${firstAvailable}`)?.focus();
       return;
@@ -54,7 +61,16 @@ export function ProductPurchase({ product }: { product: Product }) {
     <div>
       <div className="mt-6 rounded-card border border-line bg-cream-100/60 p-4">
         {variant?.priceTry !== undefined ? (
-          <p className="text-2xl font-semibold text-forest-900">{formatTry(variant.priceTry)}</p>
+          <p className="flex flex-wrap items-baseline gap-x-2 text-2xl font-semibold text-forest-900">
+            {formatTry(variant.priceTry)}
+            {perKgLabel(variant.label, variant.priceTry) && <span className="text-sm font-medium text-ink-600">({perKgLabel(variant.label, variant.priceTry)})</span>}
+            <span className="text-xs font-normal text-ink-600">KDV dahil</span>
+          </p>
+        ) : !variant && cheapest ? (
+          <p className="flex flex-wrap items-baseline gap-x-2 text-2xl font-semibold text-forest-900">
+            {formatTry(cheapest.priceTry!)}’den başlayan
+            {perKgLabel(cheapest.label, cheapest.priceTry!) && <span className="text-sm font-medium text-ink-600">({perKgLabel(cheapest.label, cheapest.priceTry!)})</span>}
+          </p>
         ) : (
           <>
             <p className="text-lg font-semibold text-forest-900">Fiyat için iletişime geçin</p>
@@ -94,6 +110,7 @@ export function ProductPurchase({ product }: { product: Product }) {
                 >
                   {isSel && <Check aria-hidden="true" className="h-4 w-4" />}
                   {v.label}
+                  {v.available && typeof v.priceTry === "number" && <span className={cn("text-xs font-medium", isSel ? "text-cream-100" : "text-ink-600")}>· {formatTry(v.priceTry)}</span>}
                   {!v.available && <span className="sr-only"> (şu anda seçilemiyor)</span>}
                 </button>
               );
@@ -113,7 +130,14 @@ export function ProductPurchase({ product }: { product: Product }) {
         </fieldset>
       )}
 
-      {canOrder && (
+      {canOrder && !variantOrderable && (
+        <p className="mt-4 flex items-start gap-2 text-sm text-ink-900">
+          <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
+          Bu gramajın fiyatı sitede yok; online sipariş için fiyatı olan bir gramaj seçin veya WhatsApp’tan sorun.
+        </p>
+      )}
+
+      {showAdd && (
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <QtyStepper value={qty} onChange={setQty} />
           <button type="button" onClick={addToCart} className="btn-gold min-h-[48px] flex-1 px-6 text-[16px] font-bold">
@@ -124,13 +148,13 @@ export function ProductPurchase({ product }: { product: Product }) {
       )}
 
       <div className="mt-3 hidden md:block">
-        <WhatsAppCta href={href} product={product.slug} variant={variant?.label} secondary={canOrder} />
+        <WhatsAppCta href={href} product={product.slug} variant={variant?.label} secondary={showAdd} />
         <MessagePreview message={message} />
       </div>
 
       {/* Mobile sticky CTA */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-cream-50/95 px-5 pt-3 backdrop-blur md:hidden" style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
-        {canOrder ? (
+        {showAdd ? (
           <div className="flex gap-2">
             <button type="button" onClick={addToCart} className="btn-gold min-h-[48px] flex-1 text-[16px] font-bold">
               <ShoppingBag aria-hidden="true" className="h-5 w-5" />

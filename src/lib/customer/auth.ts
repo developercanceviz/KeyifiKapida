@@ -19,7 +19,7 @@ const MAX_FAILURES = 5;
 const WINDOW_MS = 15 * 60 * 1000;
 const DUMMY_HASH = "$2a$12$invalidinvalidinvalidinvalidinvalidinvalidinvalidinva";
 
-function clientIp(): string {
+export function clientIp(): string {
   const h = headers();
   return (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "local").trim();
 }
@@ -50,6 +50,7 @@ export const registerInput = z.object({
     }),
   password: passwordRule,
   kvkk: z.literal(true, { errorMap: () => ({ message: "Devam etmek için aydınlatma metnini onaylayın." }) }),
+  terms: z.literal(true, { errorMap: () => ({ message: "Devam etmek için Üyelik Sözleşmesi’ni kabul edin." }) }),
 });
 
 async function setSessionCookies(c: { id: string; sessionVersion: number }) {

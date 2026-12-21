@@ -13,6 +13,9 @@ import * as svc from "@/lib/admin/services";
 import { deleteImage } from "@/lib/admin/storage";
 import * as orderSvc from "@/lib/orders/service";
 import { setCustomerPasswordByAdmin } from "@/lib/customer/auth";
+import * as delivery from "@/lib/delivery/service";
+import * as legal from "@/lib/legal/service";
+import { revalidatePath } from "next/cache";
 
 export type ActionResult<T = undefined> = { ok: true; data?: T; message?: string } | { ok: false; error: string };
 
@@ -288,6 +291,80 @@ export async function setCustomerPasswordAction(id: string, password: string): P
     const c = await prisma.customer.findUniqueOrThrow({ where: { id }, select: { email: true } });
     await prisma.auditLog.create({ data: { actor: a.name, via: "admin", action: "password", entity: "customer", entityId: id, summary: c.email } });
     return { ok: true, message: "Geçici şifre kaydedildi. Müşteriye iletin ve değiştirmesini isteyin." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+// ─── Delivery zones, slots, legal pages ─────────────────────────────
+
+async function logged(entity: string, action: string, id: string | null, summary: string) {
+  const { actor: a } = await actor();
+  await prisma.auditLog.create({ data: { actor: a.name, via: "admin", action, entity, entityId: id, summary: summary.slice(0, 500) } });
+  revalidatePath("/", "layout");
+}
+
+export async function saveZoneAction(input: delivery.ZoneInput, id?: string): Promise<ActionResult> {
+  try {
+    await actor();
+    const z = await delivery.saveZone(input, id);
+    await logged("delivery_zone", id ? "update" : "create", z.id, `${z.name} (${z.fee.toString()} ₺)`);
+    return { ok: true, message: "Bölge kaydedildi." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function deleteZoneAction(id: string): Promise<ActionResult> {
+  try {
+    await actor();
+    const z = await delivery.deleteZone(id);
+    await logged("delivery_zone", "delete", id, z.name);
+    return { ok: true, message: "Bölge silindi." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function saveSlotAction(input: delivery.SlotInput, id?: string): Promise<ActionResult> {
+  try {
+    await actor();
+    const s = await delivery.saveSlot(input, id);
+    await logged("delivery_slot", id ? "update" : "create", s.id, `${s.startTime}–${s.endTime}`);
+    return { ok: true, message: "Saat aralığı kaydedildi." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function deleteSlotAction(id: string): Promise<ActionResult> {
+  try {
+    await actor();
+    const s = await delivery.deleteSlot(id);
+    await logged("delivery_slot", "delete", id, `${s.startTime}–${s.endTime}`);
+    return { ok: true, message: "Saat aralığı silindi." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function saveScheduleAction(input: { slotCutoffMinutes: number; bookingDaysAhead: number; closedDates: string[] }): Promise<ActionResult> {
+  try {
+    await actor();
+    await delivery.saveSchedule(input);
+    await logged("settings", "update", "1", "teslimat takvimi");
+    return { ok: true, message: "Teslimat takvimi kaydedildi." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function saveLegalPageAction(slug: string, input: { updatedLabel?: string; sections: { heading: string; body: string[] }[] }): Promise<ActionResult> {
+  try {
+    await actor("OWNER");
+    const p = await legal.saveLegalPage(slug, input);
+    await logged("legal_page", "update", slug, p.title);
+    return { ok: true, message: `${p.title} kaydedildi.` };
   } catch (e) {
     return fail(e);
   }

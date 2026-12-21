@@ -21,6 +21,9 @@ import {
   ExternalLink,
   ShoppingBag,
   Contact,
+  Bike,
+  Truck,
+  Scale,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { logoutAction } from "@/app/admin/actions";
@@ -29,15 +32,18 @@ import { ToastProvider } from "./ui";
 const NAV = [
   { href: "/admin", label: "Panel", icon: LayoutDashboard },
   { href: "/admin/siparisler", label: "Siparişler", icon: ShoppingBag },
+  { href: "/admin/kurye", label: "Kurye Listesi", icon: Bike },
   { href: "/admin/musteriler", label: "Müşteriler", icon: Contact },
   { href: "/admin/urunler", label: "Ürünler", icon: Package },
   { href: "/admin/kategoriler", label: "Kategoriler", icon: FolderTree },
   { href: "/admin/kampanyalar", label: "Kampanyalar", icon: Megaphone },
   { href: "/admin/sss", label: "Sıkça Sorulanlar", icon: HelpCircle },
   { href: "/admin/magaza", label: "Mağaza Bilgileri", icon: Store },
+  { href: "/admin/teslimat", label: "Teslimat", icon: Truck },
   { href: "/admin/medya", label: "Medya", icon: Images },
 ];
 const OWNER_NAV = [
+  { href: "/admin/yasal", label: "Yasal Metinler", icon: Scale },
   { href: "/admin/kullanicilar", label: "Kullanıcılar", icon: Users },
   { href: "/admin/mcp", label: "MCP / Yapay Zekâ", icon: KeyRound },
   { href: "/admin/kayitlar", label: "İşlem Kaydı", icon: ScrollText },
@@ -114,7 +120,7 @@ export function AdminShell({
   return (
     <ToastProvider>
       <div className="flex min-h-screen bg-cream-50">
-        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-forest-950 lg:flex">
+        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-forest-950 lg:flex print:!hidden">
           {brand}
           {nav}
           {footer}
@@ -135,7 +141,7 @@ export function AdminShell({
         )}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-40 flex items-center justify-between border-b border-line bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
+          <header className="sticky top-0 z-40 flex items-center justify-between border-b border-line bg-white/95 px-4 py-3 backdrop-blur lg:hidden print:hidden">
             <button type="button" onClick={() => setOpen(true)} className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-forest-900 hover:bg-cream-100" aria-label="Menüyü aç">
               <Menu className="h-5 w-5" />
             </button>

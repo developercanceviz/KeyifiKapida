@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { AlertTriangle, Info, Minus, Plus, ShoppingBag, Trash2, Truck } from "lucide-react";
+import { AlertTriangle, Minus, Plus, ShoppingBag, Trash2, Truck } from "lucide-react";
 import { formatTry } from "@/lib/catalog/query";
 import type { Quote } from "@/lib/orders/service";
 import { useSite } from "@/components/layout/SiteProvider";
@@ -11,8 +11,9 @@ import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { GENERIC_MESSAGE, whatsappUrl } from "@/lib/whatsapp";
 import { useCart } from "./CartProvider";
 import { useQuote } from "./useQuote";
+import { perKgLabel } from "@/lib/catalog/unit-price";
 
-export function CartView({ signedIn }: { signedIn: boolean }) {
+export function CartView() {
   const site = useSite();
   const cart = useCart();
   const { quote, error, loading } = useQuote();
@@ -57,10 +58,13 @@ export function CartView({ signedIn }: { signedIn: boolean }) {
                       <Link href={`/urun/${item.slug}`} className="font-semibold text-forest-900 hover:underline">
                         {line?.name ?? item.name}
                       </Link>
-                      <p className="text-sm text-ink-600">{item.variant}</p>
+                      <p className="text-sm text-ink-600">
+                        {item.variant}
+                        {line?.unitPrice != null && perKgLabel(item.variant, line.unitPrice) && <span className="ml-1.5 text-xs">({perKgLabel(item.variant, line.unitPrice)})</span>}
+                      </p>
                     </div>
                     <p className="shrink-0 text-right font-semibold text-forest-900">
-                      {loading && !line ? "…" : line?.lineTotal != null ? formatTry(line.lineTotal) : line?.orderable ? <span className="text-sm font-medium text-ink-600">Fiyat teyit edilecek</span> : null}
+                      {loading && !line ? "…" : line?.lineTotal != null ? formatTry(line.lineTotal) : null}
                     </p>
                   </div>
                   {line && !line.orderable && (
@@ -100,16 +104,16 @@ export function CartView({ signedIn }: { signedIn: boolean }) {
         <OrderTotals quote={quote} loading={loading} />
         {quote?.minOrderShortfall != null && (
           <p role="alert" className="mt-4 rounded-lg bg-gold-200/50 px-3 py-2.5 text-sm text-forest-900">
-            En az sipariş tutarı {formatTry(quote.settings.minOrderAmount!)}. Sepetinize {formatTry(quote.minOrderShortfall)} tutarında daha ürün ekleyin.
+            En az sipariş tutarı {formatTry(quote.minOrderAmount!)}. Sepetinize {formatTry(quote.minOrderShortfall)} tutarında daha ürün ekleyin.
           </p>
         )}
         <Link
-          href={signedIn ? "/siparis" : "/giris?next=%2Fsiparis"}
+          href="/siparis"
           aria-disabled={blocked}
           onClick={(e) => blocked && e.preventDefault()}
           className={`btn-gold mt-5 w-full min-h-[50px] text-[16px] font-bold ${blocked ? "pointer-events-none opacity-50" : ""}`}
         >
-          {signedIn ? "Siparişi Tamamla" : "Giriş Yap ve Siparişi Tamamla"}
+          Siparişi Tamamla
         </Link>
         <p className="mt-3 text-center text-xs text-ink-600">
           Ödeme teslimatta: {[site.orders.cash && "nakit", site.orders.card && "kredi/banka kartı"].filter(Boolean).join(" veya ")}. Online ödeme alınmaz.
@@ -122,28 +126,36 @@ export function CartView({ signedIn }: { signedIn: boolean }) {
 /** Subtotal / delivery / total block shared by cart and checkout. */
 export function OrderTotals({ quote, loading }: { quote: Quote | null; loading: boolean }) {
   const s = quote?.settings;
+  const range = quote?.feeRange;
+  const feeBeforeAddress = !range ? "—" : range.min === range.max ? (range.min === 0 ? "Ücretsiz" : formatTry(range.min)) : `${formatTry(range.min)} – ${formatTry(range.max)}`;
   return (
     <div className="mt-4 space-y-2 text-[15px]">
       <Row label="Ara toplam" value={loading && !quote ? "…" : quote ? formatTry(quote.subtotal) : "—"} />
       <Row
-        label="Teslimat"
+        label={quote?.zone ? `Teslimat (${quote.zone.name})` : "Teslimat"}
         value={
-          !quote ? "—" : quote.deliveryFee == null ? <span className="text-sm text-ink-600">Mağaza bildirecek</span> : quote.deliveryFee === 0 ? <span className="text-success">Ücretsiz</span> : formatTry(quote.deliveryFee)
+          !quote ? (
+            "—"
+          ) : quote.outOfArea ? (
+            <span className="text-sm text-error">Bölge dışı</span>
+          ) : quote.deliveryFee == null ? (
+            <span className="text-sm text-ink-600">Adrese göre {feeBeforeAddress}</span>
+          ) : quote.deliveryFee === 0 ? (
+            <span className="text-success">Ücretsiz</span>
+          ) : (
+            formatTry(quote.deliveryFee)
+          )
         }
       />
       <div className="border-t border-line pt-3">
-        <Row label={<span className="font-bold text-forest-900">Toplam</span>} value={<span className="text-xl font-bold text-forest-900">{quote ? formatTry(quote.total) : "—"}</span>} />
+        <Row
+          label={<span className="font-bold text-forest-900">{quote?.deliveryFee == null ? "Toplam (teslimat hariç)" : "Ödenecek toplam"}</span>}
+          value={<span className="text-xl font-bold text-forest-900">{quote ? formatTry(quote.total) : "—"}</span>}
+        />
+        <p className="mt-1 text-right text-xs text-ink-600">KDV dahil</p>
       </div>
-      {quote?.hasUnpricedItems && (
-        <p className="flex items-start gap-2 rounded-lg bg-cream-100 px-3 py-2.5 text-sm text-ink-900">
-          <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
-          Bazı ürünlerin fiyatı mağazamız tarafından teyit edilecek; kesin tutar sipariş onayında size bildirilir.
-        </p>
-      )}
-      {s?.freeDeliveryThreshold != null && quote && quote.deliveryFee != null && quote.deliveryFee > 0 && !quote.hasUnpricedItems && (
-        <p className="text-sm text-ink-600">
-          {formatTry(s.freeDeliveryThreshold)} ve üzeri siparişlerde teslimat ücretsiz.
-        </p>
+      {quote?.freeDeliveryThreshold != null && quote.deliveryFee != null && quote.deliveryFee > 0 && (
+        <p className="text-sm text-ink-600">Bu bölgede {formatTry(quote.freeDeliveryThreshold)} ve üzeri siparişlerde teslimat ücretsiz.</p>
       )}
       {s?.deliveryAreaNote && (
         <p className="flex items-start gap-2 text-sm text-ink-600">

@@ -5,6 +5,8 @@ import { formatTry } from "@/lib/catalog/query";
 import { prisma } from "@/lib/db";
 import { dashboardStats, enquiryDaily } from "@/lib/admin/services";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
+import { getSettings } from "@/lib/settings";
+import { listLegalPages } from "@/lib/legal/service";
 
 export const metadata = { title: "Panel" };
 
@@ -29,23 +31,34 @@ const ENTITY_LABELS: Record<string, string> = {
   api_key: "MCP anahtarı",
   order: "Sipariş",
   customer: "Müşteri",
+  delivery_zone: "Teslimat bölgesi",
+  delivery_slot: "Teslimat saati",
+  legal_page: "Yasal metin",
 };
 
 export default async function DashboardPage() {
   const since30 = new Date(Date.now() - 30 * 86400000);
-  const [s, daily, pending, orders30, delivered30] = await Promise.all([
+  const [s, daily, pending, orders30, delivered30, settings, localAdmins, legal] = await Promise.all([
     dashboardStats(30),
     enquiryDaily(30),
     listOrders({ status: "PENDING", take: 6 }),
     prisma.order.count({ where: { createdAt: { gte: since30 } } }),
     prisma.order.aggregate({ where: { status: "DELIVERED", createdAt: { gte: since30 } }, _sum: { total: true }, _count: { _all: true } }),
+    getSettings(),
+    prisma.adminUser.count({ where: { isActive: true, email: { endsWith: ".local" } } }),
+    listLegalPages(),
   ]);
+  const emptyLegal = legal.filter((p) => !p.sections.length);
   const max = Math.max(1, ...daily.map((d) => d.count));
 
   const todo = [
     s.sample > 0 && { text: `${s.sample} ürün hâlâ “örnek veri”. Gerçek ad, gramaj ve bilgileri onaylayın.`, href: "/admin/urunler?ornek=1" },
     s.missingAllergen > 0 && { text: `${s.missingAllergen} yayındaki üründe alerjen bilgisi boş.`, href: "/admin/urunler" },
     s.draftFaq > 0 && { text: `${s.draftFaq} SSS cevabı onay bekliyor (sitede görünmez).`, href: "/admin/sss" },
+    localAdmins > 0 && { text: `${localAdmins} yönetici hesabının e-postası geçici (.local). Gerçek bir e-posta adresiyle değiştirin.`, href: "/admin/kullanicilar" },
+    !settings.orders.enabled && { text: "Sitede online sipariş kapalı veya eksik ayar var (bölge, saat aralığı, sözleşmeler, satıcı bilgileri).", href: "/admin/magaza" },
+    emptyLegal.length > 0 && { text: `${emptyLegal.length} yasal sayfa boş: ${emptyLegal.map((p) => p.title).join(", ")}.`, href: "/admin/yasal" },
+    !settings.seller.name && { text: "Satıcı bilgileri (unvan, vergi, adres, sicil, ETBİS) girilmedi; site altında gösterilmesi gerekir.", href: "/admin/magaza" },
   ].filter(Boolean) as { text: string; href: string }[];
 
   return (

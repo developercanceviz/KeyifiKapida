@@ -3,6 +3,7 @@ import { Footer } from "./Footer";
 import { SiteProvider } from "./SiteProvider";
 import { CartProvider } from "@/components/cart/CartProvider";
 import { CartToast } from "@/components/cart/CartToast";
+import { CookieConsent } from "./CookieConsent";
 import { getCategories } from "@/lib/catalog";
 import { getSettings, toPublicInfo } from "@/lib/settings";
 
@@ -22,6 +23,7 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
       </main>
       <Footer categories={navCategories} settings={settings} />
       {settings.orders.enabled && <CartToast />}
+      {settings.gaMeasurementId && <CookieConsent gaId={settings.gaMeasurementId} />}
       </CartProvider>
     </SiteProvider>
   );

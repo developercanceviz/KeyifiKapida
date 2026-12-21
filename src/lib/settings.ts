@@ -1,6 +1,7 @@
 // Store settings + editorial content from the database (singleton row id = 1).
 import { cache } from "react";
 import { prisma } from "@/lib/db";
+import { CHECKOUT_DOCS, LEGAL_PAGES } from "@/lib/legal/pages";
 
 export interface SiteSettings {
   whatsappNumber: string;
@@ -16,22 +17,39 @@ export interface SiteSettings {
   aboutStory: string[];
   shopPhotos: { src: string; alt: string }[];
   announcement: string | null;
-  privacy: { updated: string | null; sections: { heading: string; body: string[] }[] };
   logo: { src: string; width: number; height: number } | null;
   orders: OrderSettings;
-  salesTerms: { updated: string | null; sections: { heading: string; body: string[] }[] };
+  seller: SellerInfo;
+  gaMeasurementId: string | null;
+  /** Legal pages that have text (slug → title), for footer links and the sitemap */
+  legalPages: { slug: string; title: string }[];
 }
 
-/** Online ordering (kapıda ödeme). Amounts in TRY; null = not set by the owner. */
+/** Legal seller details (footer, contracts). null = not entered. */
+export interface SellerInfo {
+  name: string | null;
+  taxOffice: string | null;
+  taxNumber: string | null;
+  address: string | null;
+  email: string | null;
+  chamberRegistryNo: string | null;
+  foodRegistrationNo: string | null;
+  etbisNo: string | null;
+  etbisUrl: string | null;
+}
+
+/**
+ * Online ordering (kapıda ödeme). Amounts in TRY; null = not set by the owner.
+ * enabled is true only when everything needed to take an order is in place:
+ * switch on, a payment method, a delivery zone, a delivery slot, the pre-information
+ * form and distance sales contract texts, and the seller's name and address.
+ */
 export interface OrderSettings {
   enabled: boolean;
   cash: boolean;
   card: boolean;
-  deliveryFee: number | null;
-  freeDeliveryThreshold: number | null;
   minOrderAmount: number | null;
   deliveryAreaNote: string | null;
-  hasTerms: boolean;
 }
 
 /** Client-safe subset passed to client components through SiteProvider. */
@@ -41,6 +59,7 @@ export interface PublicSiteInfo {
   instagram: { handle: string; url: string };
   shortAddress: string;
   orders: OrderSettings;
+  gaMeasurementId: string | null;
 }
 
 const num = (v: { toString(): string } | null) => (v == null ? null : Number(v.toString()));
@@ -48,7 +67,34 @@ const num = (v: { toString(): string } | null) => (v == null ? null : Number(v.t
 const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 
 export const getSettings = cache(async (): Promise<SiteSettings> => {
-  const s = (await prisma.storeSettings.findUnique({ where: { id: 1 } })) ?? (await prisma.storeSettings.create({ data: { id: 1 } }));
+  const [found, zones, slots, legal] = await Promise.all([
+    prisma.storeSettings.findUnique({ where: { id: 1 } }),
+    prisma.deliveryZone.count({ where: { isActive: true } }),
+    prisma.deliverySlot.count({ where: { isActive: true } }),
+    prisma.legalPage.findMany({ select: { slug: true, title: true, sections: true } }),
+  ]);
+  const s = found ?? (await prisma.storeSettings.create({ data: { id: 1 } }));
+  const legalPages = LEGAL_PAGES.filter((p) => arr(legal.find((l) => l.slug === p.slug)?.sections).length > 0).map((p) => ({ slug: p.slug, title: p.title }));
+  const t = (v: string | null) => v?.trim() || null;
+  const seller: SellerInfo = {
+    name: t(s.sellerName),
+    taxOffice: t(s.taxOffice),
+    taxNumber: t(s.taxNumber),
+    address: t(s.sellerAddress),
+    email: t(s.contactEmail),
+    chamberRegistryNo: t(s.chamberRegistryNo),
+    foodRegistrationNo: t(s.foodRegistrationNo),
+    etbisNo: t(s.etbisNo),
+    etbisUrl: t(s.etbisUrl),
+  };
+  const ready =
+    s.ordersEnabled &&
+    (s.cashOnDelivery || s.cardOnDelivery) &&
+    zones > 0 &&
+    slots > 0 &&
+    CHECKOUT_DOCS.every((d) => legalPages.some((l) => l.slug === d)) &&
+    !!seller.name &&
+    !!seller.address;
   const shortAddress = `${s.addressNeighbourhood}, ${s.addressDistrict} / ${s.addressCity}`;
   return {
     whatsappNumber: s.whatsappNumber,
@@ -68,25 +114,22 @@ export const getSettings = cache(async (): Promise<SiteSettings> => {
     aboutStory: arr<string>(s.aboutStory).filter(Boolean),
     shopPhotos: arr<{ src: string; alt: string }>(s.shopPhotos).filter((p) => p?.src),
     announcement: s.announcementActive && s.announcementText ? s.announcementText : null,
-    privacy: { updated: s.privacyUpdated, sections: arr<{ heading: string; body: string[] }>(s.privacySections) },
     logo: s.logoUrl && s.logoWidth && s.logoHeight ? { src: s.logoUrl, width: s.logoWidth, height: s.logoHeight } : null,
     orders: {
-      // Ordering needs at least one payment method.
-      enabled: s.ordersEnabled && (s.cashOnDelivery || s.cardOnDelivery),
+      enabled: ready,
       cash: s.cashOnDelivery,
       card: s.cardOnDelivery,
-      deliveryFee: num(s.deliveryFee),
-      freeDeliveryThreshold: num(s.freeDeliveryThreshold),
       minOrderAmount: num(s.minOrderAmount),
       deliveryAreaNote: s.deliveryAreaNote,
-      hasTerms: arr(s.salesTermsSections).length > 0,
     },
-    salesTerms: { updated: s.salesTermsUpdated, sections: arr<{ heading: string; body: string[] }>(s.salesTermsSections) },
+    seller,
+    gaMeasurementId: t(s.gaMeasurementId),
+    legalPages,
   };
 });
 
 export function toPublicInfo(s: SiteSettings): PublicSiteInfo {
-  return { whatsappNumber: s.whatsappNumber, whatsappDisplay: s.whatsappDisplay, instagram: s.instagram, shortAddress: s.shortAddress, orders: s.orders };
+  return { whatsappNumber: s.whatsappNumber, whatsappDisplay: s.whatsappDisplay, instagram: s.instagram, shortAddress: s.shortAddress, orders: s.orders, gaMeasurementId: s.gaMeasurementId };
 }
 
 export const FAQ_GROUPS: { id: string; title: string }[] = [

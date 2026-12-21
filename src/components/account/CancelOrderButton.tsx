@@ -2,10 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { cancelOrderAction } from "@/app/shop-actions";
+import { cancelOrderAction, cancelGuestOrderAction } from "@/app/shop-actions";
 import { FormError } from "./form";
 
-export function CancelOrderButton({ seq }: { seq: number }) {
+export type CancelTarget = { seq: number } | { token: string };
+
+export function CancelOrderButton({ target }: { target: CancelTarget }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -17,7 +19,7 @@ export function CancelOrderButton({ seq }: { seq: number }) {
         onClick={() => {
           if (!window.confirm("Siparişinizi iptal etmek istediğinize emin misiniz?")) return;
           start(async () => {
-            const r = await cancelOrderAction(seq);
+            const r = "seq" in target ? await cancelOrderAction(target.seq) : await cancelGuestOrderAction(target.token);
             if (!r.ok) return setError(r.error);
             router.refresh();
           });

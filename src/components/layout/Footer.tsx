@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { Instagram, MapPin } from "lucide-react";
+import { Instagram, Mail, MapPin, Phone } from "lucide-react";
+import { LEGAL_PAGES } from "@/lib/legal/pages";
+import { CookieSettingsLink } from "./CookieConsent";
 import { BrandLogo } from "./BrandLogo";
 import { Ornament } from "@/components/ui/primitives";
 import type { SiteSettings } from "@/lib/settings";
@@ -39,8 +41,6 @@ export function Footer({ categories, settings }: { categories: { slug: string; n
             <li><FooterLink href="/hakkimizda">Hakkımızda</FooterLink></li>
             <li><FooterLink href="/sikca-sorulan-sorular">Sıkça Sorulan Sorular</FooterLink></li>
             {settings.orders.enabled && <li><FooterLink href="/hesabim">Hesabım ve Siparişlerim</FooterLink></li>}
-            {settings.orders.hasTerms && <li><FooterLink href="/satis-kosullari">Satış ve Teslimat Koşulları</FooterLink></li>}
-            <li><FooterLink href="/gizlilik-politikasi">Gizlilik Politikası</FooterLink></li>
           </ul>
         </nav>
 
@@ -57,6 +57,22 @@ export function Footer({ categories, settings }: { categories: { slug: string; n
                 WhatsApp: {settings.whatsappDisplay}
               </a>
             </li>
+            {settings.phone && (
+              <li>
+                <a href={`tel:${settings.phone.tel}`} className="flex min-h-[44px] items-center gap-2 text-cream-100/90 hover:text-white">
+                  <Phone aria-hidden="true" className="h-4 w-4 shrink-0 text-gold-400" />
+                  {settings.phone.display}
+                </a>
+              </li>
+            )}
+            {settings.seller.email && (
+              <li>
+                <a href={`mailto:${settings.seller.email}`} className="flex min-h-[44px] items-center gap-2 break-all text-cream-100/90 hover:text-white">
+                  <Mail aria-hidden="true" className="h-4 w-4 shrink-0 text-gold-400" />
+                  {settings.seller.email}
+                </a>
+              </li>
+            )}
             <li>
               <a href={settings.instagram.url} target="_blank" rel="noopener noreferrer" className="flex min-h-[44px] items-center gap-2 text-cream-100/90 hover:text-white">
                 <Instagram aria-hidden="true" className="h-4 w-4 shrink-0 text-gold-400" />
@@ -67,9 +83,31 @@ export function Footer({ categories, settings }: { categories: { slug: string; n
         </div>
       </div>
       <div className="border-t border-gold-400/20">
+        <div className="container-site grid gap-8 py-8 lg:grid-cols-[1fr_1.2fr]">
+          <nav aria-labelledby="footer-legal">
+            <h2 id="footer-legal" className="font-display text-lg text-gold-200">
+              Yasal
+            </h2>
+            <ul className="mt-2 grid gap-x-6 sm:grid-cols-2">
+              {LEGAL_PAGES.map((p) => (
+                <li key={p.slug}>
+                  <FooterLink href={`/yasal/${p.slug}`}>{p.title}</FooterLink>
+                </li>
+              ))}
+              {settings.gaMeasurementId && (
+                <li>
+                  <CookieSettingsLink />
+                </li>
+              )}
+            </ul>
+          </nav>
+          <SellerBlock settings={settings} />
+        </div>
+      </div>
+      <div className="border-t border-gold-400/20">
         <div className="container-site flex flex-col gap-1 py-5 text-xs text-cream-100/70 sm:flex-row sm:justify-between">
-          <p>© {new Date().getFullYear()} Keyf-i Kuruyemiş</p>
-          <p>Karatay / Konya</p>
+          <p>© {new Date().getFullYear()} {settings.seller.name ?? "Keyf-i Kuruyemiş"}</p>
+          <p>Fiyatlara KDV dahildir. Ödeme yalnızca teslimatta alınır.</p>
         </div>
       </div>
     </footer>
@@ -81,5 +119,48 @@ function FooterLink({ href, children }: { href: string; children: React.ReactNod
     <Link href={href} className="inline-flex min-h-[40px] items-center text-sm text-cream-100/90 underline-offset-4 hover:text-white hover:underline">
       {children}
     </Link>
+  );
+}
+
+/** Legal seller information (Law 6563 / e-commerce). Only fields the shop has entered are shown. */
+function SellerBlock({ settings }: { settings: SiteSettings }) {
+  const s = settings.seller;
+  const all: [string, React.ReactNode][] = [
+    ["Satıcı", s.name],
+    ["Adres", s.address],
+    ["Telefon", settings.phone?.display ?? settings.whatsappDisplay],
+    ["E-posta", s.email],
+    ["Vergi dairesi / no", [s.taxOffice, s.taxNumber].filter(Boolean).join(" / ") || null],
+    ["Oda sicil no", s.chamberRegistryNo],
+    ["Gıda işletme kayıt no", s.foodRegistrationNo],
+    [
+      "ETBİS",
+      s.etbisNo ? (
+        s.etbisUrl ? (
+          <a href={s.etbisUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-white">
+            {s.etbisNo}
+          </a>
+        ) : (
+          s.etbisNo
+        )
+      ) : null,
+    ],
+  ];
+  const rows = all.filter((r) => !!r[1]);
+  if (!s.name && !s.address) return null;
+  return (
+    <section aria-labelledby="footer-seller">
+      <h2 id="footer-seller" className="font-display text-lg text-gold-200">
+        Satıcı Bilgileri
+      </h2>
+      <dl className="mt-3 grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[auto_1fr]">
+        {rows.map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className="text-cream-100/60">{k}</dt>
+            <dd className="text-cream-100/90">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
