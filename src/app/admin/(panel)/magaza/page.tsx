@@ -6,14 +6,13 @@ import { mailEnabled } from "@/lib/mail";
 import { listSlots, listZones } from "@/lib/delivery/service";
 import { listLegalPages } from "@/lib/legal/service";
 import { CHECKOUT_DOCS } from "@/lib/legal/pages";
-import { prisma } from "@/lib/db";
 
 export const metadata = { title: "Mağaza Bilgileri" };
 
 const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 
 export default async function StoreSettingsPage() {
-  const [s, media, zones, slots, legal, products] = await Promise.all([getRawSettings(), listMediaItems(), listZones(true), listSlots(true), listLegalPages(), prisma.product.findMany({ select: { slug: true, name: true }, orderBy: { name: "asc" } })]);
+  const [s, media, zones, slots, legal] = await Promise.all([getRawSettings(), listMediaItems(), listZones(true), listSlots(true), listLegalPages()]);
   const initial: SettingsValues = {
     whatsappNumber: s.whatsappNumber,
     whatsappDisplay: s.whatsappDisplay,
@@ -52,10 +51,6 @@ export default async function StoreSettingsPage() {
     etbisNo: s.etbisNo ?? "",
     etbisUrl: s.etbisUrl ?? "",
     gaMeasurementId: s.gaMeasurementId ?? "",
-    googleRating: s.googleRating ? s.googleRating.toString().replace(".", ",") : "",
-    googleReviewCount: s.googleReviewCount?.toString() ?? "",
-    googleMapsUrl: s.googleMapsUrl ?? "",
-    moods: arr<{ title: string; image: string; products: string[] }>(s.moods),
   };
   const readiness = {
     zones: zones.length,
@@ -65,7 +60,7 @@ export default async function StoreSettingsPage() {
   return (
     <>
       <PageTitle title="Mağaza Bilgileri" description="İletişim, adres, çalışma saatleri, ana sayfa metinleri ve logo. Kaydettiğinizde site hemen güncellenir." />
-      <SettingsForm initial={initial} media={media} mailEnabled={mailEnabled()} readiness={readiness} products={products} />
+      <SettingsForm initial={initial} media={media} mailEnabled={mailEnabled()} readiness={readiness} />
     </>
   );
 }

@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, Check, FileText, XCircle } from "lucide-react";
-import { OrderReviews, ReorderButton, type Reviewable } from "./OrderExtras";
+import { ArrowLeft, Check, CheckCircle2, FileText, XCircle } from "lucide-react";
 import { StatusBadge } from "@/components/account/StatusBadge";
 import { CancelOrderButton, type CancelTarget } from "@/components/account/CancelOrderButton";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
@@ -10,6 +9,7 @@ import { CUSTOMER_STATUS_LABEL, ORDER_FLOW, PAYMENT_LABEL } from "@/lib/orders/l
 import { formatTry } from "@/lib/catalog/query";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { cn } from "@/lib/utils";
+import { OrderReviews, ReorderButton, type Reviewable } from "./OrderExtras";
 
 const STEPS = ORDER_FLOW;
 const fmt = (iso: string) => new Date(iso).toLocaleString("tr-TR", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Istanbul" });
@@ -35,10 +35,6 @@ export function OrderDetail({
   mail: boolean;
 }) {
   const current = STEPS.indexOf(o.status);
-  const STEP_TEXT: Record<string, string> = { PENDING: "Siparişiniz alındı", PREPARING: "Hazırlanıyor", OUT_FOR_DELIVERY: "Kurye yolda", DELIVERED: "Teslim edildi" };
-  const stepAt = (s: string) => o.events.find((e) => e.status === s)?.at;
-  const payWord = o.paymentMethod === "CASH_ON_DELIVERY" ? "Nakit" : "Kart";
-  const orderRef = cancel;
   const waMsg = `Merhaba, ${o.number} numaralı siparişimi web sitesinden verdim. Ad: ${o.customerName}.`;
 
   return (
@@ -50,29 +46,21 @@ export function OrderDetail({
       )}
 
       {isNew && o.status === "PENDING" && (
-        <div role="status" className="rounded-2xl bg-forest-950 p-5 text-white">
-          <span aria-hidden="true" className="grid h-14 w-14 place-items-center rounded-full bg-gold-400 text-3xl font-extrabold text-forest-950">
-            ✓
-          </span>
-          <p className="mt-3 font-display text-[28px] font-bold leading-tight">Teşekkürler, siparişiniz alındı</p>
-          <p className="mt-1 text-[#d5dfd9]">
-            Sipariş no <b className="text-white">{o.number}</b>
+        <div role="status" className="rounded-card border border-success/30 bg-success/5 p-5">
+          <p className="flex items-center gap-2 text-lg font-bold text-success">
+            <CheckCircle2 aria-hidden="true" className="h-6 w-6" /> Siparişiniz alındı
           </p>
-          <div className="mt-3 rounded-xl bg-forest-900 p-3.5">
-            <small className="block text-sm text-[#c9d6cf]">Tahmini teslimat</small>
-            <b className="text-xl text-gold-400">{o.delivery.label}</b>
-          </div>
-          <p className="mt-3 text-lg">
-            Kapıda ödenecek: <b>{formatTry(o.total)}</b> ({payWord})
+          <p className="mt-2 text-ink-900">
+            Sipariş numaranız <strong>{o.number}</strong>. Teslimat: <strong>{o.delivery.label}</strong>. Ödemeyi teslimatta {o.paymentMethod === "CASH_ON_DELIVERY" ? "nakit" : "kartla"} yapacaksınız. Mağazamız siparişinizi hazırlamaya başladığında durum bu sayfada güncellenir; gerekirse sizi {o.customerPhoneDisplay} numarasından arayabiliriz.
           </p>
           {o.guest && (
-            <p className="mt-3 rounded-lg bg-white/10 p-3 text-sm">
+            <p className="mt-2 rounded-md bg-white/70 p-3 text-sm text-ink-900">
               <strong>Bu sayfanın bağlantısını saklayın.</strong> Üye olmadan sipariş verdiğiniz için siparişinizi bu bağlantıyla takip edebilirsiniz
               {mail ? "; bağlantı e-posta adresinize de gönderildi." : "."}
             </p>
           )}
-          <a href={whatsappUrl(whatsappNumber, waMsg)} target="_blank" rel="noopener noreferrer" data-wa-source="siparis-onay" className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white px-4 font-bold">
-            <WhatsAppIcon className="h-5 w-5" /> WhatsApp’tan bize yazın
+          <a href={whatsappUrl(whatsappNumber, waMsg)} target="_blank" rel="noopener noreferrer" data-wa-source="siparis-onay" className="btn-secondary mt-4">
+            <WhatsAppIcon className="h-6 w-6" /> Siparişimi WhatsApp’tan da bildir
           </a>
         </div>
       )}
@@ -93,21 +81,15 @@ export function OrderDetail({
           {o.status === "CANCELLED" ? `Bu sipariş iptal edildi.${o.cancelReason ? ` (${o.cancelReason})` : ""}` : "Bu sipariş iade edildi."}
         </p>
       ) : (
-        <ol aria-label="Sipariş durumu" className="rounded-2xl border border-[#e6dcc4] bg-white p-5">
-          {STEPS.map((st, i) => {
+        <ol aria-label="Sipariş durumu" className="grid grid-cols-4 gap-1 rounded-card border border-line bg-white p-4">
+          {STEPS.map((s, i) => {
             const done = i <= current;
-            const at = stepAt(st);
             return (
-              <li key={st} aria-current={i === current ? "step" : undefined} className="relative flex gap-3 pb-4 last:pb-0">
-                {i < STEPS.length - 1 && <span aria-hidden="true" className={cn("absolute left-[13px] top-7 h-[calc(100%-28px)] w-0.5", i < current ? "bg-forest-900" : "bg-[#e6dcc4]")} />}
-                <span className={cn("z-[1] grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 text-xs font-bold", done ? "border-forest-900 bg-forest-900 text-white" : "border-[#d8cfb8] bg-white text-ink-600")}>
+              <li key={s} aria-current={i === current ? "step" : undefined} className="flex flex-col items-center gap-2 text-center">
+                <span className={cn("flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm font-bold", done ? "border-forest-900 bg-forest-900 text-cream-50" : "border-line text-ink-600")}>
                   {done ? <Check aria-hidden="true" className="h-4 w-4" /> : i + 1}
                 </span>
-                <span className="pt-0.5">
-                  <b className={done ? "text-forest-900" : "font-semibold text-ink-600"}>{STEP_TEXT[st]}</b>
-                  {at && <small className="block text-[13px] text-ink-600">{fmt(at)}</small>}
-                  {st === "DELIVERED" && !done && <small className="block text-[13px] text-ink-600">{o.delivery.label}</small>}
-                </span>
+                <span className={cn("text-[11px] leading-tight sm:text-xs", done ? "font-semibold text-forest-900" : "text-ink-600")}>{CUSTOMER_STATUS_LABEL[s]}</span>
               </li>
             );
           })}
@@ -166,7 +148,7 @@ export function OrderDetail({
             <br />
             {o.address.district} / {o.address.city}
           </p>
-          {o.note && <p className="mt-3 text-sm text-ink-600">Kuryeye not: {o.note}</p>}
+          {o.note && <p className="mt-3 text-sm text-ink-600">Not: {o.note}</p>}
           {o.giftNote && <p className="mt-1 text-sm text-ink-600">Hediye notu: {o.giftNote}</p>}
         </section>
         <section aria-labelledby="pay-title" className="rounded-card border border-line bg-white p-5">
@@ -174,14 +156,11 @@ export function OrderDetail({
             Ödeme
           </h3>
           <p className="mt-2 text-ink-900">{PAYMENT_LABEL[o.paymentMethod]}</p>
-          <p className="mt-1 font-semibold text-forest-900">
-            Kapıda ödenecek: {formatTry(o.total)} ({payWord})
-          </p>
           <p className="mt-1 text-sm text-ink-600">Ödeme, sipariş size teslim edilirken alınır.</p>
         </section>
       </div>
 
-      <OrderReviews items={reviewables} orderRef={orderRef} />
+      <OrderReviews items={reviewables} orderRef={cancel} />
 
       <section aria-labelledby="hist-title" className="rounded-card border border-line bg-white p-5">
         <h3 id="hist-title" className="font-bold text-forest-900">

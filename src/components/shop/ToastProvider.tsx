@@ -21,7 +21,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <div
         role="status"
         aria-live="polite"
-        className={`pointer-events-none fixed bottom-[150px] left-1/2 z-[60] max-w-[calc(100%-32px)] -translate-x-1/2 rounded-xl bg-forest-950 px-4 py-3 text-[15px] text-white shadow-card transition-opacity md:bottom-24 ${text ? "opacity-100" : "opacity-0"}`}
+        className={`pointer-events-none fixed bottom-[150px] left-1/2 z-[60] max-w-[calc(100%-32px)] -translate-x-1/2 rounded-lg bg-forest-950 px-4 py-3 text-[15px] text-white shadow-card transition-opacity md:bottom-24 ${text ? "opacity-100" : "opacity-0"}`}
       >
         {text}
       </div>

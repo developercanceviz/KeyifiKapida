@@ -47,7 +47,7 @@ export function CartContents({ page = false }: { page?: boolean }) {
       <>
         <Title className="pr-12 font-display text-[28px] text-forest-900">Sepetim</Title>
         <p className="my-4">Online sipariş şu anda kapalı. Siparişleriniz için WhatsApp üzerinden bize yazabilirsiniz.</p>
-        <a href={whatsappUrl(site.whatsappNumber, GENERIC_MESSAGE)} target="_blank" rel="noopener noreferrer" className="btn-gold w-full min-h-[50px] font-extrabold">
+        <a href={whatsappUrl(site.whatsappNumber, GENERIC_MESSAGE)} target="_blank" rel="noopener noreferrer" className="btn-gold w-full min-h-[50px]">
           WhatsApp’tan yaz
         </a>
       </>
@@ -60,7 +60,7 @@ export function CartContents({ page = false }: { page?: boolean }) {
         <p className="my-4 flex items-center gap-2 text-ink-600">
           <ShoppingBag aria-hidden="true" className="h-5 w-5" /> Sepetiniz boş.
         </p>
-        <Link href="/urunler" className="btn-gold w-full min-h-[50px] font-extrabold">
+        <Link href="/urunler" className="btn-gold w-full min-h-[50px]">
           Ürünlere bak
         </Link>
       </>
@@ -73,23 +73,23 @@ export function CartContents({ page = false }: { page?: boolean }) {
   const canOrder = !!quote && !loading && !!a && !!zone && !quote.outOfArea && quote.minOrderShortfall == null && problems.length === 0;
 
   let warn: React.ReactNode = null;
-  if (!a) warn = <p className="my-2.5 rounded-[10px] bg-[#fbe9c4] px-3 py-2.5 text-sm">Teslimat ücretini görmek için adresinizi seçin.</p>;
+  if (!a) warn = <p className="my-2.5 rounded-lg bg-gold-200/50 px-3 py-2.5 text-sm">Teslimat ücretini görmek için adresinizi seçin.</p>;
   else if (!zone)
     warn = (
-      <p className="my-2.5 rounded-[10px] bg-[#f8ddd6] px-3 py-2.5 text-sm text-[#6d1f10]">
+      <p className="my-2.5 rounded-lg bg-error/5 px-3 py-2.5 text-sm font-medium text-error">
         {a.neighbourhood} mahallesine henüz teslimat yapmıyoruz. Başka bir adres seçebilir veya WhatsApp’tan sorabilirsiniz.
       </p>
     );
   else if (quote?.minOrderShortfall != null)
     warn = (
-      <p className="my-2.5 rounded-[10px] bg-[#fbe9c4] px-3 py-2.5 text-sm">
+      <p className="my-2.5 rounded-lg bg-gold-200/50 px-3 py-2.5 text-sm">
         Bu mahallede en düşük sipariş {tl0(quote.minOrderAmount!)}. {formatTry(quote.minOrderShortfall)} daha ekleyin.
       </p>
     );
   else if (quote && zone.freeDeliveryThreshold != null)
     warn =
       quote.deliveryFee === 0 ? (
-        <p className="my-2.5 rounded-[10px] bg-[#dcefe3] px-3 py-2.5 text-sm text-[#174d33]">Teslimat ücretsiz.</p>
+        <p className="my-2.5 rounded-lg bg-success/10 px-3 py-2.5 text-sm text-success">Teslimat ücretsiz.</p>
       ) : (
         <>
           <div aria-hidden="true" className="mb-1 mt-2 h-2.5 overflow-hidden rounded-full bg-cream-100">
@@ -108,7 +108,7 @@ export function CartContents({ page = false }: { page?: boolean }) {
           const img = l?.image ?? i.image;
           return (
             <li key={`${i.slug}|${i.variant}`} className="flex items-center gap-3 border-b border-line py-3">
-              <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-[10px] bg-cream-100">{img && <Image src={img.src} alt="" fill sizes="64px" className="object-cover" />}</span>
+              <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-cream-100">{img && <Image src={img.src} alt="" fill sizes="64px" className="object-cover" />}</span>
               <div className="min-w-0 flex-1">
                 <Link href={`/urun/${i.slug}`} className="font-bold text-forest-900 hover:underline">
                   {l?.name ?? i.name}
@@ -139,17 +139,17 @@ export function CartContents({ page = false }: { page?: boolean }) {
           <span>Teslimat{zone ? ` (${a!.neighbourhood})` : ""}</span>
           <span>{!a ? "Adres seçin" : !zone ? "—" : quote?.deliveryFee == null ? "…" : quote.deliveryFee === 0 ? "Ücretsiz" : formatTry(quote.deliveryFee)}</span>
         </div>
-        <div className="mt-1.5 flex justify-between gap-3 border-t border-line pt-2.5 text-[19px] font-extrabold">
+        <div className="mt-1.5 flex justify-between gap-3 border-t border-line pt-2.5 text-[19px]">
           <span>Kapıda ödenecek</span>
           <span>{quote ? formatTry(quote.total) : "…"}</span>
         </div>
       </div>
       {canOrder ? (
-        <Link href="/siparis" className="btn-gold mt-3 w-full min-h-[50px] font-extrabold">
+        <Link href="/siparis" className="btn-gold mt-3 w-full min-h-[50px]">
           Siparişe geç
         </Link>
       ) : (
-        <button type="button" disabled className={cn("btn mt-3 w-full min-h-[50px] bg-[#d8d3c4] font-extrabold text-[#5f5e57] opacity-100")}>
+        <button type="button" disabled className={cn("btn mt-3 w-full min-h-[50px] bg-line text-ink-600 opacity-100")}>
           Siparişe geç
         </button>
       )}
@@ -160,12 +160,12 @@ export function CartContents({ page = false }: { page?: boolean }) {
 
 export function Stepper({ qty, name, onSet, dark = false }: { qty: number; name: string; onSet: (n: number) => void; dark?: boolean }) {
   return (
-    <div className={cn("flex shrink-0 items-center rounded-xl", dark ? "bg-forest-900 text-white shadow" : "border border-line bg-white")}>
-      <button type="button" onClick={() => onSet(qty - 1)} aria-label={`${name} azalt`} className="h-11 w-11 text-lg font-extrabold">
+    <div className={cn("flex shrink-0 items-center rounded-lg", dark ? "bg-forest-900 text-white shadow" : "border border-line bg-white")}>
+      <button type="button" onClick={() => onSet(qty - 1)} aria-label={`${name} azalt`} className="h-11 w-11 text-lg">
         −
       </button>
       <span className="min-w-6 text-center font-bold">{qty}</span>
-      <button type="button" onClick={() => onSet(Math.min(99, qty + 1))} aria-label={`${name} artır`} className="h-11 w-11 text-lg font-extrabold">
+      <button type="button" onClick={() => onSet(Math.min(99, qty + 1))} aria-label={`${name} artır`} className="h-11 w-11 text-lg">
         +
       </button>
     </div>
@@ -183,7 +183,7 @@ export function CartBar() {
     <button
       type="button"
       onClick={() => setOpen(true)}
-      className="fixed bottom-[72px] left-3 right-3 z-[24] flex min-h-[54px] items-center justify-between rounded-[14px] bg-forest-950 px-4 font-bold text-white shadow-card md:hidden"
+      className="fixed bottom-[72px] left-3 right-3 z-[24] flex min-h-[54px] items-center justify-between rounded-card bg-forest-950 px-4 font-bold text-white shadow-card md:hidden"
     >
       <span>
         {cart.count} ürün · {formatTry(sum)}

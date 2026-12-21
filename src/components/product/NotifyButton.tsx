@@ -17,7 +17,7 @@ export function NotifyButton({ slug, variant, className, big = false }: { slug: 
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={cn(big ? "btn-gold w-full min-h-[50px] font-extrabold" : "relative z-10 min-h-[40px] rounded-[9px] border border-line bg-white px-2.5 text-sm font-bold", className)}
+        className={cn(big ? "btn-gold w-full" : "btn-secondary w-full", className)}
       >
         Gelince haber ver
       </button>
@@ -38,14 +38,14 @@ export function NotifyButton({ slug, variant, className, big = false }: { slug: 
     >
       <label className="text-[13px] font-semibold">
         E-posta veya cep telefonu
-        <input value={contact} onChange={(e) => setContact(e.target.value)} required autoFocus className="mt-1 block h-11 w-full rounded-[10px] border border-[#cfc6b0] bg-white px-2.5 text-base font-normal" />
+        <input value={contact} onChange={(e) => setContact(e.target.value)} required autoFocus className="mt-1 block h-11 w-full rounded-lg border border-line bg-white px-3 text-base font-normal" />
       </label>
       {err && (
         <p role="alert" className="text-[13px] text-error">
           {err}
         </p>
       )}
-      <button type="submit" disabled={pending} className="min-h-[40px] rounded-[10px] bg-forest-900 px-3 text-sm font-bold text-white">
+      <button type="submit" disabled={pending} className="btn-primary">
         {pending ? "Kaydediliyor…" : "Haber ver"}
       </button>
     </form>

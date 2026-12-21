@@ -14,7 +14,7 @@ export function Footer({ categories, settings }: { categories: { slug: string; n
       <div className="container-site grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-4 lg:py-16">
         <div>
           <BrandLogo logo={settings.logo} />
-          <p className="mt-4 max-w-xs text-sm text-cream-100/80">Keyf-i Kuruyemiş’in Konya içi sipariş sitesi. Kuruyemiş, kahve, lokum ve baharat kapınıza gelir; ödeme kapıda nakit veya kartla.</p>
+          <p className="mt-4 max-w-xs text-sm text-cream-100/80">Kuruyemiş, kahve, lokum, baharat, çikolata ve şekerleme seçkileri.</p>
           <Ornament tone="light" className="mt-5" />
         </div>
 

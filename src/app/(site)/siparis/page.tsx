@@ -21,7 +21,7 @@ export default async function CheckoutPage() {
   return (
     <>
       <PageHeader title="Siparişi Tamamla" crumbs={[{ label: "Ana Sayfa", href: "/" }, { label: "Sepetim", href: "/sepet" }, { label: "Siparişi Tamamla" }]} />
-      <div className="container-site py-6 lg:py-10">
+      <div className="container-site py-10 lg:py-14">
         <CheckoutForm
           customer={customer ? { name: customer.name, phone: formatPhone(customer.phone), email: customer.email } : null}
           initialDays={days}

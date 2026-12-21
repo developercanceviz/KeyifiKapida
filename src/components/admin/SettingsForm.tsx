@@ -46,10 +46,6 @@ export interface SettingsValues {
   etbisNo: string;
   etbisUrl: string;
   gaMeasurementId: string;
-  googleRating: string;
-  googleReviewCount: string;
-  googleMapsUrl: string;
-  moods: { title: string; image: string; products: string[] }[];
 }
 
 export interface OrderReadiness {
@@ -70,7 +66,6 @@ const TABS = [
   { id: "iletisim", label: "İletişim" },
   { id: "konum", label: "Adres ve saatler" },
   { id: "anasayfa", label: "Ana sayfa" },
-  { id: "google", label: "Google ve keyif seçkileri" },
   { id: "hakkimizda", label: "Hakkımızda" },
   { id: "duyuru", label: "Duyuru" },
   { id: "siparis", label: "Sipariş" },
@@ -78,7 +73,7 @@ const TABS = [
   { id: "logo", label: "Logo" },
 ] as const;
 
-export function SettingsForm({ initial, media, mailEnabled, readiness, products = [] }: { initial: SettingsValues; media: MediaItem[]; mailEnabled: boolean; readiness: OrderReadiness; products?: { slug: string; name: string }[] }) {
+export function SettingsForm({ initial, media, mailEnabled, readiness }: { initial: SettingsValues; media: MediaItem[]; mailEnabled: boolean; readiness: OrderReadiness }) {
   const router = useRouter();
   const toast = useToast();
   const [pending, start] = useTransition();
@@ -140,10 +135,6 @@ export function SettingsForm({ initial, media, mailEnabled, readiness, products 
         announcementText: v.announcementText,
         announcementActive: v.announcementActive,
         logoUrl: v.logo?.src ?? null,
-        googleRating: v.googleRating.trim() ? Number(v.googleRating.replace(",", ".")) : null,
-        googleReviewCount: v.googleReviewCount.trim() ? Number(v.googleReviewCount) : null,
-        googleMapsUrl: v.googleMapsUrl.trim() || null,
-        moods: v.moods.filter((m) => m.title.trim()).map((m) => ({ title: m.title.trim(), image: m.image, products: m.products })),
       });
       if (!r.ok) return toast("error", r.error);
       toast("ok", r.message ?? "Kaydedildi.");
@@ -242,59 +233,6 @@ export function SettingsForm({ initial, media, mailEnabled, readiness, products 
             <SingleImagePicker value={v.heroImage} onChange={(img) => set("heroImage", img)} media={media} label="Karşılama görseli (geniş, sol tarafı koyu tercih edilir)" />
           </div>
         </Card>
-      )}
-
-      {tab === "google" && (
-        <div className="space-y-6">
-          <Card title="Google puanı" description="Google İşletme profilinizdeki puan ve yorum sayısını yazın; sitede üst şeritte, karşılama görselinde ve “Müşterilerimiz ne diyor?” bölümünde görünür. Boş bırakırsanız gösterilmez.">
-            <div className="grid gap-4 md:grid-cols-3">
-              <Field label="Puan (1–5)" hint="Örn. 4,8">{(id) => <TextInput id={id} value={v.googleRating} onChange={(e) => set("googleRating", e.target.value)} inputMode="decimal" />}</Field>
-              <Field label="Yorum sayısı">{(id) => <TextInput id={id} value={v.googleReviewCount} onChange={(e) => set("googleReviewCount", e.target.value)} inputMode="numeric" />}</Field>
-              <Field label="Google yorumlar bağlantısı" hint="Boşsa Google Haritalar araması kullanılır.">{(id) => <TextInput id={id} type="url" value={v.googleMapsUrl} onChange={(e) => set("googleMapsUrl", e.target.value)} />}</Field>
-            </div>
-          </Card>
-          <Card title="Bugün neyin keyfi?" description="Ana sayfadaki yuvarlak seçkiler. Her seçkiye bir başlık, görsel ve ürünler ekleyin; müşteri dokununca bu ürünler listelenir.">
-            <div className="space-y-5">
-              {v.moods.map((m, i) => {
-                const upd = (patch: Partial<(typeof v.moods)[number]>) => set("moods", v.moods.map((x, j) => (j === i ? { ...x, ...patch } : x)));
-                return (
-                  <div key={i} className="rounded-lg border border-line p-4">
-                    <div className="flex flex-wrap items-end gap-3">
-                      <Field label="Başlık" className="min-w-[200px] flex-1">{(id) => <TextInput id={id} value={m.title} maxLength={30} onChange={(e) => upd({ title: e.target.value })} />}</Field>
-                      <button type="button" className={`${btn.ghost} text-error`} onClick={() => set("moods", v.moods.filter((_, j) => j !== i))}>
-                        <Trash2 aria-hidden="true" className="h-4 w-4" /> Sil
-                      </button>
-                    </div>
-                    <div className="mt-3">
-                      <SingleImagePicker value={m.image ? { src: m.image, alt: "" } : null} onChange={(img) => upd({ image: img?.src ?? "" })} media={media} label="Görsel" />
-                    </div>
-                    <fieldset className="mt-3">
-                      <legend className="text-sm font-semibold">Ürünler ({m.products.length})</legend>
-                      <div className="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
-                        {products.map((p) => (
-                          <label key={p.slug} className="flex items-center gap-2 text-sm">
-                            <input
-                              type="checkbox"
-                              checked={m.products.includes(p.slug)}
-                              onChange={(e) => upd({ products: e.target.checked ? [...m.products, p.slug] : m.products.filter((x) => x !== p.slug) })}
-                              className="h-4 w-4 accent-forest-900"
-                            />
-                            {p.name}
-                          </label>
-                        ))}
-                      </div>
-                    </fieldset>
-                  </div>
-                );
-              })}
-              {v.moods.length < 12 && (
-                <button type="button" className={btn.secondary} onClick={() => set("moods", [...v.moods, { title: "", image: "", products: [] }])}>
-                  <Plus aria-hidden="true" className="h-4 w-4" /> Seçki ekle
-                </button>
-              )}
-            </div>
-          </Card>
-        </div>
       )}
 
       {tab === "hakkimizda" && (

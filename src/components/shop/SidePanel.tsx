@@ -25,7 +25,7 @@ export function SidePanel({
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="absolute inset-0 bg-[#020b09b3]" onClick={onClose} aria-hidden="true" />
+      <div className="absolute inset-0 bg-forest-950/60" onClick={onClose} aria-hidden="true" />
       <div
         ref={ref}
         role="dialog"

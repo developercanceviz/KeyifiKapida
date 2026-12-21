@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Info } from "lucide-react";
+import { Info, PackageX } from "lucide-react";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductPurchase } from "@/components/product/ProductPurchase";
 import { FavoriteButton } from "@/components/favorites/FavoriteButton";
 import { ProductGrid } from "@/components/product/ProductCard";
-import { Breadcrumbs, SampleBadge } from "@/components/ui/primitives";
-import { ProductReviews } from "@/components/product/ProductReviews";
-import { Stars } from "@/components/product/Stars";
-import { productReviews } from "@/lib/reviews/service";
+import { Breadcrumbs, Ornament, SampleBadge, SectionHeading } from "@/components/ui/primitives";
+import { StatePanel } from "@/components/ui/StatePanel";
 import { getCategory, getProduct, getProducts, getRelatedProducts } from "@/lib/catalog";
 import { getSettings } from "@/lib/settings";
+import { productMessage, whatsappUrl } from "@/lib/whatsapp";
 import { getSiteUrl } from "@/lib/site";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
+import { ProductReviews } from "@/components/product/ProductReviews";
+import { NotifyButton } from "@/components/product/NotifyButton";
+import { productReviews } from "@/lib/reviews/service";
 
 export async function generateStaticParams() {
   return (await getProducts()).map((p) => ({ slug: p.slug }));
@@ -55,8 +58,28 @@ export default async function ProductPage({ params }: { params: { slug: string }
       }
     : null;
 
+  if (product.status === "unavailable") {
+    return (
+      <div className="container-site py-8">
+        <Breadcrumbs items={crumbs} />
+        <StatePanel as="h1" icon={PackageX} title={product.name} text="Bu ürün şu anda satışta değil. Benzer çeşitleri inceleyebilir ya da bilgi almak için WhatsApp’tan sorabilirsiniz.">
+          <Link href={`/kategori/${cat.slug}`} className="btn-primary">
+            Benzer Ürünleri Gör
+          </Link>
+          <a href={whatsappUrl(settings.whatsappNumber, productMessage(product.name))} target="_blank" rel="noopener noreferrer" className="btn-secondary">
+            <WhatsAppIcon className="h-5 w-5" />
+            WhatsApp’tan Sor
+          </a>
+          <div className="w-full max-w-sm">
+            <NotifyButton slug={product.slug} />
+          </div>
+        </StatePanel>
+      </div>
+    );
+  }
+
   return (
-    <div>
+    <div className="pb-28 md:pb-0">
       {breadcrumbLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />}
       <div className="container-site py-6 lg:py-10">
         <Breadcrumbs items={crumbs} />
@@ -71,56 +94,56 @@ export default async function ProductPage({ params }: { params: { slug: string }
               {product.isSample && <SampleBadge />}
             </p>
             <div className="mt-2 flex items-start justify-between gap-3">
-              <h1 className="font-display text-[30px] font-bold leading-tight text-forest-900 lg:text-[40px]">{product.name}</h1>
+              <h1 className="font-display text-[32px] font-medium text-forest-900 lg:text-[44px]">{product.name}</h1>
               <FavoriteButton slug={product.slug} name={product.name} className="static mt-1 shrink-0 border border-line" />
             </div>
-            <Stars rating={product.rating} className="mt-1" />
-            <p className="mt-3 text-ink-900">{product.summary}</p>
+            <Ornament className="mt-3" />
+            <p className="mt-4 text-ink-900">{product.summary}</p>
 
             <ProductPurchase product={product} />
 
-            <details className="mt-6 border-t border-[#e6dcc4]" open>
-              <summary className="min-h-[44px] cursor-pointer py-3 font-bold">İçindekiler ve alerjen</summary>
-              {product.ingredients || product.allergens ? (
-                <dl className="space-y-2 pb-3 text-[15px]">
+            <section aria-labelledby="details-title" className="mt-8 rounded-card border border-line bg-white p-5">
+              <h2 id="details-title" className="font-display text-xl text-forest-900">
+                İçindekiler ve alerjen bilgisi
+              </h2>
+              {product.ingredients || product.allergens || product.storage ? (
+                <dl className="mt-3 space-y-3 text-sm">
                   {product.ingredients && (
                     <div>
-                      <dt className="font-semibold">İçindekiler</dt>
+                      <dt className="font-semibold text-ink-900">İçindekiler</dt>
                       <dd className="text-ink-600">{product.ingredients}</dd>
                     </div>
                   )}
                   {product.allergens && (
                     <div>
-                      <dt className="font-semibold">Alerjen uyarısı</dt>
+                      <dt className="font-semibold text-ink-900">Alerjen uyarısı</dt>
                       <dd className="text-ink-600">{product.allergens}</dd>
+                    </div>
+                  )}
+                  {product.storage && (
+                    <div>
+                      <dt className="font-semibold text-ink-900">Saklama koşulları</dt>
+                      <dd className="text-ink-600">{product.storage}</dd>
                     </div>
                   )}
                 </dl>
               ) : (
-                <p className="flex items-start gap-2 pb-3 text-[15px] text-ink-600">
+                <p className="mt-3 flex items-start gap-2 text-sm text-ink-600">
                   <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
                   Bu ürünün içerik ve alerjen bilgisi henüz eklenmedi. Alerjiniz varsa lütfen satın almadan önce WhatsApp’tan sorun.
                 </p>
               )}
-            </details>
-            <details className="border-y border-[#e6dcc4]">
-              <summary className="min-h-[44px] cursor-pointer py-3 font-bold">Saklama ve teslimat</summary>
-              <div className="space-y-2 pb-3 text-[15px] text-ink-600">
-                {product.storage && <p>{product.storage}</p>}
-                <p>Siparişiniz {settings.shortAddress} adresindeki mağazamızdan hazırlanır ve seçtiğiniz saat aralığında kapınıza gelir. Ödemeyi kapıda nakit veya kartla yaparsınız.</p>
-              </div>
-            </details>
+            </section>
+
             <ProductReviews reviews={reviews} />
           </div>
         </div>
       </div>
 
       {related.length > 0 && (
-        <section aria-labelledby="related-title" className="border-t border-line bg-cream-100">
-          <div className="container-site py-8 md:py-12">
-            <h2 id="related-title" className="mb-4 font-display text-[28px] text-forest-900 md:text-[34px]">
-              Bunlar da ilginizi çekebilir
-            </h2>
+        <section aria-labelledby="related-title" className="paper border-t border-line">
+          <div className="container-site section-y">
+            <SectionHeading id="related-title" title="Bunlar da ilginizi çekebilir" />
             <ProductGrid products={related} />
           </div>
         </section>

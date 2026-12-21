@@ -1,127 +1,98 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { Plus } from "lucide-react";
-import { ImageSlot } from "@/components/ui/ImageSlot";
-import { categoryIcons } from "@/components/ui/primitives";
-import { FavoriteButton } from "@/components/favorites/FavoriteButton";
+import { ArrowRight, Minus, Plus, Star } from "lucide-react";
 import { useCart } from "@/components/cart/CartProvider";
 import { useSite } from "@/components/layout/SiteProvider";
 import { useAddToCart } from "@/components/shop/useAddToCart";
-import { Stepper } from "@/components/shop/CartDrawer";
+import { ImageSlot } from "@/components/ui/ImageSlot";
+import { SampleBadge, categoryIcons } from "@/components/ui/primitives";
 import { formatTry } from "@/lib/catalog/query";
-import { pricePerKg } from "@/lib/catalog/unit-price";
-import type { Product, ProductVariant } from "@/lib/catalog/types";
+import type { Product } from "@/lib/catalog/types";
 import { cn } from "@/lib/utils";
-import { NotifyButton } from "./NotifyButton";
-import { Stars } from "./Stars";
-
-const orderable = (v: ProductVariant) => v.available && v.priceTry != null;
-const tl0 = (n: number) => formatTry(n).replace(/,\d\d$/, "");
+import { FavoriteButton } from "@/components/favorites/FavoriteButton";
 
 export function availabilityLabel(p: Product): string {
   if (p.status === "unavailable") return "Şu anda mevcut değil";
   const prices = p.variants.map((v) => v.priceTry).filter((n): n is number => typeof n === "number");
-  if (prices.length && prices.length === p.variants.length) return `${formatTry(Math.min(...prices))}’den başlayan`;
+  if (prices.length === p.variants.length && prices.length > 0) return `${formatTry(Math.min(...prices))}’den başlayan`;
   return "Fiyat için iletişime geçin";
 }
 
-/** Theme card: photo with + (or − n +), price and price per kg, name, stars, gram chips. */
-export function ProductCard({ product: p, headingLevel = "h3" }: { product: Product; headingLevel?: "h2" | "h3" }) {
+/** Whole card is a single link (keyboard focus ring on the card). */
+export function ProductCard({ product, headingLevel = "h3" }: { product: Product; headingLevel?: "h2" | "h3" }) {
   const Heading = headingLevel;
+  const weights = product.variants.map((v) => v.label).join(" / ");
+  const unavailable = product.status === "unavailable";
   const site = useSite();
   const cart = useCart();
   const add = useAddToCart();
-  const out = p.status === "unavailable" || !p.variants.some((v) => v.available);
-  const [label, setLabel] = useState(() => (p.variants.find(orderable) ?? p.variants.find((v) => v.available) ?? p.variants[0])?.label ?? "");
-  const v = p.variants.find((x) => x.label === label);
-  const inCart = cart.items.find((i) => i.slug === p.slug && i.variant === label)?.qty ?? 0;
-  const canAdd = site.orders.enabled && !out && !!v && orderable(v);
-  const kg = v?.priceTry != null ? pricePerKg(v.label, v.priceTry) : null;
-
+  // Quick add uses the first gram option that has a price and is in stock.
+  const quick = !unavailable && site.orders.enabled ? product.variants.find((v) => v.available && typeof v.priceTry === "number") : undefined;
+  const inCart = quick ? cart.items.find((i) => i.slug === product.slug && i.variant === quick.label)?.qty ?? 0 : 0;
   return (
-    <article className="relative flex h-full flex-col rounded-2xl border border-[#e6dcc4] bg-white p-2.5">
-      <div className="relative">
-        <Link href={`/urun/${p.slug}`} aria-label={`${p.name} ürün sayfası`} className="group block overflow-hidden rounded-xl">
-          <ImageSlot
-            image={p.images[0]}
-            icon={categoryIcons[p.categoryIcon]}
-            sizes="(max-width: 760px) 50vw, 240px"
-            className={cn("aspect-square w-full transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:group-hover:scale-100", out && "opacity-55 grayscale")}
-          />
-          {(p.featured || out) && (
-            <span className="absolute left-2 top-2 rounded-lg bg-forest-950 px-2 py-0.5 text-[13px] font-bold text-gold-200">{out ? "Tükendi" : "Çok satan"}</span>
-          )}
-        </Link>
-        <FavoriteButton slug={p.slug} name={p.name} className="right-2 top-2 text-forest-800" />
-        {canAdd &&
-          (inCart ? (
-            <div className="absolute bottom-2 right-2">
-              <Stepper dark qty={inCart} name={p.name} onSet={(n) => (n < 1 ? cart.remove(p.slug, label) : cart.setQty(p.slug, label, n))} />
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => add(p, label)}
-              aria-label={`${p.name} ${label} sepete ekle`}
-              className="absolute bottom-2 right-2 grid h-[46px] w-[46px] place-items-center rounded-xl bg-white text-forest-900 shadow-[0_2px_8px_#0004]"
-            >
-              <Plus aria-hidden="true" className="h-[22px] w-[22px]" strokeWidth={2.6} />
-            </button>
-          ))}
-      </div>
-      <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
-        {v?.priceTry != null ? (
-          <>
-            <strong className="text-[19px] text-ink-900">{formatTry(v.priceTry)}</strong>
-            {kg != null && <small className="text-[13px] text-ink-600">kg {tl0(kg)}</small>}
-          </>
-        ) : (
-          <span className="text-sm font-semibold text-ink-900">{availabilityLabel(p)}</span>
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-card border border-line bg-white transition-[box-shadow,transform] hover:-translate-y-1 hover:shadow-card focus-within:shadow-card motion-reduce:hover:translate-y-0">
+      <ImageSlot
+        image={product.images[0]}
+        icon={categoryIcons[product.categoryIcon]}
+        className={cn("aspect-[4/5] w-full", unavailable && "opacity-60")}
+      />
+      <FavoriteButton slug={product.slug} name={product.name} />
+      <div className="flex flex-1 flex-col gap-1.5 p-4">
+        <p className="flex flex-wrap items-center gap-2 text-xs font-medium text-gold-600">
+          {product.categoryName}
+          {product.isSample && <SampleBadge />}
+        </p>
+        <Heading className="text-[16px] font-semibold leading-snug text-forest-900">
+          <Link href={`/urun/${product.slug}`} className="after:absolute after:inset-0 after:rounded-card focus:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-forest-900">
+            {product.name}
+          </Link>
+        </Heading>
+        {weights && <p className="text-sm text-ink-600">{weights}</p>}
+        {product.rating && product.rating.count > 0 && (
+          <p className="flex items-center gap-1 text-sm text-ink-600">
+            <Star aria-hidden="true" className="h-4 w-4 fill-gold-400 text-gold-600" />
+            <span className="font-semibold text-ink-900">{product.rating.avg.toLocaleString("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span> ({product.rating.count} yorum)
+          </p>
         )}
-      </div>
-      <Heading className="mb-0.5 mt-2 text-base font-bold leading-snug text-ink-900">
-        <Link href={`/urun/${p.slug}`} className="hover:underline">
-          {p.name}
-        </Link>
-      </Heading>
-      <Stars rating={p.rating} />
-      {out ? (
-        <div className="mt-auto pt-2">
-          <NotifyButton slug={p.slug} />
-        </div>
-      ) : (
-        <div role="group" aria-label="Gramaj" className="mt-auto flex flex-wrap gap-1.5 pt-2">
-          {p.variants.length > 1 ? (
-            p.variants.map((x) => (
+        <p className={cn("mt-auto pt-2 text-sm font-medium", unavailable ? "text-error" : "text-ink-900")}>{availabilityLabel(product)}</p>
+        <div className="mt-1 flex min-h-[40px] items-center justify-between gap-2">
+          <span aria-hidden="true" className="inline-flex items-center gap-1 text-sm font-semibold text-forest-900">
+            İncele <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </span>
+          {quick &&
+            (inCart ? (
+              <div role="group" aria-label={`${product.name} ${quick.label} adedi`} className="relative z-10 flex h-10 items-center rounded-lg border border-forest-900 bg-white">
+                <button type="button" onClick={() => (inCart <= 1 ? cart.remove(product.slug, quick.label) : cart.setQty(product.slug, quick.label, inCart - 1))} aria-label={`${product.name} azalt`} className="flex h-full w-9 items-center justify-center text-forest-900">
+                  <Minus aria-hidden="true" className="h-4 w-4" />
+                </button>
+                <span aria-live="polite" className="w-6 text-center text-sm font-bold tabular-nums text-forest-900">
+                  {inCart}
+                </span>
+                <button type="button" onClick={() => cart.setQty(product.slug, quick.label, Math.min(99, inCart + 1))} aria-label={`${product.name} artır`} className="flex h-full w-9 items-center justify-center text-forest-900">
+                  <Plus aria-hidden="true" className="h-4 w-4" />
+                </button>
+              </div>
+            ) : (
               <button
-                key={x.label}
                 type="button"
-                disabled={!x.available}
-                aria-pressed={x.label === label}
-                onClick={() => setLabel(x.label)}
-                className={cn(
-                  "min-h-[40px] rounded-[9px] border px-2.5 text-sm font-bold",
-                  x.label === label ? "border-forest-950 bg-forest-950 text-white" : "border-[#e6dcc4] bg-white text-ink-900",
-                  !x.available && "line-through opacity-50",
-                )}
+                onClick={() => add(product, quick.label)}
+                aria-label={`${product.name} ${quick.label} sepete ekle`}
+                title={`${quick.label} sepete ekle`}
+                className="relative z-10 flex h-10 w-10 items-center justify-center rounded-lg bg-gold-400 text-forest-950 hover:bg-gold-200"
               >
-                {x.label}
+                <Plus aria-hidden="true" className="h-5 w-5" />
               </button>
-            ))
-          ) : (
-            <span className="self-center text-[13px] text-ink-600">{p.variants[0]?.label}</span>
-          )}
+            ))}
         </div>
-      )}
+      </div>
     </article>
   );
 }
 
 export function ProductGrid({ products, className }: { products: Product[]; className?: string }) {
   return (
-    <ul className={cn("grid grid-cols-2 gap-x-2.5 gap-y-3.5 md:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] md:gap-x-4 md:gap-y-[22px]", className)}>
+    <ul className={cn("grid grid-cols-2 gap-4 md:gap-5 lg:grid-cols-3 xl:grid-cols-4 xl:gap-6", className)}>
       {products.map((p) => (
         <li key={p.slug}>
           <ProductCard product={p} />

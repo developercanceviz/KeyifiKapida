@@ -1,253 +1,345 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Droplet, Star, Truck, CreditCard } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronRight, Coffee, Dessert, Instagram, MapPin, MessageCircle, Nut, PackageCheck, Search, Store, Tag } from "lucide-react";
+import { ImageSlot } from "@/components/ui/ImageSlot";
+import { Ornament, SectionHeading, categoryIcons } from "@/components/ui/primitives";
 import { ProductGrid } from "@/components/product/ProductCard";
-import { HeroAddressBox } from "@/components/home/HeroAddressBox";
-import { AllProducts, HomeShop, MoodPicker } from "@/components/home/HomeShop";
-import { BundleCard } from "@/components/home/BundleCard";
-import { BUNDLE_CATEGORY, getCategories, getProducts } from "@/lib/catalog";
-import { getFaqGroups, getSettings } from "@/lib/settings";
-import { prisma } from "@/lib/db";
+import { getCategories, getFeaturedProducts, getHomeCategorySections, type Category, type Product } from "@/lib/catalog";
+import { getActiveCampaigns, getFaqGroups, getSettings } from "@/lib/settings";
+import { cn } from "@/lib/utils";
+import { GENERIC_MESSAGE, whatsappUrl } from "@/lib/whatsapp";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 
-const fmt1 = (n: number) => n.toLocaleString("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export default async function HomePage() {
-  const [cats, products, settings, faq, latestReviews] = await Promise.all([
+  const [cats, featured, sections, campaigns, settings, faq] = await Promise.all([
     getCategories(),
-    getProducts(),
+    getFeaturedProducts(4),
+    getHomeCategorySections(3),
+    getActiveCampaigns(),
     getSettings(),
     getFaqGroups(false),
-    prisma.productReview.findMany({ where: { isPublished: true, rating: { gte: 4 }, text: { not: "" } }, orderBy: { createdAt: "desc" }, take: 3, include: { product: { select: { name: true, slug: true } } } }),
   ]);
-  const shopCats = cats.filter((c) => c.slug !== BUNDLE_CATEGORY);
-  const shop = products.filter((p) => p.category !== BUNDLE_CATEGORY);
-  const bundles = products.filter((p) => p.category === BUNDLE_CATEGORY && p.status !== "unavailable");
-  const best = shop.filter((p) => p.featured && p.status !== "unavailable").slice(0, 8);
-  const g = settings.google;
-  const faqItems = faq.flatMap((x) => x.items).slice(0, 6);
-  const storePhoto = settings.shopPhotos[0] ?? shopCats.find((c) => c.slug === "kuruyemis")?.image ?? null;
+  const faqTeaser = faq.flatMap((g) => g.items).slice(0, 3);
   const heroImage = settings.hero.image;
+  const shopPhotos = settings.shopPhotos;
+  const wa = (m: string) => whatsappUrl(settings.whatsappNumber, m);
 
   return (
-    <HomeShop>
-      {/* Hero */}
-      <section aria-labelledby="hero-title" className="on-dark bg-forest-950 text-white">
-        <div className="container-site grid items-center gap-5 py-7 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-14 md:py-16">
-          <div>
-            <h1 id="hero-title" className="font-display text-[36px] font-bold leading-[1.08] md:text-[clamp(36px,5vw,56px)]">
+    <>
+      {/* Hero — Option 4: dark forest field, gold arcs, text-safe copy area */}
+      <section aria-labelledby="hero-title" className="on-dark relative overflow-hidden bg-forest-900 text-cream-50">
+        {heroImage && (
+          <>
+            <Image src={heroImage.src} alt={heroImage.alt} fill priority sizes="100vw" quality={80} className="object-cover object-[72%_center]" />
+            {/* Text-safe overlay: solid tint on small screens, left-side gradient on desktop */}
+            <div aria-hidden="true" className="absolute inset-0 bg-forest-950/75 lg:hidden" />
+            <div aria-hidden="true" className="absolute inset-0 hidden bg-gradient-to-r from-forest-950/95 via-forest-950/55 to-transparent lg:block" />
+          </>
+        )}
+        {!heroImage && <HeroDecoration />}
+        {heroImage && <HeroArcs />}
+        <div className="container-site relative grid min-h-[460px] items-center py-14 lg:min-h-[480px] lg:grid-cols-2 lg:py-16">
+          <div className="max-w-xl">
+            <h1 id="hero-title" className="font-display text-[44px] font-medium leading-[1.08] text-cream-50 sm:text-[56px] lg:text-[64px]">
               {settings.hero.headline}
             </h1>
-            <p className="mb-[22px] mt-3 max-w-[46ch] text-lg text-[#d5e0da]">{settings.hero.subtitle}</p>
-            <HeroAddressBox />
-          </div>
-          {heroImage && (
-            <div className="relative -order-1 md:order-none">
-              <Image src={heroImage.src} alt={heroImage.alt} width={1200} height={960} priority sizes="(max-width: 760px) 100vw, 50vw" className="aspect-[16/10] w-full rounded-[22px] object-cover md:aspect-[5/4]" />
-              {g && (
-                <a
-                  href={g.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="absolute bottom-2.5 left-2.5 flex items-center gap-2.5 rounded-[14px] bg-white px-3.5 py-2.5 text-ink-900 shadow-[0_8px_24px_#0006] md:-left-3.5 md:bottom-[22px]"
-                >
-                  <b className="font-display text-[28px]">{fmt1(g.rating)}</b>
-                  <span>
-                    <span className="text-[#c58a00]">★★★★★</span>
-                    <small className="block text-[13px] text-ink-600">Google’da {g.count} yorum</small>
-                  </span>
-                </a>
-              )}
+            <Ornament tone="light" wide className="mt-4" />
+            <p className="mt-5 max-w-md text-[17px] leading-relaxed text-cream-100/90">
+              {settings.hero.subtitle}
+            </p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:gap-5">
+              <Link href="/urunler" className="btn-gold min-h-[48px] px-7 text-[16px] font-bold">
+                Ürünleri Keşfet
+              </Link>
+              <a href={wa(GENERIC_MESSAGE)} target="_blank" rel="noopener noreferrer" className="btn min-h-[48px] border border-gold-200/80 px-6 text-[16px] font-bold text-cream-50 hover:bg-white/10">
+                <WhatsAppIcon className="h-6 w-6" />
+                WhatsApp’tan Sipariş
+              </a>
             </div>
-          )}
+          </div>
         </div>
       </section>
 
-      {/* Trust row */}
-      <div className="container-site grid grid-cols-2 gap-3 py-[22px] lg:grid-cols-4">
-        {[
-          { Icon: Truck, t: "Aynı gün teslimat", s: "Saat aralığını siz seçin" },
-          { Icon: CreditCard, t: "Kapıda ödeme", s: "Nakit veya kredi kartı" },
-          { Icon: Droplet, t: "Her gün taze", s: "Kendi mağazamızdan" },
-          ...(g ? [{ Icon: Star, t: `Google’da ${fmt1(g.rating)} puan`, s: "Gerçek müşteri yorumları" }] : []),
-        ].map(({ Icon, t, s }) => (
-          <div key={t} className="flex items-center gap-2.5 text-[15px]">
-            <Icon aria-hidden="true" className="h-[34px] w-[34px] shrink-0 text-forest-800" strokeWidth={1.6} />
-            <span>
-              <b className="block">{t}</b>
-              <small className="text-[13px] text-ink-600">{s}</small>
-            </span>
-          </div>
-        ))}
-      </div>
-
-      <MoodPicker moods={settings.moods} />
-
-      {/* Categories */}
-      <section aria-labelledby="cats-title" className="container-site py-7 md:py-12">
-        <h2 id="cats-title" className="mb-4 font-display text-[28px] text-forest-900 md:text-[38px]">
-          Kategoriler
-        </h2>
-        <ul className="grid grid-cols-3 gap-3 lg:grid-cols-6">
-          {shopCats.map((c) => (
-            <li key={c.slug}>
-              <Link href={`/kategori/${c.slug}`} className="relative block aspect-square overflow-hidden rounded-2xl bg-forest-900 text-white">
-                {c.image && <Image src={c.image.src} alt="" fill sizes="(max-width: 1000px) 33vw, 200px" className="object-cover" />}
-                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-b from-transparent to-[#071f1ae6] px-3 pb-2.5 pt-7 font-display text-[17px] font-bold md:text-[19px]">{c.name}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {best.length > 0 && (
-        <section aria-labelledby="best-title" className="container-site pb-7 md:pb-12">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-            <h2 id="best-title" className="font-display text-[28px] text-forest-900 md:text-[38px]">
-              Çok satanlar
-            </h2>
-            <p className="text-ink-600">En çok tercih edilenler</p>
-          </div>
-          <ProductGrid products={best} />
-        </section>
-      )}
-
-      {bundles.length > 0 && (
-        <section aria-labelledby="pk-title" className="container-site pb-7 md:pb-12">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-            <h2 id="pk-title" className="font-display text-[28px] text-forest-900 md:text-[38px]">
-              Hazır keyif paketleri
-            </h2>
-            <p className="text-ink-600">Tek dokunuşla sepete</p>
-          </div>
-          <ul className="grid gap-4 md:grid-cols-3">
-            {bundles.map((p) => (
-              <li key={p.slug} className="flex">
-                <BundleCard product={p} />
+      {/* Six categories immediately below the hero */}
+      <section aria-labelledby="cats-title" className="paper border-b border-line">
+        <div className="container-site py-10 lg:py-14">
+          <h2 id="cats-title" className="sr-only">
+            Kategoriler
+          </h2>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
+            {cats.map((c) => (
+              <li key={c.slug}>
+                <Link
+                  href={`/kategori/${c.slug}`}
+                  className="group relative block overflow-hidden rounded-card border border-gold-400/30 shadow-sm transition-shadow hover:shadow-card"
+                >
+                  <ImageSlot image={c.image} icon={categoryIcons[c.icon]} tone="forest" sizes="(max-width: 640px) 50vw, (max-width: 1280px) 33vw, 220px" className="aspect-[4/3] w-full transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:group-hover:scale-100" />
+                  <span className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-forest-950/95 via-forest-950/70 to-transparent px-4 pb-3 pt-8">
+                    <span className="font-display text-[19px] text-white">{c.name}</span>
+                    <ChevronRight aria-hidden="true" className="h-5 w-5 text-gold-200 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </Link>
               </li>
             ))}
           </ul>
-        </section>
-      )}
-
-      {g && (
-        <section aria-labelledby="rv-title" id="yorumlar" className="bg-cream-100 py-7 md:py-12">
-          <div className="container-site">
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-              <h2 id="rv-title" className="font-display text-[28px] text-forest-900 md:text-[38px]">
-                Müşterilerimiz ne diyor?
-              </h2>
-              <p className="text-ink-600">Puanımız Google İşletme profilimizden</p>
-            </div>
-            <div className="grid items-start gap-7 md:grid-cols-[minmax(0,300px)_minmax(0,1fr)]">
-              <div className="rounded-[18px] border border-[#e6dcc4] bg-white p-[22px]">
-                <div className="font-display text-[64px] font-bold leading-none text-forest-950">{fmt1(g.rating)}</div>
-                <div className="text-2xl tracking-[2px] text-[#c58a00]">★★★★★</div>
-                <p className="mb-3.5 mt-1.5 text-[15px] text-ink-600">Google’da {g.count} yorum · Keyf-i Kuruyemiş, Karatay</p>
-                <a href={g.url} target="_blank" rel="noopener noreferrer" className="mt-2 flex min-h-[46px] items-center justify-center rounded-xl bg-forest-950 font-bold text-white">
-                  Google’da tüm yorumları gör
-                </a>
-                <a href={g.url} target="_blank" rel="noopener noreferrer" className="mt-2 flex min-h-[46px] items-center justify-center rounded-xl border border-forest-950 font-bold text-forest-950">
-                  Siz de yorum yazın
-                </a>
-              </div>
-              {latestReviews.length > 0 ? (
-                <ul className="grid gap-3.5 lg:grid-cols-3">
-                  {latestReviews.map((r) => (
-                    <li key={r.id} className="flex flex-col gap-2 rounded-2xl border border-[#e6dcc4] bg-white p-4">
-                      <div className="flex items-center gap-2.5">
-                        <span className="grid h-10 w-10 place-items-center rounded-full bg-cream-100 font-extrabold text-forest-800">{r.authorName[0]}</span>
-                        <span>
-                          <b>{r.authorName}</b>
-                          <small className="block text-[13px] text-[#1f7a4d]">Doğrulanmış alıcı · {r.product.name}</small>
-                        </span>
-                      </div>
-                      <span className="text-[#c58a00]">{"★".repeat(r.rating)}</span>
-                      <p className="text-[15px]">{r.text}</p>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="self-center text-ink-600">
-                  Müşteri yorumlarının tamamını Google’da okuyabilirsiniz. Sitemizden aldığınız ürünleri, teslim edildikten sonra sipariş sayfanızdan puanlayabilirsiniz.
-                </p>
-              )}
-            </div>
-          </div>
-        </section>
-      )}
-
-      <AllProducts products={shop} categories={shopCats.map((c) => ({ slug: c.slug, name: c.name }))} moods={settings.moods} />
-
-      {/* How to order */}
-      <section aria-labelledby="how-title" className="on-dark bg-forest-950 py-7 text-white md:py-12">
-        <div className="container-site">
-          <h2 id="how-title" className="mb-4 font-display text-[28px] md:text-[38px]">
-            Nasıl sipariş verilir?
-          </h2>
-          <ol className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              ["Mahallenizi seçin", "Teslimat ücreti ve en düşük sipariş tutarını hemen görürsünüz."],
-              ["Ürünleri ekleyin", "Gramajı seçin, kilo fiyatı her üründe yazar."],
-              ["Saat aralığı seçin", "Bugün veya ileri bir gün, size uyan 2 saatlik aralık."],
-              ["Kapıda ödeyin", "Nakit veya kartla. Üye olmadan da sipariş verebilirsiniz."],
-            ].map(([t, s], i) => (
-              <li key={t} className="rounded-2xl bg-forest-900 p-[18px]">
-                <b className="mb-2.5 grid h-10 w-10 place-items-center rounded-full bg-gold-400 text-lg text-forest-950">{i + 1}</b>
-                <h3 className="mb-1 font-display text-[21px] font-bold">{t}</h3>
-                <p className="text-[15px] text-[#d5dfd9]">{s}</p>
-              </li>
-            ))}
-          </ol>
         </div>
       </section>
 
-      {/* FAQ + store */}
-      <section className="container-site grid gap-7 py-7 md:grid-cols-2 md:py-12">
-        <div id="sss">
-          <h2 className="mb-4 font-display text-[28px] text-forest-900 md:text-[38px]">Sıkça sorulan sorular</h2>
-          {faqItems.map((f) => (
-            <details key={f.q} className="border-b border-[#e6dcc4]">
-              <summary className="min-h-[44px] cursor-pointer py-3.5 font-bold">{f.q}</summary>
-              <p className="pb-3.5 text-ink-600">{f.a}</p>
-            </details>
-          ))}
-          <Link href="/sikca-sorulan-sorular" className="mt-3 inline-flex min-h-[44px] items-center font-semibold text-forest-900 underline underline-offset-4">
-            Tüm sorular
-          </Link>
-        </div>
-        <div id="hakkimizda" className="overflow-hidden rounded-[18px] border border-[#e6dcc4] bg-white">
-          {storePhoto && (
-            <div className="relative h-[200px]">
-              <Image src={storePhoto.src} alt={storePhoto.alt || "Keyf-i Kuruyemiş mağazası ürünleri"} fill sizes="(max-width: 760px) 100vw, 50vw" className="object-cover" />
-            </div>
-          )}
-          <div className="p-[18px]">
-            <h2 className="font-display text-[28px] text-forest-900">Keyf-i Kuruyemiş</h2>
-            <p className="mt-1.5 text-ink-600">Kuruyemiş, kahve, lokum, baharat, çikolata ve şekerleme çeşitlerini Karatay’daki mağazamızda bir araya getiriyoruz.</p>
-            <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 gap-y-1.5 text-[15px]">
-              <dt className="text-ink-600">Adres</dt>
-              <dd>{settings.shortAddress}</dd>
-              {settings.openingHours.length > 0 && (
-                <>
-                  <dt className="text-ink-600">Saatler</dt>
-                  <dd>{settings.openingHours.map((h) => `${h.days} ${h.hours}`).join(" · ")}</dd>
-                </>
-              )}
-              <dt className="text-ink-600">WhatsApp</dt>
-              <dd>{settings.whatsappDisplay}</dd>
-              <dt className="text-ink-600">Instagram</dt>
-              <dd>
-                <a href={settings.instagram.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-                  {settings.instagram.handle}
-                </a>
-              </dd>
-            </dl>
-            <Link href="/iletisim" className="btn-secondary mt-4">
-              İletişim ve yol tarifi
+      {/* Active campaigns (admin → Kampanyalar); hidden when none are running */}
+      {campaigns.length > 0 && <CampaignStrip campaigns={campaigns.slice(0, 2)} more={campaigns.length > 2} />}
+
+      {/* Featured products */}
+      <section aria-labelledby="featured-title" className="section-y">
+        <div className="container-site">
+          <SectionHeading id="featured-title" title="Öne Çıkan Ürünler" lead="Güncel fiyat ve stok bilgisi WhatsApp üzerinden teyit edilir." />
+          <ProductGrid products={featured} />
+          <div className="mt-10 text-center">
+            <Link href="/urunler" className="btn-secondary">
+              Tüm Ürünleri Gör
+              <ArrowRight aria-hidden="true" className="h-4 w-4" />
             </Link>
           </div>
         </div>
       </section>
-    </HomeShop>
+
+      {/* One row per category (admin → Kategoriler → “Ana sayfada ürün bölümü göster”, ordered by “Sıra”) */}
+      {sections.map(({ category, products }, i) => (
+        <CategoryRow key={category.slug} category={category} products={products} flip={i % 2 === 1} tinted={i % 2 === 0} />
+      ))}
+
+      {/* How ordering works — WhatsApp-first, no checkout */}
+      <section aria-labelledby="how-title" className="section-y border-t border-line">
+        <div className="container-site">
+          <SectionHeading id="how-title" title="Nasıl Sipariş Verilir?" />
+          <ol className="grid gap-5 md:grid-cols-3">
+            {[
+              { Icon: Search, title: "Ürünü seçin", text: "Kategorilere göz atın, ilgilendiğiniz ürünü ve gramajı belirleyin." },
+              { Icon: MessageCircle, title: "WhatsApp’tan yazın", text: "Ürün sayfasındaki WhatsApp düğmesi, ürün ve gramaj bilgisini içeren mesajı sizin için hazırlar." },
+              { Icon: PackageCheck, title: "Mağazamız teyit etsin", text: "Güncel stok, fiyat ve teslimat bilgisini mağazamız sizinle paylaşır." },
+            ].map(({ Icon, title, text }, n) => (
+              <li key={title} className="relative rounded-card border border-line bg-white p-6">
+                <span aria-hidden="true" className="absolute right-5 top-4 font-display text-[40px] leading-none text-gold-400/40">{n + 1}</span>
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-forest-900">
+                  <Icon aria-hidden="true" className="h-6 w-6 text-gold-200" />
+                </span>
+                <h3 className="mt-4 font-display text-[21px] text-forest-900">{title}</h3>
+                <p className="mt-1.5 text-ink-600">{text}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-8 text-center">
+            <a href={wa(GENERIC_MESSAGE)} target="_blank" rel="noopener noreferrer" className="btn-primary px-6" data-wa-source="home-steps">
+              <WhatsAppIcon className="h-6 w-6" />
+              WhatsApp’tan Yaz
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* Konya shop story + location */}
+      <section aria-labelledby="story-title" className="border-y border-line bg-cream-100">
+        {/* Image column appears only with a real shop photo — never a styled still life here. */}
+        <div className={shopPhotos[0] ? "grid lg:grid-cols-2" : undefined}>
+          {shopPhotos[0] && (
+            <ImageSlot image={shopPhotos[0]} icon={Store} tone="forest" sizes="(max-width: 1024px) 100vw, 50vw" className="aspect-[16/10] w-full lg:aspect-auto lg:min-h-[420px]" />
+          )}
+          <div className="paper flex items-center">
+            <div className={shopPhotos[0] ? "w-full px-5 py-12 md:px-12 lg:px-16 lg:py-16" : "container-site py-12 lg:py-16"}>
+              <h2 id="story-title" className="font-display text-[28px] font-medium text-forest-900 lg:text-[34px]">
+                Mağazamızda da sizi bekliyoruz
+              </h2>
+              <Ornament className="mt-3" />
+              <p className="mt-5 max-w-prose text-ink-900">
+                Keyf-i Kuruyemiş; kuruyemiş, kahve, lokum, baharat, çikolata ve şekerleme çeşitlerini Konya Karatay’daki mağazasında bir araya getirir. Ürünleri yerinde görebilir ya da WhatsApp üzerinden doğrudan sorabilirsiniz.
+              </p>
+              <div className="mt-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-8">
+                <p className="flex items-start gap-3">
+                  <MapPin aria-hidden="true" className="mt-0.5 h-6 w-6 shrink-0 text-forest-900" />
+                  <span>
+                    <span className="block font-semibold text-forest-900">Mağaza Adresi</span>
+                    <span className="text-ink-600">{settings.shortAddress}</span>
+                  </span>
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <Link href="/iletisim" className="btn-secondary">
+                    İletişim ve Konum
+                  </Link>
+                  <Link href="/hakkimizda" className="btn min-h-[44px] px-2 text-forest-900 underline underline-offset-4">
+                    Hakkımızda
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* WhatsApp band */}
+      <section aria-labelledby="wa-title" className="on-dark bg-forest-950 text-cream-50">
+        <div className="container-site flex flex-col items-start gap-6 py-12 md:flex-row md:items-center md:justify-between lg:py-14">
+          <div>
+            <h2 id="wa-title" className="font-display text-[26px] text-white lg:text-[30px]">
+              WhatsApp ile kolayca sorun
+            </h2>
+            <p className="mt-2 max-w-xl text-cream-100/85">
+              İlgilendiğiniz ürünü ve gramajı yazın; güncel stok, fiyat ve teslimat bilgisini mağazamız sizinle paylaşsın.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <a href={wa(GENERIC_MESSAGE)} target="_blank" rel="noopener noreferrer" className="btn-gold px-6">
+              <WhatsAppIcon className="h-6 w-6" />
+              WhatsApp’tan Yaz
+            </a>
+            <a href={settings.instagram.url} target="_blank" rel="noopener noreferrer" className="btn-outline-light">
+              <Instagram aria-hidden="true" className="h-5 w-5 text-gold-200" />
+              Instagram
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ teaser */}
+      {faqTeaser.length > 0 && (
+        <section aria-labelledby="faq-teaser" className="section-y">
+          <div className="container-site max-w-4xl">
+            <SectionHeading id="faq-teaser" title="Sıkça Sorulan Sorular" />
+            <ul className="divide-y divide-line rounded-card border border-line bg-white">
+              {faqTeaser.map((f) => (
+                <li key={f.q} className="p-5">
+                  <h3 className="font-semibold text-forest-900">{f.q}</h3>
+                  <p className="mt-1.5 text-ink-600">{f.a}</p>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 text-center">
+              <Link href="/sikca-sorulan-sorular" className="inline-flex min-h-[44px] items-center gap-1 font-semibold text-forest-900 underline underline-offset-4">
+                Tüm sorular
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+
+// Static class maps so Tailwind keeps them. With fewer products the tile widens to fill the row.
+const TILE_SPAN: Record<number, string> = { 1: "lg:col-span-3", 2: "lg:col-span-2", 3: "lg:col-span-1" };
+const GRID_SPAN: Record<number, string> = { 1: "lg:col-span-1 lg:grid-cols-1 xl:grid-cols-1", 2: "lg:col-span-2 lg:grid-cols-2 xl:grid-cols-2", 3: "lg:col-span-3 lg:grid-cols-3 xl:grid-cols-3" };
+
+/** A category's image tile beside up to three of its products; tile side alternates. */
+function CategoryRow({ category: c, products, flip, tinted }: { category: Category; products: Product[]; flip: boolean; tinted: boolean }) {
+  const titleId = `home-cat-${c.slug}`;
+  const n = Math.min(Math.max(products.length, 1), 3);
+  return (
+    <section aria-labelledby={titleId} className={cn("border-t border-line py-12 lg:py-16", tinted ? "bg-cream-100" : "paper")}>
+      <div className="container-site grid gap-5 lg:grid-cols-4 lg:gap-6">
+        <Link
+          href={`/kategori/${c.slug}`}
+          className={cn(
+            "on-dark group relative flex min-h-[190px] flex-col justify-end overflow-hidden rounded-card border border-gold-400/30 shadow-sm transition-shadow hover:shadow-card",
+            TILE_SPAN[n],
+            flip && "lg:order-last",
+          )}
+        >
+          <ImageSlot
+            image={c.image}
+            icon={categoryIcons[c.icon]}
+            tone="forest"
+            sizes={n === 3 ? "(max-width: 1024px) 100vw, 25vw" : "(max-width: 1024px) 100vw, 50vw"}
+            className="!absolute inset-0 h-full w-full transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
+          />
+          <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-forest-950/95 via-forest-950/60 to-forest-950/10" />
+          <span className={cn("relative block p-5 lg:p-6", n < 3 && "lg:max-w-md lg:p-8")}>
+            <h2 id={titleId} className="font-display text-[26px] font-medium text-white lg:text-[30px]">
+              {c.name}
+            </h2>
+            {c.intro && <span className="mt-2 line-clamp-3 block text-sm leading-relaxed text-cream-100/90">{c.intro}</span>}
+            <span className="mt-4 inline-flex items-center gap-1.5 font-semibold text-gold-200">
+              Tümünü gör
+              <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </span>
+        </Link>
+        {/* Mobile shows two products (one full row); desktop shows up to three. */}
+        <ProductGrid products={products} className={cn(GRID_SPAN[n], "[&>li:nth-child(3)]:hidden lg:[&>li:nth-child(3)]:block")} />
+      </div>
+    </section>
+  );
+}
+
+type CampaignRow = { slug: string; title: string; startsAt: Date; endsAt: Date };
+const fmtDate = (d: Date) => new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long" }).format(new Date(d));
+
+function CampaignStrip({ campaigns, more }: { campaigns: CampaignRow[]; more: boolean }) {
+  return (
+    <section aria-labelledby="campaigns-title" className="border-b border-gold-400/40 bg-gold-200/40">
+      <div className="container-site flex flex-col gap-4 py-6 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-start gap-3">
+          <Tag aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-gold-600" />
+          <div>
+            <h2 id="campaigns-title" className="font-display text-[22px] text-forest-900">
+              Güncel Kampanyalar
+            </h2>
+            <ul className="mt-1 space-y-1">
+              {campaigns.map((c) => (
+                <li key={c.slug} className="flex flex-wrap items-center gap-x-3 text-ink-900">
+                  <span className="font-semibold">{c.title}</span>
+                  <span className="inline-flex items-center gap-1 text-sm text-ink-600">
+                    <CalendarDays aria-hidden="true" className="h-4 w-4" />
+                    {fmtDate(c.startsAt)} – {fmtDate(c.endsAt)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <Link href="/kampanyalar" className="btn-secondary shrink-0">
+          {more ? "Tüm Kampanyalar" : "Kampanya Detayı"}
+          <ArrowRight aria-hidden="true" className="h-4 w-4" />
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+/** Thin gold arcs sweeping over the hero photo, as in the reference concept. */
+function HeroArcs() {
+  // Concentric arcs centred behind the cup, partially crossing the photo.
+  return (
+    <svg aria-hidden="true" className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block" viewBox="0 0 1440 480" preserveAspectRatio="xMidYMid slice" fill="none">
+      <circle cx="1400" cy="320" r="610" stroke="#E2BE63" strokeOpacity=".8" strokeWidth="1.5" />
+      <circle cx="1400" cy="320" r="560" stroke="#E2BE63" strokeOpacity=".6" strokeWidth="1.2" />
+      <circle cx="1400" cy="320" r="510" stroke="#E2BE63" strokeOpacity=".45" strokeWidth="1" />
+    </svg>
+  );
+}
+
+/** Decorative hero art (no food imagery) used until a licensed hero photo is supplied. */
+function HeroDecoration() {
+  const medallions = [
+    { Icon: Coffee, cls: "right-[30%] top-[18%] h-32 w-32 xl:h-36 xl:w-36" },
+    { Icon: Nut, cls: "right-[8%] top-[34%] h-40 w-40 xl:h-44 xl:w-44" },
+    { Icon: Dessert, cls: "right-[24%] bottom-[12%] h-28 w-28 xl:h-32 xl:w-32" },
+  ];
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+      <div className="absolute inset-0 bg-[radial-gradient(90%_120%_at_85%_40%,#1B4A3A_0%,#10372E_40%,#071F1A_100%)]" />
+      <svg className="absolute -right-24 top-1/2 h-[140%] -translate-y-1/2 opacity-70" viewBox="0 0 600 600" fill="none">
+        {[280, 240, 200, 150].map((r, i) => (
+          <circle key={r} cx="300" cy="300" r={r} stroke="#D8AE4A" strokeOpacity={0.18 + i * 0.07} strokeWidth="1" />
+        ))}
+      </svg>
+      <div className="hidden lg:block">
+        {medallions.map(({ Icon, cls }, i) => (
+          <span key={i} className={`absolute flex items-center justify-center rounded-full border border-gold-400/40 bg-forest-950/40 ${cls}`}>
+            <span className="absolute inset-2 rounded-full border border-gold-400/20" />
+            <Icon strokeWidth={1} className="h-[40%] w-[40%] text-gold-400/80" />
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }

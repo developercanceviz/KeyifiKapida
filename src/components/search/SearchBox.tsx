@@ -42,14 +42,9 @@ export function SearchBox({
   tone = "light",
   className,
   onNavigate,
-  placeholder = "Ürün ara…",
-  large = false,
 }: {
   defaultValue?: string;
   autoFocus?: boolean;
-  placeholder?: string;
-  /** Header search bar of the theme: taller, rounder, borderless */
-  large?: boolean;
   tone?: "light" | "dark";
   className?: string;
   onNavigate?: () => void;
@@ -110,7 +105,7 @@ export function SearchBox({
         aria-activedescendant={showList && active >= 0 ? `${id}-opt-${active}` : undefined}
         autoComplete="off"
         autoFocus={autoFocus}
-        placeholder={placeholder}
+        placeholder="Ürün ara…"
         value={value}
         onChange={(e) => {
           setValue(e.target.value);
@@ -122,7 +117,6 @@ export function SearchBox({
         onKeyDown={onKeyDown}
         className={cn(
           "h-11 w-full rounded-lg border pl-4 pr-12 text-[15px] outline-none transition-colors",
-          large && "h-[46px] rounded-xl border-transparent text-base",
           tone === "dark"
             ? "border-gold-400/40 bg-forest-900 text-white placeholder:text-cream-100/60 focus:border-gold-200"
             : "border-line bg-white text-ink-900 placeholder:text-ink-600 focus:border-forest-900",
@@ -133,7 +127,6 @@ export function SearchBox({
         aria-label="Ara"
         className={cn(
           "absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-r-lg",
-          large && "h-[46px]",
           tone === "dark" ? "text-gold-200" : "text-forest-900",
         )}
       >

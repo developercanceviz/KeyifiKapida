@@ -19,17 +19,19 @@ export function BrandLogo({
   return (
     <Link
       href="/"
-      aria-label="Keyfi Kapıda ana sayfa"
+      aria-label="Keyf-i Kuruyemiş ana sayfa"
       className={cn("inline-flex shrink-0 items-center rounded-md", tone === "dark" && "on-dark", className)}
     >
       {logo ? (
         <Image src={logo.src} alt="" width={logo.width} height={logo.height} priority className="h-10 w-auto min-[380px]:h-12 lg:h-14" />
       ) : (
         <span className="flex flex-col leading-none">
-          <span className={cn("whitespace-nowrap font-display text-[21px] font-bold leading-tight sm:text-[26px]", tone === "dark" ? "text-white" : "text-forest-900")}>
-            Keyfi Kapıda
+          <span className={cn("font-display text-[19px] font-semibold min-[380px]:text-[22px] lg:text-2xl", tone === "dark" ? "text-cream-50" : "text-forest-900")}>
+            Keyf-i Kuruyemiş
           </span>
-          <span className={cn("mt-0.5 whitespace-nowrap text-xs sm:text-[13px]", tone === "dark" ? "text-gold-200" : "text-gold-600")}>Keyf-i Kuruyemiş · Konya</span>
+          <span className={cn("mt-1 text-[11px] font-medium tracking-wide", tone === "dark" ? "text-gold-200" : "text-gold-600")}>
+            Karatay · Konya
+          </span>
         </span>
       )}
     </Link>

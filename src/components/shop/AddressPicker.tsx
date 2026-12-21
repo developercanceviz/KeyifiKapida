@@ -134,7 +134,7 @@ export function AddressPicker() {
         {...props}
         value={(draft?.[k] as string) ?? ""}
         onChange={(e) => setDraft((x) => (x ? { ...x, [k]: e.target.value } : x))}
-        className="mt-1 block h-12 w-full rounded-[10px] border border-[#cfc6b0] bg-white px-3 text-base font-normal text-ink-900"
+        className="mt-1 block h-12 w-full rounded-lg border border-line bg-white px-3 text-base font-normal text-ink-900"
       />
     </label>
   );
@@ -162,7 +162,7 @@ export function AddressPicker() {
                     key={a.key}
                     type="button"
                     onClick={() => chooseSaved(a)}
-                    className={cn("flex items-center gap-3 rounded-[14px] border bg-white px-3.5 py-3 text-left", d.address?.key === a.key ? "border-2 border-forest-900" : "border-line")}
+                    className={cn("flex items-center gap-3 rounded-card border bg-white px-3.5 py-3 text-left", d.address?.key === a.key ? "border-2 border-forest-900" : "border-line")}
                   >
                     <Home aria-hidden="true" className="h-5 w-5 shrink-0 text-forest-800" />
                     <span className="min-w-0 flex-1">
@@ -174,7 +174,7 @@ export function AddressPicker() {
               </div>
             </>
           )}
-          <button type="button" onClick={locate} className="btn-gold flex w-full min-h-[50px] gap-2 font-extrabold">
+          <button type="button" onClick={locate} className="btn-gold flex w-full min-h-[50px] gap-2">
             <LocateFixed aria-hidden="true" className="h-5 w-5" /> Konumumu bul
           </button>
           <button type="button" onClick={() => setStep("man")} className="btn mt-2.5 w-full min-h-[50px] border border-forest-900 font-bold text-forest-900">
@@ -187,7 +187,7 @@ export function AddressPicker() {
       {step === "loc" && (
         <>
           <h2 className="pr-12 font-display text-[28px] text-forest-900">Konumunuz bulunuyor</h2>
-          <div className="my-3 grid min-h-[150px] place-items-center rounded-[14px] border border-dashed border-[#cfc6b0] bg-cream-100 p-4 text-center text-sm text-ink-600">
+          <div className="my-3 grid min-h-[150px] place-items-center rounded-card border border-dashed border-line bg-cream-100 p-4 text-center text-sm text-ink-600">
             <span>
               <span className="mr-2 inline-block h-[18px] w-[18px] animate-spin rounded-full border-[3px] border-line border-t-forest-900 align-middle" />
               Konum alınıyor…
@@ -199,7 +199,7 @@ export function AddressPicker() {
       {step === "found" && draft && (
         <>
           <h2 className="pr-12 font-display text-[28px] text-forest-900">Burası mı?</h2>
-          <div className="my-3 grid min-h-[150px] place-items-center rounded-[14px] border border-dashed border-[#cfc6b0] bg-cream-100 p-4 text-center text-sm text-ink-600">
+          <div className="my-3 grid min-h-[150px] place-items-center rounded-card border border-dashed border-line bg-cream-100 p-4 text-center text-sm text-ink-600">
             <span>
               <b className="block text-[17px] text-ink-900">
                 {draft.neighbourhood} Mah.{draft.street && `, ${draft.street}`}
@@ -208,7 +208,7 @@ export function AddressPicker() {
               <span className="mt-2 block">{zoneLine(zone)}</span>
             </span>
           </div>
-          <button type="button" onClick={() => setStep("det")} className="btn-gold mt-2 w-full min-h-[50px] font-extrabold">
+          <button type="button" onClick={() => setStep("det")} className="btn-gold mt-2 w-full min-h-[50px]">
             Evet, burası
           </button>
           <button type="button" onClick={() => setStep("man")} className="btn mt-2.5 w-full min-h-[50px] border border-forest-900 font-bold text-forest-900">
@@ -220,10 +220,10 @@ export function AddressPicker() {
       {step === "man" && (
         <>
           <h2 className="pr-12 font-display text-[28px] text-forest-900">Mahallenizi seçin</h2>
-          {locNote && <p className="mt-3 rounded-[10px] bg-[#fbe9c4] px-3 py-2.5 text-sm">{locNote}</p>}
+          {locNote && <p className="mt-3 rounded-lg bg-gold-200/50 px-3 py-2.5 text-sm">{locNote}</p>}
           <label className="mb-2.5 mt-3 block text-sm font-semibold">
             İlçe
-            <select value={district} onChange={(e) => setDistrict(e.target.value)} className="mt-1 block h-12 w-full rounded-[10px] border border-[#cfc6b0] bg-white px-3 text-base font-normal">
+            <select value={district} onChange={(e) => setDistrict(e.target.value)} className="mt-1 block h-12 w-full rounded-lg border border-line bg-white px-3 text-base font-normal">
               <option value="">Tüm ilçeler</option>
               {districts.map((x) => (
                 <option key={x.district}>{x.district}</option>
@@ -238,10 +238,10 @@ export function AddressPicker() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Örn. Akabe"
               autoComplete="off"
-              className="mt-1 block h-12 w-full rounded-[10px] border border-[#cfc6b0] bg-white px-3 text-base font-normal"
+              className="mt-1 block h-12 w-full rounded-lg border border-line bg-white px-3 text-base font-normal"
             />
           </label>
-          <div className="mt-2 max-h-[320px] overflow-auto rounded-xl border border-line bg-white">
+          <div className="mt-2 max-h-[320px] overflow-auto rounded-lg border border-line bg-white">
             {options.length ? (
               options.map((o) => {
                 const z = d.zoneFor(o.district, o.neighbourhood).zone;
@@ -272,7 +272,7 @@ export function AddressPicker() {
       {step === "det" && draft && (
         <>
           <h2 className="pr-12 font-display text-[28px] text-forest-900">Adres ayrıntıları</h2>
-          <div className="my-3 flex items-center gap-2.5 rounded-[14px] border border-line bg-white px-3.5 py-3">
+          <div className="my-3 flex items-center gap-2.5 rounded-card border border-line bg-white px-3.5 py-3">
             <MapPin aria-hidden="true" className="h-5 w-5 shrink-0 text-forest-800" />
             <div>
               <b className="text-forest-900">
@@ -281,7 +281,7 @@ export function AddressPicker() {
               <small className="block text-[13px] text-ink-600">{zoneLine(zone)}</small>
             </div>
           </div>
-          {!zone && <p className="mb-3 rounded-[10px] bg-[#f8ddd6] px-3 py-2.5 text-sm text-[#6d1f10]">Adresinizi kaydedebilirsiniz ama bu mahalleye henüz sipariş veremezsiniz.</p>}
+          {!zone && <p className="mb-3 rounded-lg bg-error/5 px-3 py-2.5 text-sm font-medium text-error">Adresinizi kaydedebilirsiniz ama bu mahalleye henüz sipariş veremezsiniz.</p>}
           {field("street", "Cadde / sokak", { autoComplete: "address-line1", placeholder: "Yazmaya başlayın" })}
           <div className="grid grid-cols-3 gap-2">
             {field("buildingNo", "Bina no", { inputMode: "numeric" })}
@@ -297,24 +297,24 @@ export function AddressPicker() {
                 type="button"
                 aria-pressed={draft.title === t}
                 onClick={() => setDraft({ ...draft, title: t })}
-                className={cn("min-h-[44px] rounded-[10px] border font-bold", draft.title === t ? "border-forest-900 bg-forest-900 text-white" : "border-[#cfc6b0] bg-white text-forest-900")}
+                className={cn("min-h-[44px] rounded-lg border font-bold", draft.title === t ? "border-forest-900 bg-forest-900 text-white" : "border-line bg-white text-forest-900")}
               >
                 {t}
               </button>
             ))}
           </div>
           {err && (
-            <p role="alert" className="mb-3 rounded-[10px] bg-[#f8ddd6] px-3 py-2.5 text-sm text-[#6d1f10]">
+            <p role="alert" className="mb-3 rounded-lg bg-error/5 px-3 py-2.5 text-sm font-medium text-error">
               {err}
             </p>
           )}
-          <button type="button" onClick={save} className="btn-gold w-full min-h-[50px] font-extrabold">
+          <button type="button" onClick={save} className="btn-gold w-full min-h-[50px]">
             Adresi kaydet
           </button>
         </>
       )}
       {back && (
-        <button type="button" onClick={back.onClick} className="order-first mb-3 inline-flex min-h-[40px] w-fit items-center rounded-xl border border-forest-900 px-3 font-bold text-forest-900">
+        <button type="button" onClick={back.onClick} className="order-first mb-3 inline-flex min-h-[40px] w-fit items-center rounded-lg border border-forest-900 px-3 font-bold text-forest-900">
           ← {back.label}
         </button>
       )}

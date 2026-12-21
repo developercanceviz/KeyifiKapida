@@ -23,7 +23,7 @@ export function ReorderButton({ items, className }: { items: { slug: string; nam
         toast("Ürünler sepete eklendi");
         drawer.setOpen(true);
       }}
-      className={cn("inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-forest-900 px-3 font-bold text-forest-900", className)}
+      className={cn("btn-secondary", className)}
     >
       <RotateCcw aria-hidden="true" className="h-4 w-4" /> Tekrarla
     </button>
@@ -42,12 +42,12 @@ export interface Reviewable {
 export function OrderReviews({ items, orderRef }: { items: Reviewable[]; orderRef: { seq: number } | { token: string } }) {
   if (!items.length) return null;
   return (
-    <section aria-labelledby="rate-title" className="rounded-2xl border border-[#e6dcc4] bg-white p-5">
-      <h3 id="rate-title" className="font-display text-[22px] font-bold text-forest-900">
+    <section aria-labelledby="rate-title" className="rounded-card border border-line bg-white p-5">
+      <h3 id="rate-title" className="font-bold text-forest-900">
         Ürünleri puanlayın
       </h3>
       <p className="mt-1 text-sm text-ink-600">Yorumunuz ürün sayfasında “Doğrulanmış alıcı” olarak, adınız kısaltılarak görünür.</p>
-      <ul className="mt-3 divide-y divide-[#e6dcc4]">
+      <ul className="mt-3 divide-y divide-line">
         {items.map((i) => (
           <li key={i.productId} className="py-3">
             <ReviewRow item={i} orderRef={orderRef} />
@@ -66,8 +66,8 @@ function ReviewRow({ item, orderRef }: { item: Reviewable; orderRef: { seq: numb
   const [pending, start] = useTransition();
   const head = (
     <div className="flex items-center gap-3">
-      <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-cream-100">{item.image && <Image src={item.image} alt="" fill sizes="48px" className="object-cover" />}</span>
-      <b>{item.name}</b>
+      <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-md bg-cream-100">{item.image && <Image src={item.image} alt="" fill sizes="48px" className="object-cover" />}</span>
+      <b className="font-semibold text-forest-900">{item.name}</b>
     </div>
   );
   if (item.review)
@@ -75,7 +75,7 @@ function ReviewRow({ item, orderRef }: { item: Reviewable; orderRef: { seq: numb
       <div>
         {head}
         <p className="mt-1.5 text-sm">
-          <span className="text-[#c58a00]">{"★".repeat(item.review.rating)}{"☆".repeat(5 - item.review.rating)}</span> Teşekkürler, yorumunuz alındı.
+          <span className="text-gold-600">{"★".repeat(item.review.rating)}{"☆".repeat(5 - item.review.rating)}</span> Teşekkürler, yorumunuz alındı.
         </p>
       </div>
     );
@@ -95,21 +95,21 @@ function ReviewRow({ item, orderRef }: { item: Reviewable; orderRef: { seq: numb
       {head}
       <div role="radiogroup" aria-label={`${item.name} puanı`} className="mt-2 flex gap-1">
         {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} yıldız`} onClick={() => setRating(n)} className={cn("h-11 w-11 text-[28px] leading-none", n <= rating ? "text-[#c58a00]" : "text-[#d8cfb8]")}>
+          <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} yıldız`} onClick={() => setRating(n)} className={cn("h-11 w-11 text-[28px] leading-none", n <= rating ? "text-gold-600" : "text-line")}>
             ★
           </button>
         ))}
       </div>
       <label className="mt-2 block text-sm font-semibold">
         Yorumunuz <span className="font-normal text-ink-600">(isteğe bağlı)</span>
-        <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={600} rows={2} className="mt-1 block w-full rounded-xl border border-[#cfc6b0] px-3 py-2 text-base font-normal" />
+        <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={600} rows={2} className="mt-1 block w-full rounded-lg border border-line px-3 py-2 text-base font-normal" />
       </label>
       {err && (
         <p role="alert" className="mt-1 text-sm text-error">
           {err}
         </p>
       )}
-      <button type="submit" disabled={pending} className="mt-2 min-h-[44px] rounded-xl bg-forest-950 px-4 font-bold text-white">
+      <button type="submit" disabled={pending} className="btn-primary mt-2">
         {pending ? "Gönderiliyor…" : "Yorumu gönder"}
       </button>
     </form>

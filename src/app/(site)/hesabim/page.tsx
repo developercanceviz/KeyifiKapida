@@ -50,7 +50,7 @@ export default async function MyOrdersPage({ searchParams }: { searchParams: { s
                 </div>
                 <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-gold-600" />
               </Link>
-              <ReorderButton items={o.items} className="mt-2 bg-white" />
+              <ReorderButton items={o.items} className="mt-2" />
             </li>
           ))}
         </ul>
