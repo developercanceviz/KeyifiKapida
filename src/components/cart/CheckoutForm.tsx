@@ -189,7 +189,7 @@ export function CheckoutForm({
   };
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
+    <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
       <div className="space-y-6">
         {!customer && (
           <p className="rounded-lg bg-cream-100 px-3 py-2.5 text-sm text-ink-900">
@@ -207,7 +207,7 @@ export function CheckoutForm({
           </h2>
           {a ? (
             <div className="flex items-start justify-between gap-3 rounded-lg border border-forest-900 bg-cream-100/60 p-4">
-              <div className="min-w-0">
+              <div className="min-w-0 [overflow-wrap:anywhere]">
                 <b className="block font-semibold text-forest-900">
                   {a.title} · {addressText(a)}
                 </b>

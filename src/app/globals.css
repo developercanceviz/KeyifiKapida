@@ -50,11 +50,7 @@
     @apply btn border border-forest-900 bg-transparent text-forest-900 hover:bg-forest-900 hover:text-white;
   }
   .btn-gold {
-    @apply btn text-forest-950 shadow-sm;
-    background-image: linear-gradient(180deg, #ecca72 0%, #d8ae4a 55%, #c39532 100%);
-  }
-  .btn-gold:hover {
-    background-image: linear-gradient(180deg, #f3d98f 0%, #e2bb5c 55%, #cfa13d 100%);
+    @apply btn bg-gold-400 text-forest-950 hover:bg-[#D3922C];
   }
   .btn-outline-light {
     @apply btn border border-gold-200/70 text-white hover:bg-white/10;

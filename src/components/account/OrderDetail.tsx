@@ -38,7 +38,7 @@ export function OrderDetail({
   const waMsg = `Merhaba, ${o.number} numaralı siparişimi web sitesinden verdim. Ad: ${o.customerName}.`;
 
   return (
-    <article aria-labelledby="order-title" className="space-y-6">
+    <article aria-labelledby="order-title" className="space-y-6 [overflow-wrap:anywhere]">
       {back && (
         <Link href={back.href} className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-forest-900">
           <ArrowLeft aria-hidden="true" className="h-4 w-4" /> {back.label}

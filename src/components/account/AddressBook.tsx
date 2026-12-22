@@ -44,7 +44,7 @@ export function AddressBook({ addresses, defaults }: { addresses: SavedAddress[]
     });
 
   return (
-    <section aria-labelledby="addr-title">
+    <section aria-labelledby="addr-title" className="[overflow-wrap:anywhere]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="addr-title" className="font-display text-[28px] text-forest-900">
           Adreslerim

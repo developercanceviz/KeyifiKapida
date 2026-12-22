@@ -16,7 +16,7 @@ export const categoryIcons: Record<CategoryIcon, LucideIcon> = {
 /** Fine gold rules with a small leaf sprig (as in the reference concept) — decorative only. */
 export function Ornament({ className, tone = "gold", wide = false }: { className?: string; tone?: "gold" | "light"; wide?: boolean }) {
   const line = tone === "gold" ? "bg-gold-600/60" : "bg-gold-400/80";
-  const fill = tone === "gold" ? "#AA791D" : "#D8AE4A";
+  const fill = tone === "gold" ? "#9A5B1E" : "#E2A33A";
   const width = wide ? "w-20 sm:w-32" : "w-12 sm:w-20";
   return (
     <span aria-hidden="true" className={cn("flex items-center gap-2", className)}>

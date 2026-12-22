@@ -156,18 +156,18 @@ export function AddressPicker() {
           {d.addresses.length > 0 && (
             <>
               <p className="font-bold text-forest-900">Kayıtlı adreslerim</p>
-              <div className="mb-5 mt-2 grid gap-2">
+              <div className="mb-5 mt-2 grid grid-cols-1 gap-2">
                 {d.addresses.map((a) => (
                   <button
                     key={a.key}
                     type="button"
                     onClick={() => chooseSaved(a)}
-                    className={cn("flex items-center gap-3 rounded-card border bg-white px-3.5 py-3 text-left", d.address?.key === a.key ? "border-2 border-forest-900" : "border-line")}
+                    className={cn("flex w-full min-w-0 items-center gap-3 rounded-card border bg-white px-3.5 py-3 text-left", d.address?.key === a.key ? "border-2 border-forest-900" : "border-line")}
                   >
                     <Home aria-hidden="true" className="h-5 w-5 shrink-0 text-forest-800" />
                     <span className="min-w-0 flex-1">
                       <b className="block text-forest-900">{a.title}</b>
-                      <small className="block truncate text-[13px] text-ink-600">{addressText(a)}, {a.district}</small>
+                      <small className="line-clamp-2 block break-words text-[13px] leading-snug text-ink-600 [overflow-wrap:anywhere]">{addressText(a)}, {a.district}</small>
                     </span>
                   </button>
                 ))}

@@ -76,7 +76,7 @@ export function Header({
       </span>
     );
   })();
-  const iconBtn = "relative flex min-h-[48px] flex-col items-center justify-center rounded-md px-2 text-[12px] font-semibold text-forest-900 hover:bg-cream-100";
+  const iconBtn = "relative flex min-h-[48px] flex-col items-center justify-center rounded-md px-2 text-[12px] font-semibold text-cream-50 hover:bg-white/10";
   const addressLabel = a ? `${a.title} · ${a.neighbourhood}${a.street ? ", " + a.street : ""}` : "Teslimat adresi seçin";
   const addressSub = a ? (d.zone ? `Teslimat ${d.zone.fee === 0 ? "ücretsiz" : tl0(d.zone.fee)}${d.earliest ? ` · ${d.earliest}` : ""}` : "Bu mahalleye teslimat yok") : "Konumunuzla saniyeler içinde";
 
@@ -84,7 +84,7 @@ export function Header({
     <header
       ref={headerRef}
       className={cn(
-        "sticky top-0 z-40 border-b border-line bg-white text-ink-900 shadow-[0_2px_12px_rgba(7,31,26,.05)] transition-transform duration-300 motion-reduce:transition-none",
+        "on-dark sticky top-0 z-40 border-b border-gold-400/50 bg-forest-950 text-cream-50 transition-transform duration-300 motion-reduce:transition-none",
         compact && !menuOpen && "max-md:-translate-y-full",
       )}
       onFocusCapture={() => setCompact(false)}
@@ -96,7 +96,7 @@ export function Header({
         İçeriğe geç
       </a>
       {/* Info strip */}
-      <div className="bg-gold-200/60 text-[12.5px] text-ink-900 sm:text-[13px]">
+      <div className="bg-gold-400 text-[12.5px] font-medium text-forest-950 sm:text-[13px]">
         <div className="container-site flex flex-wrap justify-center gap-x-6 gap-y-0.5 py-1.5 text-center">
           {eta}
           <span className={eta ? "hidden sm:inline" : undefined}>
@@ -112,7 +112,7 @@ export function Header({
 
       {/* Logo · search · address · icons */}
       <div className="container-site flex flex-wrap items-center gap-x-3 gap-y-2 py-2 lg:flex-nowrap lg:gap-5 lg:py-2.5">
-        <BrandLogo logo={logo} tone="light" />
+        <BrandLogo logo={logo} />
         <div className="order-last w-full lg:order-none lg:flex lg:min-w-0 lg:flex-1 lg:justify-center">
           <SearchBox size="sm" shortcut tone="dark" placeholder="Fıstık, lokum, kahve ara" className="w-full lg:max-w-[440px]" />
         </div>
@@ -121,18 +121,18 @@ export function Header({
             type="button"
             onClick={() => d.openPicker()}
             aria-label={a ? `Teslimat adresi: ${addressLabel}. Değiştir` : "Teslimat adresi seçin"}
-            className="ml-auto hidden min-h-[44px] max-w-[230px] items-center gap-2 rounded-lg border border-line px-3 text-left hover:border-forest-900 hover:bg-cream-50 md:flex lg:ml-0"
+            className="ml-auto hidden min-h-[44px] max-w-[230px] items-center gap-2 rounded-lg border border-gold-400/40 px-3 text-left hover:bg-white/10 md:flex lg:ml-0"
           >
-            <MapPin aria-hidden="true" className="h-5 w-5 shrink-0 text-gold-600" />
+            <MapPin aria-hidden="true" className="h-5 w-5 shrink-0 text-gold-400" />
             <span className="min-w-0">
-              <strong className="block truncate text-sm font-semibold text-forest-900">{addressLabel}</strong>
-              <small className="block truncate text-xs text-ink-600">{addressSub}</small>
+              <strong className="block truncate text-sm font-semibold">{addressLabel}</strong>
+              <small className="block truncate text-xs text-cream-100/75">{addressSub}</small>
             </span>
           </button>
         )}
         <nav aria-label="Hesap ve sepet" className={cn("flex shrink-0 items-center", !ordering && "ml-auto", ordering && "ml-auto md:ml-0")}>
           {ordering && (
-            <button type="button" onClick={() => d.openPicker()} aria-label="Teslimat adresi" className="flex h-11 w-10 items-center justify-center rounded-md text-forest-900 hover:bg-cream-100 md:hidden">
+            <button type="button" onClick={() => d.openPicker()} aria-label="Teslimat adresi" className="flex h-11 w-9 items-center justify-center rounded-md hover:bg-white/10 min-[380px]:w-10 md:hidden">
               <MapPin aria-hidden="true" className="h-5 w-5" />
             </button>
           )}
@@ -140,12 +140,12 @@ export function Header({
             <User aria-hidden="true" className="h-5 w-5" />
             {signedIn ? "Hesabım" : "Giriş / Kayıt"}
           </Link>
-          <Link href="/favorilerim" aria-label={fav.count ? `Favoriler, ${fav.count} ürün` : "Favoriler"} className={cn(iconBtn, "w-10 md:w-auto")}>
+          <Link href="/favorilerim" aria-label={fav.count ? `Favoriler, ${fav.count} ürün` : "Favoriler"} className={cn(iconBtn, "w-9 min-[380px]:w-10 md:w-auto")}>
             <Heart aria-hidden="true" className="h-5 w-5" />
             <span className="hidden md:inline">Favoriler</span>
             {fav.count > 0 && <Badge n={fav.count} />}
           </Link>
-          <button type="button" onClick={() => drawer.setOpen(true)} aria-label={cart.count ? `Sepet, ${cart.count} ürün` : "Sepet"} className={cn(iconBtn, "w-10 md:w-auto")}>
+          <button type="button" onClick={() => drawer.setOpen(true)} aria-label={cart.count ? `Sepet, ${cart.count} ürün` : "Sepet"} className={cn(iconBtn, "w-9 min-[380px]:w-10 md:w-auto")}>
             <ShoppingBag aria-hidden="true" className="h-5 w-5" />
             <span className="hidden md:inline">Sepet</span>
             {cart.count > 0 && <Badge n={cart.count} />}
@@ -160,7 +160,7 @@ export function Header({
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             aria-label="Menüyü aç"
-            className="flex h-11 w-10 items-center justify-center rounded-md text-forest-900 hover:bg-cream-100 md:hidden"
+            className="flex h-11 w-9 items-center justify-center rounded-md hover:bg-white/10 min-[380px]:w-10 md:hidden"
           >
             <Menu aria-hidden="true" className="h-6 w-6" />
           </button>
@@ -168,7 +168,7 @@ export function Header({
       </div>
 
       {/* Category tabs */}
-      <nav aria-label="Kategoriler" className="border-t border-line bg-cream-50">
+      <nav aria-label="Kategoriler" className="border-t border-white/10">
         <div className="container-site flex items-center gap-1 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {tabs.map((t) => (
             <Link
@@ -176,8 +176,8 @@ export function Header({
               href={t.href}
               aria-current={isActive(t.href) ? "page" : undefined}
               className={cn(
-                "flex min-h-[38px] flex-none items-center rounded-full px-3.5 text-[14.5px] font-medium text-ink-900 hover:bg-cream-100 hover:text-forest-900",
-                isActive(t.href) && "bg-forest-900 text-cream-50 hover:bg-forest-900 hover:text-cream-50",
+                "flex min-h-[38px] flex-none items-center rounded-full px-3.5 text-[14.5px] font-medium text-cream-50/90 hover:bg-white/10 hover:text-white",
+                isActive(t.href) && "bg-gold-400 text-forest-950 hover:bg-gold-400 hover:text-forest-950",
               )}
             >
               {t.label}
@@ -188,7 +188,7 @@ export function Header({
               { href: "/hakkimizda", label: "Hakkımızda" },
               { href: "/iletisim", label: "İletişim" },
             ].map((t) => (
-              <Link key={t.href} href={t.href} aria-current={isActive(t.href) ? "page" : undefined} className={cn("flex min-h-[38px] items-center rounded-full px-3 text-[14.5px] text-ink-600 hover:text-forest-900", isActive(t.href) && "font-semibold text-forest-900")}>
+              <Link key={t.href} href={t.href} aria-current={isActive(t.href) ? "page" : undefined} className={cn("flex min-h-[38px] items-center rounded-full px-3 text-[14.5px] text-cream-50/80 hover:text-white", isActive(t.href) && "text-gold-200")}>
                 {t.label}
               </Link>
             ))}

@@ -38,7 +38,6 @@ export default async function HomePage() {
           </>
         )}
         {!heroImage && <HeroDecoration />}
-        {heroImage && <HeroArcs />}
         <div className="container-site relative grid min-h-[460px] items-center py-14 lg:min-h-[480px] lg:grid-cols-2 lg:py-16">
           <div className="max-w-xl">
             <h1 id="hero-title" className="font-display text-[44px] font-medium leading-[1.08] text-cream-50 sm:text-[56px] lg:text-[64px]">
@@ -305,18 +304,6 @@ function CampaignStrip({ campaigns, more }: { campaigns: CampaignRow[]; more: bo
   );
 }
 
-/** Thin gold arcs sweeping over the hero photo, as in the reference concept. */
-function HeroArcs() {
-  // Concentric arcs centred behind the cup, partially crossing the photo.
-  return (
-    <svg aria-hidden="true" className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block" viewBox="0 0 1440 480" preserveAspectRatio="xMidYMid slice" fill="none">
-      <circle cx="1400" cy="320" r="610" stroke="#E2BE63" strokeOpacity=".8" strokeWidth="1.5" />
-      <circle cx="1400" cy="320" r="560" stroke="#E2BE63" strokeOpacity=".6" strokeWidth="1.2" />
-      <circle cx="1400" cy="320" r="510" stroke="#E2BE63" strokeOpacity=".45" strokeWidth="1" />
-    </svg>
-  );
-}
-
 /** Decorative hero art (no food imagery) used until a licensed hero photo is supplied. */
 function HeroDecoration() {
   const medallions = [
@@ -329,7 +316,7 @@ function HeroDecoration() {
       <div className="absolute inset-0 bg-[radial-gradient(90%_120%_at_85%_40%,#1B4A3A_0%,#10372E_40%,#071F1A_100%)]" />
       <svg className="absolute -right-24 top-1/2 h-[140%] -translate-y-1/2 opacity-70" viewBox="0 0 600 600" fill="none">
         {[280, 240, 200, 150].map((r, i) => (
-          <circle key={r} cx="300" cy="300" r={r} stroke="#D8AE4A" strokeOpacity={0.18 + i * 0.07} strokeWidth="1" />
+          <circle key={r} cx="300" cy="300" r={r} stroke="#E2A33A" strokeOpacity={0.18 + i * 0.07} strokeWidth="1" />
         ))}
       </svg>
       <div className="hidden lg:block">

@@ -57,12 +57,12 @@ export function ProductCard({ product, headingLevel = "h3" }: { product: Product
         )}
         <p className={cn("mt-auto pt-2 text-sm font-medium", unavailable ? "text-error" : "text-ink-900")}>{availabilityLabel(product)}</p>
         <div className="mt-1 flex min-h-[40px] items-center justify-between gap-2">
-          <span aria-hidden="true" className="inline-flex items-center gap-1 text-sm font-semibold text-forest-900">
+          <span aria-hidden="true" className={cn("items-center gap-1 text-sm font-semibold text-forest-900", inCart ? "hidden sm:inline-flex" : "inline-flex")}>
             İncele <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </span>
           {quick &&
             (inCart ? (
-              <div role="group" aria-label={`${product.name} ${quick.label} adedi`} className="relative z-10 flex h-10 items-center rounded-lg border border-forest-900 bg-white">
+              <div role="group" aria-label={`${product.name} ${quick.label} adedi`} className="relative z-10 flex h-10 items-center justify-between rounded-lg border border-forest-900 bg-white max-sm:flex-1">
                 <button type="button" onClick={() => (inCart <= 1 ? cart.remove(product.slug, quick.label) : cart.setQty(product.slug, quick.label, inCart - 1))} aria-label={`${product.name} azalt`} className="flex h-full w-9 items-center justify-center text-forest-900">
                   <Minus aria-hidden="true" className="h-4 w-4" />
                 </button>
@@ -79,7 +79,7 @@ export function ProductCard({ product, headingLevel = "h3" }: { product: Product
                 onClick={() => add(product, quick.label)}
                 aria-label={`${product.name} ${quick.label} sepete ekle`}
                 title={`${quick.label} sepete ekle`}
-                className="relative z-10 flex h-10 w-10 items-center justify-center rounded-lg bg-gold-400 text-forest-950 hover:bg-gold-200"
+                className="relative z-10 flex h-10 w-10 items-center justify-center rounded-lg bg-forest-900 text-cream-50 hover:bg-forest-800"
               >
                 <Plus aria-hidden="true" className="h-5 w-5" />
               </button>
@@ -94,7 +94,7 @@ export function ProductGrid({ products, className }: { products: Product[]; clas
   return (
     <ul className={cn("grid grid-cols-2 gap-4 md:gap-5 lg:grid-cols-3 xl:grid-cols-4 xl:gap-6", className)}>
       {products.map((p) => (
-        <li key={p.slug}>
+        <li key={p.slug} className="min-w-0">
           <ProductCard product={p} />
         </li>
       ))}
