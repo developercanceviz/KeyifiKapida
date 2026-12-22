@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { createContext, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronRight, MapPin, ShoppingBag } from "lucide-react";
+import { ChevronRight, MapPin, ShoppingBag, Store } from "lucide-react";
 import { useCart } from "@/components/cart/CartProvider";
 import { useQuote } from "@/components/cart/useQuote";
 import { useSite } from "@/components/layout/SiteProvider";
@@ -173,6 +173,11 @@ export function CartContents({ page = false }: { page?: boolean }) {
                   ? "Sepetteki ürünleri kontrol edin"
                   : "Siparişe geç"}
         </button>
+      )}
+      {site.orders.pickup.enabled && problems.length === 0 && (
+        <Link href="/siparis?teslim=magaza" className="mt-2 flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-line text-sm font-semibold text-forest-900 hover:border-forest-800">
+          <Store aria-hidden="true" className="h-4 w-4 text-gold-600" /> Mağazadan teslim al, teslimat ücreti ödeme
+        </Link>
       )}
       <p className="mt-1.5 text-center text-[13px] text-ink-600">Üye olmadan da sipariş verebilirsiniz.</p>
     </>

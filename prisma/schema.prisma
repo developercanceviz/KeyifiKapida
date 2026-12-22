@@ -69,6 +69,8 @@ model Product {
   /// Demo record — shows "Örnek veri" badge in development.
   isSample    Boolean       @default(false)
   sortOrder   Int           @default(0)
+  /// Shown on the gift page (/hediye)
+  giftable    Boolean       @default(false)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
@@ -186,6 +188,12 @@ model StoreSettings {
   orderNotifyEmail     String?
   /// Delivery time slots: booking closes this many minutes before a slot starts; days ahead that can be booked; closed dates ["2026-12-31"]
   slotCutoffMinutes    Int      @default(60)
+  /// "Mağazadan teslim al": buyer picks the order up at the shop, no delivery fee
+  pickupEnabled        Boolean  @default(true)
+  pickupNote           String?
+  /// Gift wrap option at checkout; fee null = free
+  giftWrapEnabled      Boolean  @default(true)
+  giftWrapFee          Decimal? @db.Decimal(10, 2)
   bookingDaysAhead     Int      @default(3)
   closedDates          Json     @default("[]")
   // ─── Legal seller information (footer + contracts) ───
@@ -311,6 +319,43 @@ enum OrderStatus {
   RETURNED
 }
 
+enum Fulfillment {
+  DELIVERY
+  PICKUP
+}
+
+enum CouponType {
+  PERCENT
+  FIXED
+}
+
+/// Discount code typed at checkout. Usage is counted from orders (cancelled / returned not counted).
+model Coupon {
+  id               String     @id @default(cuid())
+  /// Upper case, e.g. HOSGELDIN10
+  code             String     @unique
+  description      String     @default("")
+  type             CouponType @default(PERCENT)
+  /// Percent (1–90) or TRY amount
+  value            Decimal    @db.Decimal(10, 2)
+  minSubtotal      Decimal?   @db.Decimal(10, 2)
+  /// Upper limit for a percent discount
+  maxDiscount      Decimal?   @db.Decimal(10, 2)
+  startsAt         DateTime?
+  endsAt           DateTime?
+  /// Total uses over all buyers; null = unlimited
+  usageLimit       Int?
+  /// Uses per buyer (account or phone); null = unlimited
+  perCustomerLimit Int?       @default(1)
+  /// Only for a buyer's first order
+  firstOrderOnly   Boolean    @default(false)
+  isActive         Boolean    @default(true)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  @@map("coupons")
+}
+
 enum PaymentMethod {
   CASH_ON_DELIVERY
   CARD_ON_DELIVERY
@@ -403,6 +448,13 @@ model Order {
   note             String?
   /// Card message for a gift order
   giftNote         String?
+  giftWrap         Boolean       @default(false)
+  giftWrapFee      Decimal?      @db.Decimal(10, 2)
+  /// Delivered to the address, or picked up at the shop
+  fulfillment      Fulfillment   @default(DELIVERY)
+  /// Coupon used (code snapshot) and the amount taken off the subtotal
+  couponCode       String?
+  discount         Decimal       @default(0) @db.Decimal(10, 2)
   /// Sum of priced lines only
   subtotal         Decimal       @db.Decimal(10, 2)
   deliveryFee      Decimal?      @db.Decimal(10, 2)
@@ -424,6 +476,7 @@ model Order {
   @@index([status, createdAt])
   @@index([deliveryDate, slotStart])
   @@index([customerId, createdAt])
+  @@index([couponCode])
   @@map("orders")
 }
 

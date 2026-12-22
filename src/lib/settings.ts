@@ -54,6 +54,10 @@ export interface OrderSettings {
   card: boolean;
   minOrderAmount: number | null;
   deliveryAreaNote: string | null;
+  /** "Mağazadan teslim al" offered at checkout */
+  pickup: { enabled: boolean; address: string; note: string | null; mapUrl: string | null };
+  /** Gift wrap option; fee 0 = free */
+  giftWrap: { enabled: boolean; fee: number };
 }
 
 /** Client-safe subset passed to client components through SiteProvider. */
@@ -157,6 +161,8 @@ export const getSettings = cache(async (): Promise<SiteSettings> => {
       card: s.cardOnDelivery,
       minOrderAmount: num(s.minOrderAmount),
       deliveryAreaNote: s.deliveryAreaNote,
+      pickup: { enabled: s.pickupEnabled, address: shortAddress, note: t(s.pickupNote), mapUrl: t(s.mapUrl) ?? t(s.googleMapsUrl) },
+      giftWrap: { enabled: s.giftWrapEnabled, fee: num(s.giftWrapFee) ?? 0 },
     },
     seller,
     gaMeasurementId: t(s.gaMeasurementId),

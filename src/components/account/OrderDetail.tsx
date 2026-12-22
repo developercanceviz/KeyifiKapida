@@ -5,7 +5,7 @@ import { StatusBadge } from "@/components/account/StatusBadge";
 import { CancelOrderButton, type CancelTarget } from "@/components/account/CancelOrderButton";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import type { SerializedOrder } from "@/lib/orders/service";
-import { CUSTOMER_STATUS_LABEL, ORDER_FLOW, PAYMENT_LABEL } from "@/lib/orders/labels";
+import { CUSTOMER_STATUS_LABEL, ORDER_FLOW, extraAmount, orderExtras } from "@/lib/orders/labels";
 import { formatTry } from "@/lib/catalog/query";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { cn } from "@/lib/utils";
@@ -122,9 +122,15 @@ export function OrderDetail({
             <dt className="text-ink-600">Ara toplam</dt>
             <dd className="font-semibold">{formatTry(o.subtotal)}</dd>
           </div>
+          {orderExtras(o).map((x) => (
+            <div key={x.label} className="flex justify-between">
+              <dt className="text-ink-600">{x.label}</dt>
+              <dd className={`font-semibold ${x.amount < 0 ? "text-success" : ""}`}>{extraAmount(x.amount, formatTry)}</dd>
+            </div>
+          ))}
           <div className="flex justify-between">
-            <dt className="text-ink-600">Teslimat ücreti</dt>
-            <dd className="font-semibold">{o.deliveryFee == null ? "Mağaza bildirecek" : o.deliveryFee === 0 ? "Ücretsiz" : formatTry(o.deliveryFee)}</dd>
+            <dt className="text-ink-600">{o.pickup ? "Teslim" : "Teslimat ücreti"}</dt>
+            <dd className="font-semibold">{o.pickup ? "Mağazadan (ücretsiz)" : o.deliveryFee == null ? "Mağaza bildirecek" : o.deliveryFee === 0 ? "Ücretsiz" : formatTry(o.deliveryFee)}</dd>
           </div>
           <div className="flex justify-between text-lg">
             <dt className="font-bold text-forest-900">Toplam</dt>
@@ -138,16 +144,19 @@ export function OrderDetail({
       <div className="grid gap-6 md:grid-cols-2">
         <section aria-labelledby="ship-title" className="rounded-card border border-line bg-white p-5">
           <h3 id="ship-title" className="font-bold text-forest-900">
-            Teslimat
+            {o.pickup ? "Mağazadan teslim alma" : "Teslimat"}
           </h3>
           <p className="mt-2 font-semibold text-forest-900">{o.delivery.label}</p>
           <p className="mt-2 text-ink-900">
             {o.customerName} · {o.customerPhoneDisplay}
             <br />
+            {o.pickup ? "Mağazamız: " : ""}
             {o.address.neighbourhood} Mah., {o.address.line}
             <br />
             {o.address.district} / {o.address.city}
           </p>
+          {o.pickup && <p className="mt-2 text-sm text-ink-600">Siparişiniz hazır olduğunda size haber verilir; seçtiğiniz saat aralığında mağazamızdan alabilirsiniz.</p>}
+          {o.giftWrap && <p className="mt-3 text-sm text-ink-600">Hediye paketi yapılacak.</p>}
           {o.note && <p className="mt-3 text-sm text-ink-600">Not: {o.note}</p>}
           {o.giftNote && <p className="mt-1 text-sm text-ink-600">Hediye notu: {o.giftNote}</p>}
         </section>
@@ -155,8 +164,8 @@ export function OrderDetail({
           <h3 id="pay-title" className="font-bold text-forest-900">
             Ödeme
           </h3>
-          <p className="mt-2 text-ink-900">{PAYMENT_LABEL[o.paymentMethod]}</p>
-          <p className="mt-1 text-sm text-ink-600">Ödeme, sipariş size teslim edilirken alınır.</p>
+          <p className="mt-2 text-ink-900">{o.paymentText}</p>
+          <p className="mt-1 text-sm text-ink-600">{o.pickup ? "Ödemeyi siparişinizi mağazadan alırken yaparsınız." : "Ödeme, sipariş size teslim edilirken alınır."}</p>
         </section>
       </div>
 

@@ -53,6 +53,7 @@ export const productInput = z.object({
   storage: optText(600),
   status: z.enum(["AVAILABLE", "ENQUIRY", "UNAVAILABLE"]).default("ENQUIRY"),
   featured: z.boolean().default(false),
+  giftable: z.boolean().default(false),
   published: z.boolean().default(true),
   isSample: z.boolean().default(false),
   sortOrder: z.number().int().min(0).max(100000).default(0),
@@ -92,6 +93,7 @@ export function serializeProduct(p: AdminProduct) {
     storage: p.storage,
     status: p.status,
     featured: p.featured,
+    giftable: p.giftable,
     published: p.published,
     isSample: p.isSample,
     sortOrder: p.sortOrder,
@@ -162,6 +164,7 @@ export async function saveProduct(raw: ProductInput, actor: Actor, idOrSlug?: st
     storage: input.storage,
     status: input.status,
     featured: input.featured,
+    giftable: input.giftable,
     published: input.published,
     isSample: input.isSample,
     sortOrder: input.sortOrder,
@@ -391,6 +394,10 @@ export const settingsInput = z
     cardOnDelivery: z.boolean(),
     minOrderAmount: money,
     deliveryAreaNote: optText(300),
+    pickupEnabled: z.boolean(),
+    pickupNote: optText(200),
+    giftWrapEnabled: z.boolean(),
+    giftWrapFee: money,
     orderNotifyEmail: z
       .string()
       .trim()

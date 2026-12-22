@@ -37,6 +37,7 @@ export function Footer({ categories, settings }: { categories: { slug: string; n
           </h2>
           <ul className="mt-3">
             <li><FooterLink href="/urunler">Tüm Ürünler</FooterLink></li>
+            <li><FooterLink href="/hediye">Hediye ve Özel Gün</FooterLink></li>
             <li><FooterLink href="/kampanyalar">Kampanyalar</FooterLink></li>
             <li><FooterLink href="/hakkimizda">Hakkımızda</FooterLink></li>
             <li><FooterLink href="/sikca-sorulan-sorular">Sıkça Sorulan Sorular</FooterLink></li>

@@ -40,6 +40,8 @@ export interface Product {
   storage?: string;
   status: ProductStatus;
   featured?: boolean;
+  /** Listed on the gift page */
+  giftable?: boolean;
   isSample: boolean;
   /** Published verified-buyer reviews */
   rating?: { avg: number; count: number };

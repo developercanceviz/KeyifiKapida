@@ -66,6 +66,8 @@ export function contractVars(p: {
   address: string;
   deliveryWindow: string;
   lines: { name: string; variant: string; qty: number; unitPrice: number | null; lineTotal: number | null }[];
+  /** Discount (negative) and gift-wrap rows */
+  extras?: { label: string; amount: number }[];
   subtotal: number;
   deliveryFee: number | null;
   total: number;
@@ -88,9 +90,10 @@ export function contractVars(p: {
     TESLIMAT_ZAMANI: p.deliveryWindow,
     URUNLER: p.lines
       .map((l) => `${l.name} (${l.variant}) × ${l.qty}${l.unitPrice != null ? ` — birim ${formatTry(l.unitPrice)}, toplam ${formatTry(l.lineTotal ?? 0)}` : ""}`)
+      .concat((p.extras ?? []).map((x) => `${x.label}: ${x.amount < 0 ? `-${formatTry(-x.amount)}` : x.amount === 0 ? "Ücretsiz" : formatTry(x.amount)}`))
       .join("; "),
     ARA_TOPLAM: formatTry(p.subtotal),
-    TESLIMAT_UCRETI: p.deliveryFee == null ? "" : p.deliveryFee === 0 ? "Ücretsiz" : formatTry(p.deliveryFee),
+    TESLIMAT_UCRETI: p.deliveryFee == null ? (p.address.startsWith("Mağazadan") ? "Yok (mağazadan teslim)" : "") : p.deliveryFee === 0 ? "Ücretsiz" : formatTry(p.deliveryFee),
     TOPLAM: formatTry(p.total),
     ODEME_YONTEMI: p.payment,
     SIPARIS_NO: p.orderNumber ?? "Sipariş onaylandığında verilir",

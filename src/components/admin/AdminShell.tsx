@@ -24,7 +24,7 @@ import {
   Contact,
   Bike,
   Truck,
-  Scale, MessageSquareText } from "lucide-react";
+  Scale, MessageSquareText, TicketPercent } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { logoutAction } from "@/app/admin/actions";
 import { ToastProvider } from "./ui";
@@ -37,6 +37,7 @@ const NAV = [
   { href: "/admin/urunler", label: "Ürünler", icon: Package },
   { href: "/admin/kategoriler", label: "Kategoriler", icon: FolderTree },
   { href: "/admin/kampanyalar", label: "Kampanyalar", icon: Megaphone },
+  { href: "/admin/kuponlar", label: "Kuponlar", icon: TicketPercent },
   { href: "/admin/yorumlar", label: "Yorumlar ve Talepler", icon: MessageSquareText },
   { href: "/admin/sss", label: "Sıkça Sorulanlar", icon: HelpCircle },
   { href: "/admin/magaza", label: "Mağaza Bilgileri", icon: Store },

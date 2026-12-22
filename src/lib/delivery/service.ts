@@ -120,7 +120,7 @@ export async function availableDays(now: Date = new Date()): Promise<DayOption[]
   const dates = Array.from({ length: sched.bookingDaysAhead + 1 }, (_, i) => addDays(today, i)).filter((d) => !sched.closedDates.includes(d));
   const booked = await prisma.order.groupBy({
     by: ["deliveryDate", "slotStart"],
-    where: { deliveryDate: { gte: new Date(`${today}T00:00:00Z`), lte: new Date(`${addDays(today, sched.bookingDaysAhead)}T00:00:00Z`) }, status: { notIn: [...NOT_COUNTED] } },
+    where: { deliveryDate: { gte: new Date(`${today}T00:00:00Z`), lte: new Date(`${addDays(today, sched.bookingDaysAhead)}T00:00:00Z`) }, status: { notIn: [...NOT_COUNTED] }, fulfillment: "DELIVERY" },
     _count: { _all: true },
   });
   const used = (date: string, start: string) => booked.find((b) => b.deliveryDate.toISOString().slice(0, 10) === date && b.slotStart === start)?._count._all ?? 0;
@@ -146,7 +146,8 @@ export class SlotError extends Error {}
  * Re-checks a chosen slot inside the order transaction. An advisory lock per
  * date+slot serialises concurrent checkouts so the order limit is never exceeded.
  */
-export async function reserveSlot(tx: Prisma.TransactionClient, key: string, now: Date = new Date()) {
+/** Pickup orders use the same time windows but do not take courier capacity. */
+export async function reserveSlot(tx: Prisma.TransactionClient, key: string, now: Date = new Date(), opts: { pickup?: boolean } = {}) {
   const [date, start] = key.split("|");
   if (!date || !start || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !TIME_RE.test(start)) throw new SlotError("Teslimat zamanı seçin.");
   const sched = await getSchedule();
@@ -156,9 +157,9 @@ export async function reserveSlot(tx: Prisma.TransactionClient, key: string, now
   if (!slot) throw new SlotError("Seçilen teslimat saati artık uygun değil. Lütfen başka bir zaman seçin.");
   if (istanbulInstant(date, start).getTime() - sched.slotCutoffMinutes * 60_000 <= now.getTime())
     throw new SlotError("Seçilen teslimat saati için sipariş süresi doldu. Lütfen başka bir zaman seçin.");
-  if (slot.capacity != null) {
+  if (slot.capacity != null && !opts.pickup) {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`slot:${date}|${start}`}))`;
-    const used = await tx.order.count({ where: { deliveryDate: new Date(`${date}T00:00:00Z`), slotStart: start, status: { notIn: [...NOT_COUNTED] } } });
+    const used = await tx.order.count({ where: { deliveryDate: new Date(`${date}T00:00:00Z`), slotStart: start, status: { notIn: [...NOT_COUNTED] }, fulfillment: "DELIVERY" } });
     if (used >= slot.capacity) throw new SlotError("Seçilen teslimat saati doldu. Lütfen başka bir zaman seçin.");
   }
   return { date, deliveryDate: new Date(`${date}T00:00:00Z`), slotStart: slot.startTime, slotEnd: slot.endTime };

@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Banknote, CalendarClock, CreditCard, FileText, Gift, MapPin, ShoppingBag, UserRound } from "lucide-react";
+import { Banknote, CalendarClock, Check, CreditCard, FileText, Gift, MapPin, ShoppingBag, Store, TicketPercent, Truck, UserRound, X } from "lucide-react";
 import { deliveryDaysAction, placeOrderAction } from "@/app/shop-actions";
 import { formatTry } from "@/lib/catalog/query";
-import { CONFIRM_BUTTON_TEXT, PAYMENT_LABEL, formatDeliveryWindow, type PaymentKey } from "@/lib/orders/labels";
+import { CONFIRM_BUTTON_TEXT, extraAmount, formatDeliveryWindow, orderExtras, paymentText, type PaymentKey } from "@/lib/orders/labels";
 import { DELIVERY_CITY, type DayOption } from "@/lib/delivery/shared";
 import { contractVars, renderLegal, type LegalSection } from "@/lib/legal/pages";
 import type { SellerInfo } from "@/lib/settings";
@@ -67,6 +67,22 @@ export function CheckoutForm({
   const [note, setNote] = useState("");
   const [gift, setGift] = useState(false);
   const [giftNote, setGiftNote] = useState("");
+  const [giftWrap, setGiftWrap] = useState(false);
+  const pickupOn = site.orders.pickup.enabled;
+  const [pickup, setPickup] = useState(false);
+  /** Code as typed, and the code sent for pricing (after "Uygula") */
+  const [couponInput, setCouponInput] = useState("");
+  const [coupon, setCoupon] = useState("");
+  // ?teslim=magaza (from the cart) and ?kupon=KOD (shared links) preselect.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (pickupOn && q.get("teslim") === "magaza") setPickup(true);
+    const k = q.get("kupon");
+    if (k) {
+      setCouponInput(k.toUpperCase());
+      setCoupon(k);
+    }
+  }, [pickupOn]);
   const methods = [site.orders.cash && ("CASH_ON_DELIVERY" as PaymentKey), site.orders.card && ("CARD_ON_DELIVERY" as PaymentKey)].filter(Boolean) as PaymentKey[];
   const [payment, setPayment] = useState<PaymentKey | null>(methods[0] ?? null);
   const [accepted, setAccepted] = useState(false);
@@ -82,7 +98,8 @@ export function CheckoutForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [a?.key]);
 
-  const { quote, loading } = useQuote({ district: a?.district ?? "", neighbourhood: a?.neighbourhood ?? "" });
+  const wrap = gift && giftWrap && site.orders.giftWrap.enabled;
+  const { quote, loading } = useQuote(pickup ? null : { district: a?.district ?? "", neighbourhood: a?.neighbourhood ?? "" }, { pickup, couponCode: coupon, giftWrap: wrap });
 
   // Slots close over time and fill up: refresh every minute while the page is open.
   useEffect(() => {
@@ -93,9 +110,10 @@ export function CheckoutForm({
     return () => clearInterval(t);
   }, []);
   const slotOption = days.flatMap((x) => x.slots).find((s) => s.key === slot);
+  // Full slots are courier capacity: pickup orders can still use them.
   useEffect(() => {
-    if (slot && (!slotOption || slotOption.full)) setSlot(null);
-  }, [slot, slotOption]);
+    if (slot && (!slotOption || (slotOption.full && !pickup))) setSlot(null);
+  }, [slot, slotOption, pickup]);
   const dayOption = days.find((x) => x.date === day) ?? days[0];
 
   if (!site.orders.enabled) {
@@ -113,25 +131,28 @@ export function CheckoutForm({
 
   const problems = quote?.lines.filter((l) => !l.orderable) ?? [];
   const buyerEmail = customer?.email ?? email.trim();
+  const extras = quote ? orderExtras({ couponCode: quote.coupon?.code ?? null, discount: quote.discount, giftWrapFee: quote.giftWrapFee }) : [];
   const vars = contractVars({
     seller,
     sellerPhone,
     buyer: { name, phone, email: buyerEmail },
-    address: a ? `${addressText(a)}, ${a.district} / ${DELIVERY_CITY}` : "",
+    address: pickup ? `Mağazadan teslim alınacak: ${site.orders.pickup.address}` : a ? `${addressText(a)}, ${a.district} / ${DELIVERY_CITY}` : "",
     deliveryWindow: slotOption ? formatDeliveryWindow(slotOption.date, slotOption.start, slotOption.end) : "",
     lines: (quote?.lines ?? []).map((l) => ({ name: l.name, variant: l.variant, qty: l.qty, unitPrice: l.unitPrice, lineTotal: l.lineTotal })),
+    extras,
     subtotal: quote?.subtotal ?? 0,
-    deliveryFee: quote?.deliveryFee ?? null,
+    deliveryFee: pickup ? null : (quote?.deliveryFee ?? null),
     total: quote?.total ?? 0,
-    payment: payment ? PAYMENT_LABEL[payment] : "",
+    payment: payment ? paymentText(payment, pickup) : "",
   });
 
   const blockReason = (): string | null => {
     if (problems.length) return "Sepetinizdeki bazı ürünler sipariş edilemiyor. Lütfen sepetinizi güncelleyin.";
-    if (!a) return "Teslimat adresinizi seçin.";
-    if (d.noService || quote?.outOfArea) return "Bu mahalleye henüz teslimat yapmıyoruz.";
-    if (quote?.minOrderShortfall != null) return `Bu mahalle için en az sipariş tutarına ${tl(quote.minOrderShortfall)} kaldı.`;
-    if (!slot) return "Teslimat günü ve saatini seçin.";
+    if (!pickup && !a) return "Teslimat adresinizi seçin.";
+    if (!pickup && (d.noService || quote?.outOfArea)) return "Bu mahalleye henüz teslimat yapmıyoruz.";
+    if (quote?.minOrderShortfall != null) return `${pickup ? "En az" : "Bu mahalle için en az"} sipariş tutarına ${tl(quote.minOrderShortfall)} kaldı.`;
+    if (quote?.couponError) return "Kupon uygulanamadı: kaldırın veya başka bir kod deneyin.";
+    if (!slot) return pickup ? "Teslim alma günü ve saatini seçin." : "Teslimat günü ve saatini seçin.";
     if (name.trim().length < 3) return "Adınızı ve soyadınızı yazın.";
     if (phone.replace(/\D/g, "").length < 10) return "Cep telefonunuzu yazın.";
     if (!customer && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return "E-posta adresinizi girin.";
@@ -149,8 +170,24 @@ export function CheckoutForm({
     setError(null);
     const notes = note.trim();
     start(async () => {
-      const r = await placeOrderAction({
+      const common = {
         items: cart.items.map(({ slug, variant, qty }) => ({ slug, variant, qty })),
+        payment: payment!,
+        slot: slot!,
+        note: notes || undefined,
+        giftNote: gift && giftNote.trim() ? giftNote.trim() : undefined,
+        giftWrap: wrap,
+        couponCode: quote?.coupon?.code,
+        contractsAccepted: accepted,
+        idempotencyKey: idemKey.current,
+        ...(customer ? {} : { guest: { email: email.trim(), kvkk: true as const } }),
+      };
+      const r = await placeOrderAction(
+        pickup
+          ? { ...common, fulfillment: "PICKUP", contact: { fullName: name.trim(), phone: phone.trim() } }
+          : {
+        ...common,
+        fulfillment: "DELIVERY",
         address: {
           fullName: name.trim(),
           phone: phone.trim(),
@@ -167,14 +204,8 @@ export function CheckoutForm({
         addressTitle: a!.title,
         // Members keep addresses chosen on this device; account addresses are already saved.
         saveAddress: !!customer && !a!.id,
-        payment: payment!,
-        slot: slot!,
-        note: notes || undefined,
-        giftNote: gift && giftNote.trim() ? giftNote.trim() : undefined,
-        contractsAccepted: accepted,
-        idempotencyKey: idemKey.current,
-        ...(customer ? {} : { guest: { email: email.trim(), kvkk: true as const } }),
-      });
+            },
+      );
       if (!r.ok) {
         setError(r.error);
         // Slot may have filled up meanwhile.
@@ -203,9 +234,47 @@ export function CheckoutForm({
 
         <section aria-labelledby="where" className={box}>
           <h2 id="where" className={h2}>
-            <MapPin aria-hidden="true" className={icon} /> Teslimat Adresi
+            <MapPin aria-hidden="true" className={icon} /> {pickupOn ? "Teslimat Şekli" : "Teslimat Adresi"}
           </h2>
-          {a ? (
+          {pickupOn && (
+            <div role="radiogroup" aria-label="Teslimat şekli" className="mb-4 grid grid-cols-2 gap-2 sm:gap-3">
+              {[
+                { on: false, Icon: Truck, title: "Adrese teslim", sub: d.zone ? (d.zone.fee === 0 ? "Ücretsiz teslimat" : `Teslimat ${tl(d.zone.fee)}`) : "Kapınıza getirelim" },
+                { on: true, Icon: Store, title: "Mağazadan al", sub: "Teslimat ücreti yok" },
+              ].map((o) => (
+                <button
+                  key={o.title}
+                  type="button"
+                  role="radio"
+                  aria-checked={pickup === o.on}
+                  onClick={() => setPickup(o.on)}
+                  className={cn(
+                    "flex min-h-[64px] min-w-0 items-center gap-2.5 rounded-lg border p-3 text-left sm:p-4",
+                    pickup === o.on ? "border-forest-900 bg-cream-100/60 ring-1 ring-forest-900" : "border-line hover:border-forest-800",
+                  )}
+                >
+                  <o.Icon aria-hidden="true" className="h-5 w-5 shrink-0 text-gold-600" />
+                  <span className="min-w-0">
+                    <b className="block text-[15px] font-semibold leading-tight text-forest-900">{o.title}</b>
+                    <small className="block text-xs leading-tight text-ink-600 sm:text-sm">{o.sub}</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          {pickup ? (
+            <div className="rounded-lg border border-forest-900 bg-cream-100/60 p-4 [overflow-wrap:anywhere]">
+              <b className="block font-semibold text-forest-900">Keyfi Kapıda mağazası</b>
+              <small className="block text-sm text-ink-600">{site.orders.pickup.address}</small>
+              {site.orders.pickup.note && <small className="mt-1 block text-sm text-ink-900">{site.orders.pickup.note}</small>}
+              <small className="mt-1 block text-sm text-success">Siparişiniz hazır olunca haber veririz; seçtiğiniz saatte gelip alırsınız.</small>
+              {site.orders.pickup.mapUrl && (
+                <a href={site.orders.pickup.mapUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm font-semibold text-forest-900 underline underline-offset-4">
+                  Yol tarifi al
+                </a>
+              )}
+            </div>
+          ) : a ? (
             <div className="flex items-start justify-between gap-3 rounded-lg border border-forest-900 bg-cream-100/60 p-4">
               <div className="min-w-0 [overflow-wrap:anywhere]">
                 <b className="block font-semibold text-forest-900">
@@ -236,7 +305,7 @@ export function CheckoutForm({
 
         <section aria-labelledby="when" className={box}>
           <h2 id="when" className={h2}>
-            <CalendarClock aria-hidden="true" className={icon} /> Teslimat Zamanı
+            <CalendarClock aria-hidden="true" className={icon} /> {pickup ? "Teslim Alma Zamanı" : "Teslimat Zamanı"}
           </h2>
           {days.length === 0 ? (
             <p className="rounded-lg bg-cream-100 px-3 py-2.5 text-sm text-ink-900">Şu anda seçilebilecek teslimat saati yok. Lütfen daha sonra tekrar deneyin veya WhatsApp’tan yazın.</p>
@@ -263,23 +332,30 @@ export function CheckoutForm({
                 ))}
               </div>
               <div role="radiogroup" aria-label="Saat aralığı" className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {dayOption?.slots.map((s) => (
-                  <button
-                    key={s.key}
-                    type="button"
-                    role="radio"
-                    aria-checked={slot === s.key}
-                    disabled={s.full}
-                    onClick={() => setSlot(s.key)}
-                    className={cn(
-                      "min-h-[48px] rounded-lg border px-2 text-sm font-semibold",
-                      s.full ? "cursor-not-allowed border-line text-ink-600 line-through opacity-60" : slot === s.key ? chipOn : chipOff,
-                    )}
-                  >
-                    {s.start}–{s.end}
-                    {s.full ? <small className="block text-xs font-medium">Dolu</small> : s.remaining != null && s.remaining <= 3 && <small className="block text-xs font-medium">Son {s.remaining}</small>}
-                  </button>
-                ))}
+                {dayOption?.slots.map((s) => {
+                  const full = s.full && !pickup;
+                  return (
+                    <button
+                      key={s.key}
+                      type="button"
+                      role="radio"
+                      aria-checked={slot === s.key}
+                      disabled={full}
+                      onClick={() => setSlot(s.key)}
+                      className={cn(
+                        "min-h-[48px] rounded-lg border px-2 text-sm font-semibold",
+                        full ? "cursor-not-allowed border-line text-ink-600 line-through opacity-60" : slot === s.key ? chipOn : chipOff,
+                      )}
+                    >
+                      {s.start}–{s.end}
+                      {full ? (
+                        <small className="block text-xs font-medium">Dolu</small>
+                      ) : (
+                        !pickup && s.remaining != null && s.remaining <= 3 && <small className="block text-xs font-medium">Son {s.remaining}</small>
+                      )}
+                    </button>
+                  );
+                })}
                 {dayOption && dayOption.slots.length === 0 && <p className="col-span-full text-[15px] text-ink-600">Bu gün için saat kalmadı.</p>}
               </div>
             </>
@@ -306,17 +382,26 @@ export function CheckoutForm({
               </label>
             )}
             <label className="text-sm font-semibold text-ink-900 sm:col-span-2">
-              Kuryeye not <span className="font-normal text-ink-600">(isteğe bağlı)</span>
-              <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Örn. zil çalışmıyor, arayın" className={field} />
+              {pickup ? "Mağazaya not" : "Kuryeye not"} <span className="font-normal text-ink-600">(isteğe bağlı)</span>
+              <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder={pickup ? "Örn. 18:30 gibi geleceğim" : "Örn. zil çalışmıyor, arayın"} className={field} />
             </label>
             <label className="flex min-h-[44px] items-center gap-3 text-sm sm:col-span-2">
               <input type="checkbox" checked={gift} onChange={(e) => setGift(e.target.checked)} className="h-5 w-5 accent-forest-900" />
               <Gift aria-hidden="true" className="h-4 w-4 text-gold-600" /> Bu bir hediye, pakete not ekleyin
             </label>
+            {gift && site.orders.giftWrap.enabled && (
+              <label className="flex min-h-[44px] items-center gap-3 rounded-lg bg-cream-100 px-3 text-sm sm:col-span-2">
+                <input type="checkbox" checked={giftWrap} onChange={(e) => setGiftWrap(e.target.checked)} className="h-5 w-5 accent-forest-900" />
+                <span>
+                  Hediye paketi yapılsın{" "}
+                  <b className="font-semibold text-forest-900">{site.orders.giftWrap.fee > 0 ? `(+${tl(site.orders.giftWrap.fee)})` : "(ücretsiz)"}</b>
+                </span>
+              </label>
+            )}
             {gift && (
               <label className="text-sm font-semibold text-ink-900 sm:col-span-2">
-                Hediye notu
-                <textarea value={giftNote} onChange={(e) => setGiftNote(e.target.value)} maxLength={200} rows={2} className={field} />
+                Hediye notu <span className="font-normal text-ink-600">(karta yazılır)</span>
+                <textarea value={giftNote} onChange={(e) => setGiftNote(e.target.value)} maxLength={200} rows={2} placeholder="Örn. Nice mutlu yıllara! — Ayşe" className={field} />
               </label>
             )}
             {!customer && (
@@ -349,11 +434,13 @@ export function CheckoutForm({
                 className={cn("flex min-h-[56px] items-center gap-2 rounded-lg border p-4 text-left font-semibold text-forest-900", payment === m ? "border-forest-900 bg-cream-100/60 ring-1 ring-forest-900" : "border-line")}
               >
                 {m === "CASH_ON_DELIVERY" ? <Banknote aria-hidden="true" className={icon} /> : <CreditCard aria-hidden="true" className={icon} />}
-                {m === "CASH_ON_DELIVERY" ? "Kapıda nakit" : "Kapıda kart"}
+                {m === "CASH_ON_DELIVERY" ? (pickup ? "Mağazada nakit" : "Kapıda nakit") : pickup ? "Mağazada kart" : "Kapıda kart"}
               </button>
             ))}
           </div>
-          <p className="mt-3 text-sm text-ink-600">Ödemenizi sipariş size teslim edilirken yaparsınız. Sitede kart bilgisi alınmaz.</p>
+          <p className="mt-3 text-sm text-ink-600">
+            {pickup ? "Ödemenizi siparişinizi mağazadan alırken yaparsınız." : "Ödemenizi sipariş size teslim edilirken yaparsınız."} Sitede kart bilgisi alınmaz.
+          </p>
         </section>
 
         <section aria-labelledby="docs" className={box}>
@@ -397,22 +484,44 @@ export function CheckoutForm({
             );
           })}
         </ul>
+        <CouponBox
+          value={couponInput}
+          onChange={setCouponInput}
+          applied={quote?.coupon ?? null}
+          error={coupon ? (quote?.couponError ?? null) : null}
+          checking={!!coupon && loading}
+          onApply={() => setCoupon(couponInput.trim())}
+          onRemove={() => {
+            setCoupon("");
+            setCouponInput("");
+          }}
+        />
         <dl className="mt-4 space-y-2 border-t border-line pt-3 text-[15px]">
           <div className="flex justify-between">
             <dt className="text-ink-600">Ara toplam</dt>
             <dd>{quote ? tl(quote.subtotal) : loading ? "…" : "—"}</dd>
           </div>
+          {extras.map((x) => (
+            <div key={x.label} className="flex justify-between gap-3">
+              <dt className="min-w-0 text-ink-600">{x.label}</dt>
+              <dd className={x.amount <= 0 ? "text-success" : ""}>{extraAmount(x.amount, tl)}</dd>
+            </div>
+          ))}
           <div className="flex justify-between">
-            <dt className="text-ink-600">Teslimat{a ? ` (${a.neighbourhood})` : ""}</dt>
-            <dd>{!quote || quote.deliveryFee == null ? "—" : quote.deliveryFee === 0 ? <span className="text-success">Ücretsiz</span> : tl(quote.deliveryFee)}</dd>
+            <dt className="text-ink-600">{pickup ? "Mağazadan teslim" : `Teslimat${a ? ` (${a.neighbourhood})` : ""}`}</dt>
+            <dd>{pickup ? <span className="text-success">Ücretsiz</span> : !quote || quote.deliveryFee == null ? "—" : quote.deliveryFee === 0 ? <span className="text-success">Ücretsiz</span> : tl(quote.deliveryFee)}</dd>
           </div>
           <div className="flex justify-between border-t border-line pt-3 text-lg font-bold text-forest-900">
             <dt>Ödenecek toplam</dt>
             <dd>{quote ? tl(quote.total) : "—"}</dd>
           </div>
         </dl>
-        {slotOption && <p className="mt-2 text-sm text-ink-900">Teslimat: {formatDeliveryWindow(slotOption.date, slotOption.start, slotOption.end)}</p>}
-        {payment && <p className="text-sm text-ink-600">Ödeme: {PAYMENT_LABEL[payment]}</p>}
+        {slotOption && (
+          <p className="mt-2 text-sm text-ink-900">
+            {pickup ? "Teslim alma" : "Teslimat"}: {formatDeliveryWindow(slotOption.date, slotOption.start, slotOption.end)}
+          </p>
+        )}
+        {payment && <p className="text-sm text-ink-600">Ödeme: {paymentText(payment, pickup)}</p>}
 
         <label className="mt-5 flex items-start gap-3 text-sm">
           <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-forest-900" />
@@ -443,5 +552,75 @@ export function CheckoutForm({
         <p className="mt-3 text-center text-xs text-ink-600">Bu düğmeye bastığınızda siparişiniz kesinleşir ve teslimatta ödeme yükümlülüğü doğar.</p>
       </aside>
     </form>
+  );
+}
+
+/** "Kupon kodu" field in the order summary. The code is checked on the server with the cart. */
+function CouponBox({
+  value,
+  onChange,
+  applied,
+  error,
+  checking,
+  onApply,
+  onRemove,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  applied: { code: string; label: string; description: string } | null;
+  error: string | null;
+  checking: boolean;
+  onApply: () => void;
+  onRemove: () => void;
+}) {
+  if (applied) {
+    return (
+      <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-success/40 bg-success/5 px-3 py-2.5">
+        <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+        <p className="min-w-0 flex-1 text-sm">
+          <b className="font-semibold text-forest-900">{applied.code}</b> uygulandı · {applied.label}
+          {applied.description && <span className="block text-xs text-ink-600">{applied.description}</span>}
+        </p>
+        <button type="button" onClick={onRemove} aria-label="Kuponu kaldır" className="-m-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink-600 hover:bg-cream-100">
+          <X aria-hidden="true" className="h-4 w-4" />
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-4">
+      <label htmlFor="coupon" className="flex items-center gap-1.5 text-sm font-semibold text-ink-900">
+        <TicketPercent aria-hidden="true" className="h-4 w-4 text-gold-600" /> Kupon kodu
+      </label>
+      <div className="mt-1.5 flex gap-2">
+        <input
+          id="coupon"
+          value={value}
+          onChange={(e) => onChange(e.target.value.toUpperCase())}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              if (value.trim()) onApply();
+            }
+          }}
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          maxLength={30}
+          placeholder="Örn. HOSGELDIN"
+          aria-invalid={!!error}
+          aria-describedby={error ? "coupon-error" : undefined}
+          className={`${inputCls} min-w-0 flex-1 font-normal uppercase tracking-wide`}
+        />
+        <button type="button" onClick={onApply} disabled={!value.trim() || checking} className="btn-secondary shrink-0 px-4">
+          {checking ? "…" : "Uygula"}
+        </button>
+      </div>
+      {error && (
+        <p id="coupon-error" role="alert" className="mt-1.5 text-sm font-medium text-error">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }

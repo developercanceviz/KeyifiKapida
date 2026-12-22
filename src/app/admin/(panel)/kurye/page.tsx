@@ -16,7 +16,9 @@ export default async function CourierPage({ searchParams }: { searchParams: { ta
   const date = /^\d{4}-\d{2}-\d{2}$/.test(searchParams.tarih ?? "") ? searchParams.tarih! : today;
   const day = await courierDay(date);
   const dayTitle = formatDeliveryDay(date);
-  const slots = Array.from(new Set(day.run.map((o) => `${o.delivery.start}–${o.delivery.end}`)));
+  // Courier runs first, then the orders collected at the shop.
+  const groupOf = (o: (typeof day.run)[number]) => `${o.pickup ? "Mağazadan teslim · " : ""}${o.delivery.start}–${o.delivery.end}`;
+  const slots = Array.from(new Set([...day.run.filter((o) => !o.pickup), ...day.run.filter((o) => o.pickup)].map(groupOf)));
 
   return (
     <>
@@ -59,7 +61,7 @@ export default async function CourierPage({ searchParams }: { searchParams: { ta
         </Card>
       ) : (
         slots.map((slot) => {
-          const list = day.run.filter((o) => `${o.delivery.start}–${o.delivery.end}` === slot);
+          const list = day.run.filter((o) => groupOf(o) === slot);
           return (
             <Card key={slot} title={`${slot} · ${list.length} sipariş`} className="mb-6 break-inside-avoid">
               <div className="overflow-x-auto">
@@ -92,10 +94,17 @@ export default async function CourierPage({ searchParams }: { searchParams: { ta
                           </div>
                         </td>
                         <td className="py-3 pr-3">
-                          {o.address.neighbourhood} Mah., {o.address.line}
-                          <div className="text-xs text-ink-600">
-                            {o.address.district} / {o.address.city} · {o.delivery.zone}
-                          </div>
+                          {o.pickup ? (
+                            <b className="text-forest-900">Mağazadan teslim alacak</b>
+                          ) : (
+                            <>
+                              {o.address.neighbourhood} Mah., {o.address.line}
+                              <div className="text-xs text-ink-600">
+                                {o.address.district} / {o.address.city} · {o.delivery.zone}
+                              </div>
+                            </>
+                          )}
+                          {o.giftWrap && <div className="mt-1 text-xs font-semibold text-gold-600">Hediye paketi yapılacak</div>}
                           {o.note && <div className="mt-1 text-xs font-semibold text-forest-900">Not: {o.note}</div>}
                           {o.giftNote && <div className="mt-1 text-xs font-semibold text-gold-600">Hediye notu: {o.giftNote}</div>}
                         </td>

@@ -15,7 +15,8 @@ import { listZones, reserveSlot, SlotError } from "@/lib/delivery/service";
 import { DELIVERY_CITY, matchZone, norm, zoneFee } from "@/lib/delivery/shared";
 import { CHECKOUT_DOCS, renderLegal, sectionsToText } from "@/lib/legal/pages";
 import { contractVars, getLegalPage } from "@/lib/legal/service";
-import { CUSTOMER_STATUS_LABEL, OPEN_STATUSES, ORDER_STATUSES, PAYMENT_LABEL, STATUS_LABEL, formatDeliveryWindow, orderNumber, type OrderStatusKey } from "./labels";
+import { CUSTOMER_STATUS_LABEL, OPEN_STATUSES, ORDER_STATUSES, PICKUP_ZONE_NAME, STATUS_LABEL, formatDeliveryWindow, orderExtras, orderNumber, paymentText, type OrderStatusKey } from "./labels";
+import { CouponError, evaluateCoupon, type AppliedCoupon } from "./coupons";
 
 const round = (n: number) => Math.round(n * 100) / 100;
 const dec = (v: { toString(): string } | null | undefined) => (v == null ? null : Number(v.toString()));
@@ -49,6 +50,15 @@ export interface QuoteDestination {
   neighbourhood: string;
 }
 
+export interface QuoteOptions {
+  /** Pick up at the shop: no address, no delivery fee */
+  pickup?: boolean;
+  couponCode?: string | null;
+  giftWrap?: boolean;
+  /** Signed-in buyer, for the per-buyer coupon rules */
+  customerId?: string | null;
+}
+
 export interface Quote {
   lines: QuoteLine[];
   subtotal: number;
@@ -66,10 +76,18 @@ export interface Quote {
   minOrderShortfall: number | null;
   /** Free-delivery threshold of the chosen zone */
   freeDeliveryThreshold: number | null;
+  /** Pick up at the shop (only when the shop offers it) */
+  pickup: boolean;
+  coupon: AppliedCoupon | null;
+  /** Why the typed code was not applied */
+  couponError: string | null;
+  discount: number;
+  /** Gift wrap chosen: its fee (0 = free); null = not chosen */
+  giftWrapFee: number | null;
   settings: OrderSettings;
 }
 
-export async function quoteCart(raw: unknown, dest?: QuoteDestination | null): Promise<Quote> {
+export async function quoteCart(raw: unknown, dest?: QuoteDestination | null, opts: QuoteOptions = {}): Promise<Quote> {
   const items = cartInput.parse(raw);
   const [settings, zones] = await Promise.all([getSettings().then((s) => s.orders), listZones(true)]);
   const slugs = Array.from(new Set(items.map((i) => i.slug)));
@@ -96,12 +114,25 @@ export async function quoteCart(raw: unknown, dest?: QuoteDestination | null): P
   });
 
   const subtotal = round(lines.filter((l) => l.orderable).reduce((s, l) => s + (l.lineTotal ?? 0), 0));
-  const zone = dest ? matchZone(zones, dest.district, dest.neighbourhood) : null;
-  const outOfArea = !!dest && !!dest.district.trim() && !zone;
-  const deliveryFee = zone ? zoneFee(zone, subtotal) : null;
+  const pickup = !!opts.pickup && settings.pickup.enabled;
+  const zone = !pickup && dest ? matchZone(zones, dest.district, dest.neighbourhood) : null;
+  const outOfArea = !pickup && !!dest && !!dest.district.trim() && !zone;
+  const deliveryFee = pickup ? 0 : zone ? zoneFee(zone, subtotal) : null;
   const fees = zones.map((z) => z.fee);
-  const minOrderAmount = zone?.minOrderAmount ?? settings.minOrderAmount;
+  const minOrderAmount = pickup ? settings.minOrderAmount : (zone?.minOrderAmount ?? settings.minOrderAmount);
   const minOrderShortfall = minOrderAmount != null && subtotal < minOrderAmount ? round(minOrderAmount - subtotal) : null;
+  let coupon: AppliedCoupon | null = null;
+  let couponError: string | null = null;
+  if (opts.couponCode?.trim() && subtotal > 0) {
+    try {
+      coupon = await evaluateCoupon(prisma, opts.couponCode, subtotal, opts.customerId ? { customerId: opts.customerId } : undefined);
+    } catch (e) {
+      if (!(e instanceof CouponError)) throw e;
+      couponError = e.message;
+    }
+  }
+  const discount = coupon?.discount ?? 0;
+  const giftWrapFee = opts.giftWrap && settings.giftWrap.enabled ? settings.giftWrap.fee : null;
   return {
     lines,
     subtotal,
@@ -109,10 +140,15 @@ export async function quoteCart(raw: unknown, dest?: QuoteDestination | null): P
     outOfArea,
     deliveryFee,
     feeRange: fees.length ? { min: Math.min(...fees), max: Math.max(...fees) } : null,
-    total: round(subtotal + (deliveryFee ?? 0)),
+    total: round(subtotal - discount + (deliveryFee ?? 0) + (giftWrapFee ?? 0)),
     minOrderAmount,
     minOrderShortfall,
     freeDeliveryThreshold: zone?.freeDeliveryThreshold ?? null,
+    pickup,
+    coupon,
+    couponError,
+    discount,
+    giftWrapFee,
     settings,
   };
 }
@@ -184,6 +220,11 @@ export const placeOrderInput = z.object({
   note: z.string().trim().max(500).optional(),
   /** Card message when the order is a gift */
   giftNote: z.string().trim().max(200).optional(),
+  giftWrap: z.boolean().default(false),
+  couponCode: z.string().trim().max(40).optional(),
+  /** DELIVERY: to the address; PICKUP: buyer collects at the shop (needs contact) */
+  fulfillment: z.enum(["DELIVERY", "PICKUP"]).default("DELIVERY"),
+  contact: z.object({ fullName: addressFields.fullName, phone: phoneField }).optional(),
   /** Pre-information form + distance sales contract read and accepted */
   contractsAccepted: z.boolean(),
   /** Client-generated per checkout; a repeated submit returns the same order */
@@ -214,8 +255,28 @@ export async function placeOrder(customer: Buyer, raw: PlaceOrderInput, ctx: { i
 
   if (!customer && !input.guest) throw new OrderError("Üye olmadan sipariş için e-posta adresinizi girin.");
 
+  const settings = await getSettings();
+  const pickup = input.fulfillment === "PICKUP";
   let addr: z.output<typeof addressObject>;
-  if (input.addressId) {
+  if (pickup) {
+    if (!settings.orders.pickup.enabled) throw new OrderError("Mağazadan teslim şu anda kullanılamıyor. Lütfen adrese teslimatı seçin.");
+    const who = input.contact ?? (input.address ? { fullName: input.address.fullName, phone: input.address.phone } : null);
+    if (!who) throw new OrderError("Adınızı ve telefonunuzu yazın.");
+    const st = settings.address;
+    addr = {
+      fullName: who.fullName,
+      phone: who.phone,
+      city: st.city,
+      district: st.district,
+      neighbourhood: st.neighbourhood.replace(/\s*Mah(\.|allesi)?\s*$/i, ""),
+      line: st.street?.trim() || "Mağaza",
+      street: null,
+      buildingNo: null,
+      floor: null,
+      flat: null,
+      directions: null,
+    };
+  } else if (input.addressId) {
     if (!customer) throw new OrderError("Teslimat adresi gerekli.");
     const a = await prisma.customerAddress.findFirst({ where: { id: input.addressId, customerId: customer.id } });
     if (!a) throw new OrderError("Seçilen adres bulunamadı.");
@@ -236,16 +297,21 @@ export async function placeOrder(customer: Buyer, raw: PlaceOrderInput, ctx: { i
     addr = input.address;
   } else throw new OrderError("Teslimat adresi gerekli.");
 
-  if (norm(addr.city) !== norm(DELIVERY_CITY)) throw new OrderError(`Şu anda yalnızca ${DELIVERY_CITY} içine teslimat yapıyoruz.`);
-  const quote = await quoteCart(input.items, { district: addr.district, neighbourhood: addr.neighbourhood });
+  if (!pickup && norm(addr.city) !== norm(DELIVERY_CITY)) throw new OrderError(`Şu anda yalnızca ${DELIVERY_CITY} içine teslimat yapıyoruz.`);
+  const quote = await quoteCart(
+    input.items,
+    pickup ? null : { district: addr.district, neighbourhood: addr.neighbourhood },
+    { pickup, couponCode: input.couponCode, giftWrap: input.giftWrap, customerId: customer?.id },
+  );
   const s = quote.settings;
   if (!s.enabled) throw new OrderError("Online sipariş şu anda kapalı. WhatsApp üzerinden sipariş verebilirsiniz.");
   if ((input.payment === "CASH_ON_DELIVERY" && !s.cash) || (input.payment === "CARD_ON_DELIVERY" && !s.card)) throw new OrderError("Seçilen ödeme yöntemi şu anda kullanılamıyor.");
   const bad = quote.lines.filter((l) => !l.orderable);
   if (bad.length) throw new OrderError(`Sepetinizdeki bazı ürünler sipariş edilemiyor: ${bad.map((l) => l.name).join(", ")}. Lütfen sepetinizi güncelleyin.`);
-  if (!quote.zone || quote.deliveryFee == null)
+  if (quote.couponError) throw new OrderError(quote.couponError);
+  if (!pickup && (!quote.zone || quote.deliveryFee == null))
     throw new OrderError(`${addr.neighbourhood}, ${addr.district} teslimat bölgemizin dışında. Teslimat bölgelerimizi sipariş sayfasında görebilirsiniz.`);
-  if (quote.minOrderShortfall != null) throw new OrderError(`Bu bölge için en az sipariş tutarı ${formatTry(quote.minOrderAmount!)}. Sepetinize ${formatTry(quote.minOrderShortfall)} tutarında daha ürün ekleyin.`);
+  if (quote.minOrderShortfall != null) throw new OrderError(`${pickup ? "Siparişte" : "Bu bölge için"} en az sipariş tutarı ${formatTry(quote.minOrderAmount!)}. Sepetinize ${formatTry(quote.minOrderShortfall)} tutarında daha ürün ekleyin.`);
   if (!input.contractsAccepted) throw new OrderError("Siparişi tamamlamak için Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi’ni onaylayın.");
 
   // Abuse guard: at most 5 orders per hour per account, or per phone and per IP for guests.
@@ -258,17 +324,28 @@ export async function placeOrder(customer: Buyer, raw: PlaceOrderInput, ctx: { i
       );
   if (recent >= 5) throw new OrderError("Kısa sürede çok fazla sipariş verildi. Lütfen mağazamızla WhatsApp üzerinden iletişime geçin.");
 
-  const settings = await getSettings();
   const docs = await Promise.all(CHECKOUT_DOCS.map((slug) => getLegalPage(slug)));
   if (docs.some((d) => !d || !d.sections.length)) throw new OrderError("Online sipariş şu anda kapalı. WhatsApp üzerinden sipariş verebilirsiniz.");
   const email = customer?.email ?? input.guest!.email;
-  const addressText = `${addr.neighbourhood} Mah., ${addr.line}, ${addr.district} / ${addr.city}`;
+  const addressText = pickup
+    ? `Mağazadan teslim alınacak: ${settings.shortAddress}`
+    : `${addr.neighbourhood} Mah., ${addr.line}, ${addr.district} / ${addr.city}`;
 
   let order;
   try {
     order = await prisma.$transaction(async (tx) => {
-      const slot = await reserveSlot(tx, input.slot);
-      if (customer && !input.addressId && input.saveAddress) {
+      const slot = await reserveSlot(tx, input.slot, undefined, { pickup });
+      // Coupon limits are checked again with the buyer known, one order at a time per code.
+      let discount = 0;
+      let couponCode: string | null = null;
+      if (quote.coupon) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`coupon:${quote.coupon.code}`}))`;
+        const c = await evaluateCoupon(tx, quote.coupon.code, quote.subtotal, { customerId: customer?.id, phone: addr.phone });
+        discount = c.discount;
+        couponCode = c.code;
+      }
+      const total = round(quote.subtotal - discount + (quote.deliveryFee ?? 0) + (quote.giftWrapFee ?? 0));
+      if (!pickup && customer && !input.addressId && input.saveAddress) {
         const count = await tx.customerAddress.count({ where: { customerId: customer.id } });
         if (count < 10) await tx.customerAddress.create({ data: { customerId: customer.id, title: input.addressTitle ?? "Ev", ...addr, isDefault: count === 0 } });
       }
@@ -288,13 +365,18 @@ export async function placeOrder(customer: Buyer, raw: PlaceOrderInput, ctx: { i
           addressLine: addr.line,
           note: input.note || null,
           giftNote: input.giftNote || null,
-          deliveryZoneName: quote.zone!.name,
+          giftWrap: quote.giftWrapFee != null,
+          giftWrapFee: quote.giftWrapFee,
+          fulfillment: pickup ? "PICKUP" : "DELIVERY",
+          couponCode,
+          discount,
+          deliveryZoneName: pickup ? PICKUP_ZONE_NAME : quote.zone!.name,
           deliveryDate: slot.deliveryDate,
           slotStart: slot.slotStart,
           slotEnd: slot.slotEnd,
           subtotal: quote.subtotal,
           deliveryFee: quote.deliveryFee,
-          total: quote.total,
+          total,
           hasUnpricedItems: false,
           items: {
             create: quote.lines.map((l) => ({
@@ -319,10 +401,11 @@ export async function placeOrder(customer: Buyer, raw: PlaceOrderInput, ctx: { i
         address: addressText,
         deliveryWindow: formatDeliveryWindow(slot.date, slot.slotStart, slot.slotEnd),
         lines: quote.lines.map((l) => ({ name: l.name, variant: l.variant, qty: l.qty, unitPrice: l.unitPrice, lineTotal: l.lineTotal })),
+        extras: orderExtras({ couponCode, discount, giftWrapFee: quote.giftWrapFee }),
         subtotal: quote.subtotal,
-        deliveryFee: quote.deliveryFee,
-        total: quote.total,
-        payment: PAYMENT_LABEL[input.payment],
+        deliveryFee: pickup ? null : quote.deliveryFee,
+        total,
+        payment: paymentText(input.payment, pickup),
         orderNumber: orderNumber(created.seq),
         orderDate: new Intl.DateTimeFormat("tr-TR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Istanbul" }).format(created.createdAt),
       });
@@ -332,7 +415,7 @@ export async function placeOrder(customer: Buyer, raw: PlaceOrderInput, ctx: { i
       return created;
     });
   } catch (e) {
-    if (e instanceof SlotError) throw new OrderError(e.message);
+    if (e instanceof SlotError || e instanceof CouponError) throw new OrderError(e.message);
     // Two identical submits at the same moment: the second hits the unique key.
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
       const o = await prisma.order.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
@@ -372,6 +455,12 @@ export function serializeOrder(o: OrderRow) {
     address: { city: o.city, district: o.district, neighbourhood: o.neighbourhood, line: o.addressLine },
     note: o.note,
     giftNote: o.giftNote,
+    giftWrap: o.giftWrap,
+    giftWrapFee: dec(o.giftWrapFee),
+    pickup: o.fulfillment === "PICKUP",
+    couponCode: o.couponCode,
+    discount: dec(o.discount) ?? 0,
+    paymentText: paymentText(o.paymentMethod, o.fulfillment === "PICKUP"),
     delivery: {
       zone: o.deliveryZoneName,
       date: o.deliveryDate.toISOString().slice(0, 10),
@@ -617,8 +706,15 @@ export async function setCustomerActive(id: string, isActive: boolean, actor: Or
 
 function orderText(o: SerializedOrder) {
   const lines = o.items.map((i) => `- ${i.name} (${i.variant}) × ${i.qty}${i.lineTotal != null ? ` — ${formatTry(i.lineTotal)}` : ""}`).join("\n");
-  const fee = o.deliveryFee == null ? "" : `Teslimat (${o.delivery.zone}): ${o.deliveryFee === 0 ? "Ücretsiz" : formatTry(o.deliveryFee)}\n`;
-  return `${lines}\n\nAra toplam: ${formatTry(o.subtotal)}\n${fee}Toplam: ${formatTry(o.total)}\nÖdeme: ${PAYMENT_LABEL[o.paymentMethod]} (teslimatta)\nTeslimat zamanı: ${o.delivery.label}\n\nTeslimat adresi:\n${o.customerName} · ${o.customerPhoneDisplay}\n${o.address.neighbourhood} Mah., ${o.address.line}\n${o.address.district} / ${o.address.city}${o.note ? `\n\nNot: ${o.note}` : ""}`;
+  const fee = o.pickup ? "Teslim: Mağazadan teslim alınacak\n" : o.deliveryFee == null ? "" : `Teslimat (${o.delivery.zone}): ${o.deliveryFee === 0 ? "Ücretsiz" : formatTry(o.deliveryFee)}\n`;
+  const extras = orderExtras(o)
+    .map((x) => `${x.label}: ${x.amount < 0 ? `-${formatTry(-x.amount)}` : x.amount === 0 ? "Ücretsiz" : formatTry(x.amount)}\n`)
+    .join("");
+  const where = o.pickup
+    ? `Teslim alacak kişi:\n${o.customerName} · ${o.customerPhoneDisplay}\nMağazadan teslim: ${o.address.neighbourhood} Mah., ${o.address.line}, ${o.address.district} / ${o.address.city}`
+    : `Teslimat adresi:\n${o.customerName} · ${o.customerPhoneDisplay}\n${o.address.neighbourhood} Mah., ${o.address.line}\n${o.address.district} / ${o.address.city}`;
+  const gift = o.giftWrap || o.giftNote ? `\n\nHediye${o.giftWrap ? " paketi" : ""}${o.giftNote ? `: “${o.giftNote}”` : ""}` : "";
+  return `${lines}\n\nAra toplam: ${formatTry(o.subtotal)}\n${extras}${fee}Toplam: ${formatTry(o.total)}\nÖdeme: ${o.paymentText}\n${o.pickup ? "Teslim alma" : "Teslimat"} zamanı: ${o.delivery.label}\n\n${where}${gift}${o.note ? `\n\nNot: ${o.note}` : ""}`;
 }
 
 /** Where the buyer follows the order: account page, or the private link for guests. */

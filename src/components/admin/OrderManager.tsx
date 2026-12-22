@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 import { CalendarClock, FileText, Phone, Printer } from "lucide-react";
 import { setOrderNoteAction, updateOrderStatusAction } from "@/app/admin/actions";
 import type { SerializedOrder } from "@/lib/orders/service";
-import { ORDER_STATUSES, PAYMENT_LABEL, STATUS_LABEL, STATUS_TONE, type OrderStatusKey } from "@/lib/orders/labels";
+import { ORDER_STATUSES, STATUS_LABEL, STATUS_TONE, extraAmount, orderExtras, type OrderStatusKey } from "@/lib/orders/labels";
 import { formatTry } from "@/lib/catalog/query";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { whatsappUrl } from "@/lib/whatsapp";
@@ -48,10 +48,10 @@ export function OrderManager({ order: o }: { order: SerializedOrder }) {
             {o.number} <Badge tone={STATUS_TONE[o.status]}>{STATUS_LABEL[o.status]}</Badge>
           </h1>
           <p className="mt-1 text-sm text-ink-600">
-            {fmt(o.createdAt)} · {PAYMENT_LABEL[o.paymentMethod]} {o.guest && <Badge>Üyeliksiz</Badge>}
+            {fmt(o.createdAt)} · {o.paymentText} {o.guest && <Badge>Üyeliksiz</Badge>} {o.pickup && <Badge tone="gold">Mağazadan teslim</Badge>}
           </p>
           <p className="mt-2 flex items-center gap-2 text-base font-semibold text-forest-900">
-            <CalendarClock className="h-5 w-5 text-gold-600" /> Teslimat: {o.delivery.label}
+            <CalendarClock className="h-5 w-5 text-gold-600" /> {o.pickup ? "Mağazadan teslim alma" : "Teslimat"}: {o.delivery.label}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
@@ -131,9 +131,15 @@ export function OrderManager({ order: o }: { order: SerializedOrder }) {
               <dt className="text-ink-600">Ara toplam</dt>
               <dd className="font-semibold">{formatTry(o.subtotal)}</dd>
             </div>
+            {orderExtras(o).map((x) => (
+              <div key={x.label} className="flex justify-between">
+                <dt className="text-ink-600">{x.label}</dt>
+                <dd className={`font-semibold ${x.amount < 0 ? "text-success" : ""}`}>{extraAmount(x.amount, formatTry)}</dd>
+              </div>
+            ))}
             <div className="flex justify-between">
-              <dt className="text-ink-600">Teslimat ({o.delivery.zone})</dt>
-              <dd className="font-semibold">{o.deliveryFee == null ? "Belirtilmedi" : o.deliveryFee === 0 ? "Ücretsiz" : formatTry(o.deliveryFee)}</dd>
+              <dt className="text-ink-600">{o.pickup ? "Teslim" : `Teslimat (${o.delivery.zone})`}</dt>
+              <dd className="font-semibold">{o.pickup ? "Mağazadan" : o.deliveryFee == null ? "Belirtilmedi" : o.deliveryFee === 0 ? "Ücretsiz" : formatTry(o.deliveryFee)}</dd>
             </div>
             <div className="flex justify-between text-base">
               <dt className="font-bold">Tahsil edilecek ({o.paymentMethod === "CASH_ON_DELIVERY" ? "nakit" : "kart"})</dt>
@@ -146,7 +152,7 @@ export function OrderManager({ order: o }: { order: SerializedOrder }) {
         </Card>
 
         <div className="space-y-6 lg:col-span-2">
-          <Card title="Teslimat">
+          <Card title={o.pickup ? "Mağazadan teslim alacak" : "Teslimat"}>
             <p className="font-semibold">{o.customerName}</p>
             <p className="text-sm">
               <a href={`tel:+${o.customerPhone}`} className="underline underline-offset-4">
@@ -154,19 +160,26 @@ export function OrderManager({ order: o }: { order: SerializedOrder }) {
               </a>{" "}
               · {o.customerEmail}
             </p>
-            <p className="mt-2 text-sm">
-              {o.address.neighbourhood} Mah., {o.address.line}
-              <br />
-              {o.address.district} / {o.address.city}
-            </p>
-            <a
+            {o.pickup ? (
+              <p className="mt-2 rounded-lg bg-cream-100 px-3 py-2 text-sm font-semibold text-forest-900">Müşteri siparişi mağazadan alacak; kurye gerekmez.</p>
+            ) : (
+              <p className="mt-2 text-sm">
+                {o.address.neighbourhood} Mah., {o.address.line}
+                <br />
+                {o.address.district} / {o.address.city}
+              </p>
+            )}
+            {!o.pickup && <a
               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${o.address.neighbourhood} ${o.address.line} ${o.address.district} ${o.address.city}`)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-2 inline-block text-sm font-semibold text-forest-900 underline underline-offset-4 print:hidden"
             >
               Haritada aç
-            </a>
+            </a>}
+            {o.giftWrap && (
+              <p className="mt-3 rounded-lg bg-gold-200/40 px-3 py-2 text-sm font-semibold">🎁 Hediye paketi yapılacak</p>
+            )}
             {o.note && (
               <p className="mt-3 rounded-lg bg-gold-200/40 px-3 py-2 text-sm">
                 <strong>Kuryeye not:</strong> {o.note}

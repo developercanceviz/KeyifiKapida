@@ -50,6 +50,7 @@ export function toProduct(p: ProductRow): Product {
     storage: p.storage ?? undefined,
     status: statusMap[p.status] ?? "enquiry",
     featured: p.featured,
+    giftable: p.giftable,
     isSample: p.isSample,
   };
 }

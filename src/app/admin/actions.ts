@@ -17,6 +17,7 @@ import * as delivery from "@/lib/delivery/service";
 import * as legal from "@/lib/legal/service";
 import { revalidatePath } from "next/cache";
 import * as reviews from "@/lib/reviews/service";
+import * as coupons from "@/lib/orders/coupons";
 
 export type ActionResult<T = undefined> = { ok: true; data?: T; message?: string } | { ok: false; error: string };
 
@@ -156,6 +157,28 @@ export async function deleteCampaignAction(id: string): Promise<ActionResult> {
   try {
     const { actor: a } = await actor();
     await svc.deleteCampaign(id, a);
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+// ─── Coupons ────────────────────────────────────────────────────────
+
+export async function saveCouponAction(input: coupons.CouponInput, id?: string): Promise<ActionResult> {
+  try {
+    const { actor: a } = await actor();
+    await coupons.saveCoupon(input, a, id);
+    return { ok: true, message: "Kupon kaydedildi." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function deleteCouponAction(id: string): Promise<ActionResult> {
+  try {
+    const { actor: a } = await actor();
+    await coupons.deleteCoupon(id, a);
     return { ok: true };
   } catch (e) {
     return fail(e);

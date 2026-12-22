@@ -10,6 +10,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import * as svc from "@/lib/admin/services";
+import * as coupons from "@/lib/orders/coupons";
 import { saveImage, slugifyFile } from "@/lib/admin/storage";
 import { getProducts, matchesQuery } from "@/lib/catalog";
 import { getSiteUrl } from "@/lib/site";
@@ -183,6 +184,7 @@ export function createMcpServer(key: { id: string; name: string; scope: "READ" |
     storage: z.string().nullable().optional(),
     status: statusEnum.default("ENQUIRY"),
     featured: z.boolean().default(false),
+    giftable: z.boolean().default(false).describe("Hediye sayfasında (/hediye) gösterilsin"),
     published: z.boolean().default(true),
     isSample: z.boolean().default(false),
     sortOrder: z.number().int().min(0).default(0),
@@ -323,6 +325,42 @@ export function createMcpServer(key: { id: string; name: string; scope: "READ" |
       },
     },
     async ({ campaign, ...input }) => safe(() => svc.saveCampaign(input, actor, campaign)),
+  );
+
+  server.registerTool(
+    "list_coupons",
+    { title: "Kuponları listele", description: "İndirim kuponları, kullanım sayıları ve toplam indirim tutarı.", annotations: { readOnlyHint: true } },
+    async () => safe(() => coupons.listCoupons()),
+  );
+
+  server.registerTool(
+    "upsert_coupon",
+    {
+      title: "Kupon oluştur/güncelle",
+      description: "Siparişte yazılan indirim kodu. type PERCENT (value 1–90) veya FIXED (₺). Tarihler ISO 8601. perCustomerLimit boş = sınırsız.",
+      inputSchema: {
+        coupon: z.string().optional().describe("Güncellenecek kupon id/kodu"),
+        code: z.string(),
+        description: z.string().default(""),
+        type: z.enum(["PERCENT", "FIXED"]),
+        value: z.number().positive(),
+        minSubtotal: z.number().min(0).nullable().optional(),
+        maxDiscount: z.number().min(0).nullable().optional(),
+        startsAt: z.string().nullable().optional(),
+        endsAt: z.string().nullable().optional(),
+        usageLimit: z.number().int().min(1).nullable().optional(),
+        perCustomerLimit: z.number().int().min(1).nullable().optional(),
+        firstOrderOnly: z.boolean().default(false),
+        isActive: z.boolean().default(true),
+      },
+    },
+    async ({ coupon, ...input }) => safe(() => coupons.saveCoupon(input, actor, coupon)),
+  );
+
+  server.registerTool(
+    "delete_coupon",
+    { title: "Kupon sil", inputSchema: { coupon: z.string() }, annotations: { destructiveHint: true } },
+    async ({ coupon }) => safe(async () => (await coupons.deleteCoupon(coupon, actor), { deleted: coupon })),
   );
 
   server.registerTool(

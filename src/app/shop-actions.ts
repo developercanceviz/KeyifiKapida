@@ -95,9 +95,14 @@ export async function resetPasswordAction(_: unknown, form: FormData): Promise<{
 
 // ─── Cart & checkout ────────────────────────────────────────────────
 
-export async function quoteCartAction(items: orders.CartItemInput[], dest?: orders.QuoteDestination | null): Promise<ShopResult<orders.Quote>> {
+export async function quoteCartAction(
+  items: orders.CartItemInput[],
+  dest?: orders.QuoteDestination | null,
+  opts?: Pick<orders.QuoteOptions, "pickup" | "couponCode" | "giftWrap">,
+): Promise<ShopResult<orders.Quote>> {
   try {
-    return { ok: true, data: await orders.quoteCart(items, dest) };
+    const c = opts?.couponCode ? await getCustomer() : null;
+    return { ok: true, data: await orders.quoteCart(items, dest, { pickup: opts?.pickup, couponCode: opts?.couponCode, giftWrap: opts?.giftWrap, customerId: c?.id }) };
   } catch (e) {
     return fail(e);
   }

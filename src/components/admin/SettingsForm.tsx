@@ -35,6 +35,10 @@ export interface SettingsValues {
   cardOnDelivery: boolean;
   minOrderAmount: string;
   deliveryAreaNote: string;
+  pickupEnabled: boolean;
+  pickupNote: string;
+  giftWrapEnabled: boolean;
+  giftWrapFee: string;
   orderNotifyEmail: string;
   sellerName: string;
   taxOffice: string;
@@ -86,7 +90,7 @@ export function SettingsForm({ initial, media, mailEnabled, readiness }: { initi
 
   const save = () =>
     start(async () => {
-      const money = { minOrderAmount: toMoney(v.minOrderAmount) };
+      const money = { minOrderAmount: toMoney(v.minOrderAmount), giftWrapFee: toMoney(v.giftWrapFee) };
       if (Object.values(money).some((n) => Number.isNaN(n))) {
         setTab("siparis");
         return toast("error", "Tutarları yalnızca rakamla girin (örn. 50 veya 49,90).");
@@ -115,6 +119,9 @@ export function SettingsForm({ initial, media, mailEnabled, readiness }: { initi
         cardOnDelivery: v.cardOnDelivery,
         ...money,
         deliveryAreaNote: v.deliveryAreaNote,
+        pickupEnabled: v.pickupEnabled,
+        pickupNote: v.pickupNote,
+        giftWrapEnabled: v.giftWrapEnabled,
         orderNotifyEmail: v.orderNotifyEmail,
         sellerName: v.sellerName,
         taxOffice: v.taxOffice,
@@ -321,6 +328,18 @@ export function SettingsForm({ initial, media, mailEnabled, readiness }: { initi
             <Link href="/admin/teslimat" className={`${btn.secondary} mt-4`}>
               <Truck className="h-4 w-4" /> Bölgeler ve saat aralıkları
             </Link>
+          </Card>
+          <Card title="Mağazadan teslim ve hediye paketi" description="Müşteri siparişte “Mağazadan al” seçerse teslimat ücreti alınmaz; teslim saatini aynı saat aralıklarından seçer.">
+            <div className="grid gap-4 md:grid-cols-2">
+              <Toggle checked={v.pickupEnabled} onChange={(x) => set("pickupEnabled", x)} label="Mağazadan teslim al" hint="Mağaza adresi “İletişim ve adres” sekmesinden alınır." />
+              <Field label="Mağazadan teslim notu" hint="Örn. “Siparişiniz hazır olunca sizi arıyoruz.”">
+                {(id) => <TextInput id={id} value={v.pickupNote} maxLength={200} onChange={(e) => set("pickupNote", e.target.value)} disabled={!v.pickupEnabled} />}
+              </Field>
+              <Toggle checked={v.giftWrapEnabled} onChange={(x) => set("giftWrapEnabled", x)} label="Hediye paketi seçeneği" hint="Siparişte “Bu bir hediye” işaretlenince sunulur." />
+              <Field label="Hediye paketi ücreti (₺)" hint="Boş bırakırsanız ücretsiz gösterilir.">
+                {(id) => <TextInput id={id} inputMode="decimal" value={v.giftWrapFee} onChange={(e) => set("giftWrapFee", e.target.value)} disabled={!v.giftWrapEnabled} />}
+              </Field>
+            </div>
           </Card>
           <Card
             title="Sipariş bildirimleri"

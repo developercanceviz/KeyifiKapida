@@ -41,6 +41,15 @@ export const PAYMENT_LABEL: Record<PaymentKey, string> = {
   CASH_ON_DELIVERY: "Kapıda nakit ödeme",
   CARD_ON_DELIVERY: "Kapıda kartla ödeme",
 };
+/** Payment wording for the order: at the door, or at the shop for pickup orders. */
+export function paymentText(m: PaymentKey, pickup: boolean): string {
+  if (!pickup) return PAYMENT_LABEL[m];
+  return m === "CASH_ON_DELIVERY" ? "Mağazada nakit ödeme" : "Mağazada kartla ödeme";
+}
+
+/** Stored as the order's zone name when the buyer collects the order at the shop. */
+export const PICKUP_ZONE_NAME = "Mağazadan teslim";
+
 export const PAYMENT_SHORT: Record<PaymentKey, string> = { CASH_ON_DELIVERY: "Nakit", CARD_ON_DELIVERY: "Kart" };
 
 export const orderNumber = (seq: number) => `KK-${String(seq).padStart(5, "0")}`;
@@ -57,3 +66,15 @@ export function formatDeliveryWindow(date: string, start: string, end: string): 
 
 /** Final checkout button — wording required for distance sales. */
 export const CONFIRM_BUTTON_TEXT = "Siparişi Onayla – Ödeme Yükümlülüğü Doğurur";
+
+/** Discount and gift-wrap rows shown between the subtotal and the delivery fee. */
+export function orderExtras(o: { couponCode: string | null; discount: number; giftWrapFee: number | null }): { label: string; amount: number }[] {
+  return [
+    ...(o.couponCode && o.discount > 0 ? [{ label: `İndirim (${o.couponCode})`, amount: -o.discount }] : []),
+    ...(o.giftWrapFee != null ? [{ label: "Hediye paketi", amount: o.giftWrapFee }] : []),
+  ];
+}
+
+
+/** "-₺50,00" / "Ücretsiz" / "₺30,00" for an extras row (formatter passed in to keep this file dependency-free). */
+export const extraAmount = (amount: number, fmt: (n: number) => string) => (amount < 0 ? `-${fmt(-amount)}` : amount === 0 ? "Ücretsiz" : fmt(amount));

@@ -57,7 +57,7 @@ export function Header({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const tabs = [{ href: "/urunler", label: "Tüm ürünler" }, ...categories.map((c) => ({ href: `/kategori/${c.slug}`, label: c.name })), { href: "/kampanyalar", label: "Kampanyalar" }];
+  const tabs = [{ href: "/urunler", label: "Tüm ürünler" }, ...categories.map((c) => ({ href: `/kategori/${c.slug}`, label: c.name })), { href: "/hediye", label: "Hediye" }, { href: "/kampanyalar", label: "Kampanyalar" }];
   const tl0 = (n: number) => formatTry(n).replace(/,00$/, "");
   const eta = (() => {
     const f = d.firstSlot;
@@ -273,6 +273,7 @@ export function Header({
             <p className="mt-3 border-t border-line px-3 pb-1 pt-4 text-xs font-semibold text-ink-600">Keyfi Kapıda</p>
             <ul>
               {[
+                { href: "/hediye", label: "Hediye ve Özel Gün" },
                 { href: "/kampanyalar", label: "Kampanyalar" },
                 { href: "/hakkimizda", label: "Hakkımızda" },
                 { href: "/sikca-sorulan-sorular", label: "Sıkça Sorulan Sorular" },

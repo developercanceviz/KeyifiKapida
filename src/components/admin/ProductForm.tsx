@@ -36,6 +36,7 @@ export function ProductForm({
     storage: product?.storage ?? "",
     status: product?.status ?? "ENQUIRY",
     featured: product?.featured ?? false,
+    giftable: product?.giftable ?? false,
     published: product?.published ?? true,
     isSample: product?.isSample ?? false,
     sortOrder: product?.sortOrder ?? 0,
@@ -220,6 +221,7 @@ export function ProductForm({
               </Field>
               <Toggle checked={f.published} onChange={(v) => set("published", v)} label="Sitede yayınla" hint="Kapalıysa ürün sitede görünmez." />
               <Toggle checked={f.featured} onChange={(v) => set("featured", v)} label="Çok satan" hint="Üründe “Çok satan” etiketi çıkar ve ana sayfadaki “Öne Çıkan Ürünler” bölümünde ve aramadaki “Çok satanlar” listesinde gösterilir (en fazla 8)." />
+              <Toggle checked={f.giftable} onChange={(v) => set("giftable", v)} label="Hediyelik" hint="Ürün “Hediye ve Özel Gün” sayfasında listelenir." />
               <Toggle checked={f.isSample} onChange={(v) => set("isSample", v)} label="Örnek veri" hint="Bilgiler mağazayla doğrulandığında kapatın." />
             </div>
           </Card>
