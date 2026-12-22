@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { ExternalLink, Package, Pencil, Search, Star, Trash2 } from "lucide-react";
+import { ExternalLink, Package, Pencil, Search, Star, Trash2, Gift } from "lucide-react";
 import type { SerializedProduct } from "@/lib/admin/services";
 import { deleteProductAction, quickProductAction } from "@/app/admin/actions";
 import { normalizeTr } from "@/lib/utils";
@@ -28,6 +28,7 @@ export function ProductsTable({
   const [cat, setCat] = useState("");
   const [status, setStatus] = useState("");
   const [sampleOnly, setSampleOnly] = useState(!!initialSampleOnly);
+  const [giftOnly, setGiftOnly] = useState(false);
 
   const list = useMemo(() => {
     const n = normalizeTr(q);
@@ -36,9 +37,10 @@ export function ProductsTable({
         (!n || normalizeTr(`${p.name} ${p.slug} ${p.kind ?? ""}`).includes(n)) &&
         (!cat || p.category === cat) &&
         (!status || p.status === status) &&
-        (!sampleOnly || p.isSample),
+        (!sampleOnly || p.isSample) &&
+        (!giftOnly || p.giftable),
     );
-  }, [products, q, cat, status, sampleOnly]);
+  }, [products, q, cat, status, sampleOnly, giftOnly]);
 
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>, okText?: string) =>
     start(async () => {
@@ -77,6 +79,10 @@ export function ProductsTable({
         <label className="flex items-center gap-2 px-2 text-sm">
           <input type="checkbox" checked={sampleOnly} onChange={(e) => setSampleOnly(e.target.checked)} className="h-4 w-4 accent-forest-900" />
           Yalnızca örnek veriler
+        </label>
+        <label className="flex items-center gap-2 px-2 text-sm">
+          <input type="checkbox" checked={giftOnly} onChange={(e) => setGiftOnly(e.target.checked)} className="h-4 w-4 accent-forest-900" />
+          Yalnızca hediyelikler ({products.filter((p) => p.giftable).length})
         </label>
       </div>
 
@@ -132,6 +138,16 @@ export function ProductsTable({
                   title={p.featured ? "Çok satan" : "Çok satan yap"}
                 >
                   <Star className={`h-4 w-4 ${p.featured ? "fill-gold-400 text-gold-600" : "text-ink-600"}`} />
+                </button>
+                <button
+                  type="button"
+                  className={btn.ghost}
+                  onClick={() => run(() => quickProductAction(p.id, { giftable: !p.giftable }), p.giftable ? "Hediyeliklerden çıkarıldı." : "Hediyelik olarak işaretlendi.")}
+                  aria-pressed={p.giftable}
+                  aria-label={p.giftable ? `${p.name} hediyeliklerden çıkar` : `${p.name} hediyelik yap`}
+                  title={p.giftable ? "Hediyelik" : "Hediyelik yap"}
+                >
+                  <Gift className={`h-4 w-4 ${p.giftable ? "text-gold-600" : "text-ink-600"}`} strokeWidth={p.giftable ? 2.5 : 2} />
                 </button>
                 <button
                   type="button"

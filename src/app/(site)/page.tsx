@@ -1,10 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, ChevronRight, Coffee, Dessert, Instagram, MapPin, MessageCircle, Nut, PackageCheck, Search, Store, Tag } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronRight, Coffee, Dessert, Gift, Instagram, MapPin, MessageCircle, Nut, PackageCheck, Search, Store, Tag } from "lucide-react";
 import { ImageSlot } from "@/components/ui/ImageSlot";
 import { Ornament, SectionHeading, categoryIcons } from "@/components/ui/primitives";
 import { ProductGrid } from "@/components/product/ProductCard";
-import { getCategories, getFeaturedProducts, getHomeCategorySections, type Category, type Product } from "@/lib/catalog";
+import { getCategories, getFeaturedProducts, getHomeCategorySections, getProducts, type Category, type Product } from "@/lib/catalog";
+import { isBundle } from "@/lib/catalog/types";
 import { getActiveCampaigns, getFaqGroups, getSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 import { GENERIC_MESSAGE, whatsappUrl } from "@/lib/whatsapp";
@@ -12,14 +13,18 @@ import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 
 
 export default async function HomePage() {
-  const [cats, featured, sections, campaigns, settings, faq] = await Promise.all([
+  const [cats, featured, sections, campaigns, settings, faq, all] = await Promise.all([
     getCategories(),
     getFeaturedProducts(4),
     getHomeCategorySections(3),
     getActiveCampaigns(),
     getSettings(),
     getFaqGroups(false),
+    getProducts(),
   ]);
+  // Gift banner pictures: products marked “Hediyelik”, else the ready-made bundles.
+  const withImage = all.filter((p) => p.status !== "unavailable" && p.images[0]);
+  const giftPics = (withImage.some((p) => p.giftable) ? withImage.filter((p) => p.giftable) : withImage.filter(isBundle)).slice(0, 3);
   const faqTeaser = faq.flatMap((g) => g.items).slice(0, 3);
   const heroImage = settings.hero.image;
   const shopPhotos = settings.shopPhotos;
@@ -106,6 +111,8 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {settings.giftBanner.enabled && <GiftBanner products={giftPics} ordering={ordering} title={settings.giftBanner.title} text={settings.giftBanner.text} />}
 
       {/* One row per category (admin → Kategoriler → “Ana sayfada ürün bölümü göster”, ordered by “Sıra”) */}
       {sections.map(({ category, products }, i) => (
@@ -357,5 +364,58 @@ function HeroDecoration() {
         ))}
       </div>
     </div>
+  );
+}
+
+/** Home: entry to the gift page (İsteme, bayram, misafir, kurumsal). */
+function GiftBanner({ products, ordering, title, text }: { products: Product[]; ordering: boolean; title: string | null; text: string | null }) {
+  return (
+    <section aria-labelledby="gift-title" className="border-t border-line bg-cream-100">
+      <div className="container-site grid items-center gap-6 py-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10 lg:py-14">
+        <div className="min-w-0">
+          <p className="flex items-center gap-2 text-sm font-semibold text-gold-600">
+            <Gift aria-hidden="true" className="h-4 w-4" /> Hediye ve Özel Gün
+          </p>
+          <h2 id="gift-title" className="mt-2 font-display text-[28px] font-medium leading-tight text-forest-900 lg:text-[38px]">
+            {title ?? "Sevdiklerinize keyif gönderin"}
+          </h2>
+          <p className="mt-3 max-w-prose text-ink-600">
+            {text ??
+              (ordering
+              ? "İsteme, bayram, misafir ve kurumsal hediyeler için kahve, lokum ve kuruyemiş. Notunuzu yazın, Konya içinde kapıya teslim edelim."
+              : "İsteme, bayram, misafir ve kurumsal hediyeler için kahve, lokum ve kuruyemiş. Hediye siparişleriniz için bize WhatsApp’tan yazın.")}
+          </p>
+          <ul className="mt-4 flex flex-wrap gap-2 text-sm">
+            {["İsteme ve söz", "Bayram", "Misafir", "Kurumsal"].map((o) => (
+              <li key={o} className="rounded-full border border-line bg-white px-3 py-1 font-medium text-forest-900">
+                {o}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+            <Link href="/hediye" className="btn-primary w-full px-6 sm:w-auto">
+              Hediyeleri Gör <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </Link>
+            <Link href="/hediye#toplu" className="btn-secondary w-full px-6 sm:w-auto">
+              Toplu / kurumsal sipariş
+            </Link>
+          </div>
+        </div>
+        {products.length > 0 && (
+          <ul aria-label="Hediyelik ürünlerden örnekler" className={cn("grid gap-3", products.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
+            {products.map((p, i) => (
+              <li key={p.slug} className={cn("min-w-0", products.length === 3 && i === 1 && "md:translate-y-6")}>
+                <Link href={`/urun/${p.slug}`} className="group block overflow-hidden rounded-card border border-line bg-white">
+                  <span className="relative block aspect-[4/5] bg-cream-100">
+                    <Image src={p.images[0].src} alt="" fill sizes="(min-width: 768px) 16vw, 31vw" className="object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none" />
+                  </span>
+                  <span className="block truncate px-2.5 py-2 text-[13px] font-semibold text-forest-900 sm:text-sm">{p.name}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
   );
 }

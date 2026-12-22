@@ -194,6 +194,10 @@ model StoreSettings {
   /// Gift wrap option at checkout; fee null = free
   giftWrapEnabled      Boolean  @default(true)
   giftWrapFee          Decimal? @db.Decimal(10, 2)
+  /// Home "Hediye ve Özel Gün" banner; empty texts use the default wording
+  giftBannerEnabled    Boolean  @default(true)
+  giftBannerTitle      String?
+  giftBannerText       String?
   bookingDaysAhead     Int      @default(3)
   closedDates          Json     @default("[]")
   // ─── Legal seller information (footer + contracts) ───

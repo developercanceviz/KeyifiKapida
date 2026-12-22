@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Info, PackageX } from "lucide-react";
+import { Gift, Info, PackageX } from "lucide-react";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductPurchase } from "@/components/product/ProductPurchase";
 import { FavoriteButton } from "@/components/favorites/FavoriteButton";
@@ -91,6 +91,11 @@ export default async function ProductPage({ params }: { params: { slug: string }
               <Link href={`/kategori/${cat.slug}`} className="underline-offset-4 hover:underline">
                 {cat.name}
               </Link>
+              {product.giftable && (
+                <Link href="/hediye" className="inline-flex items-center gap-1 rounded-full bg-gold-200/70 px-2.5 py-0.5 text-xs font-semibold text-forest-900 hover:bg-gold-200">
+                  <Gift aria-hidden="true" className="h-3.5 w-3.5 text-gold-600" /> Hediyelik
+                </Link>
+              )}
               {product.isSample && <SampleBadge />}
             </p>
             <div className="mt-2 flex items-start justify-between gap-3">

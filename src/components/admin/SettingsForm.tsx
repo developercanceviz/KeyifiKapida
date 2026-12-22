@@ -39,6 +39,9 @@ export interface SettingsValues {
   pickupNote: string;
   giftWrapEnabled: boolean;
   giftWrapFee: string;
+  giftBannerEnabled: boolean;
+  giftBannerTitle: string;
+  giftBannerText: string;
   orderNotifyEmail: string;
   sellerName: string;
   taxOffice: string;
@@ -122,6 +125,9 @@ export function SettingsForm({ initial, media, mailEnabled, readiness }: { initi
         pickupEnabled: v.pickupEnabled,
         pickupNote: v.pickupNote,
         giftWrapEnabled: v.giftWrapEnabled,
+        giftBannerEnabled: v.giftBannerEnabled,
+        giftBannerTitle: v.giftBannerTitle,
+        giftBannerText: v.giftBannerText,
         orderNotifyEmail: v.orderNotifyEmail,
         sellerName: v.sellerName,
         taxOffice: v.taxOffice,
@@ -265,6 +271,7 @@ export function SettingsForm({ initial, media, mailEnabled, readiness }: { initi
       )}
 
       {tab === "anasayfa" && (
+        <div className="space-y-6">
         <Card title="Ana sayfa karşılama alanı">
           <div className="grid gap-4">
             <Field label="Başlık">{(id) => <TextInput id={id} value={v.heroHeadline} onChange={(e) => set("heroHeadline", e.target.value)} maxLength={80} required />}</Field>
@@ -272,6 +279,30 @@ export function SettingsForm({ initial, media, mailEnabled, readiness }: { initi
             <SingleImagePicker value={v.heroImage} onChange={(img) => set("heroImage", img)} media={media} label="Karşılama görseli (geniş, sol tarafı koyu tercih edilir)" />
           </div>
         </Card>
+        <Card
+          title="Hediye bölümü"
+          description="“Öne Çıkan Ürünler”in altındaki hediye tanıtımı. Fotoğraflar “Hediyelik” işaretli ürünlerden gelir (Ürünler sayfasındaki hediye simgesi); işaretli ürün yoksa hazır paketler gösterilir."
+        >
+          <div className="grid gap-4">
+            <Toggle checked={v.giftBannerEnabled} onChange={(x) => set("giftBannerEnabled", x)} label="Ana sayfada göster" />
+            <Field label="Başlık" hint="Boş bırakılırsa: Sevdiklerinize keyif gönderin">
+              {(id) => <TextInput id={id} value={v.giftBannerTitle} maxLength={80} placeholder="Sevdiklerinize keyif gönderin" onChange={(e) => set("giftBannerTitle", e.target.value)} disabled={!v.giftBannerEnabled} />}
+            </Field>
+            <Field label="Metin" hint="Boş bırakılırsa varsayılan metin gösterilir.">
+              {(id) => (
+                <TextArea
+                  id={id}
+                  value={v.giftBannerText}
+                  maxLength={300}
+                  placeholder="İsteme, bayram, misafir ve kurumsal hediyeler için kahve, lokum ve kuruyemiş. Notunuzu yazın, Konya içinde kapıya teslim edelim."
+                  onChange={(e) => set("giftBannerText", e.target.value)}
+                  disabled={!v.giftBannerEnabled}
+                />
+              )}
+            </Field>
+          </div>
+        </Card>
+        </div>
       )}
 
       {tab === "hakkimizda" && (

@@ -398,6 +398,9 @@ export const settingsInput = z
     pickupNote: optText(200),
     giftWrapEnabled: z.boolean(),
     giftWrapFee: money,
+    giftBannerEnabled: z.boolean(),
+    giftBannerTitle: optText(80),
+    giftBannerText: optText(300),
     orderNotifyEmail: z
       .string()
       .trim()

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Minus, Plus, ShoppingBag, Star, Trash2 } from "lucide-react";
+import { ArrowRight, Minus, Plus, ShoppingBag, Star, Trash2, Gift } from "lucide-react";
 import { useCart } from "@/components/cart/CartProvider";
 import { useSite } from "@/components/layout/SiteProvider";
 import { useAddToCart } from "@/components/shop/useAddToCart";
@@ -37,6 +37,11 @@ export function ProductCard({ product, headingLevel = "h3" }: { product: Product
         icon={categoryIcons[product.categoryIcon]}
         className={cn("aspect-[4/5] w-full", unavailable && "opacity-60")}
       />
+      {product.giftable && (
+        <span className="pointer-events-none absolute left-2.5 top-2.5 z-[1] inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-forest-900 shadow-sm">
+          <Gift aria-hidden="true" className="h-3.5 w-3.5 text-gold-600" /> Hediyelik
+        </span>
+      )}
       <FavoriteButton slug={product.slug} name={product.name} />
       <div className="flex flex-1 flex-col gap-1.5 p-4">
         <p className="flex flex-wrap items-center gap-2 text-xs font-medium text-gold-600">

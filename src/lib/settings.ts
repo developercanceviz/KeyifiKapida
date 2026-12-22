@@ -4,7 +4,15 @@ import { prisma } from "@/lib/db";
 import { CHECKOUT_DOCS, LEGAL_PAGES } from "@/lib/legal/pages";
 import type { PublicZone, ZoneArea } from "@/lib/delivery/shared";
 
+/** Home gift banner (admin → Mağaza Bilgileri → Ana sayfa). */
+export interface GiftBanner {
+  enabled: boolean;
+  title: string | null;
+  text: string | null;
+}
+
 export interface SiteSettings {
+  giftBanner: GiftBanner;
   whatsappNumber: string;
   whatsappDisplay: string;
   phone: { tel: string; display: string } | null;
@@ -168,6 +176,7 @@ export const getSettings = cache(async (): Promise<SiteSettings> => {
     gaMeasurementId: t(s.gaMeasurementId),
     google: rating && s.googleReviewCount ? { rating, count: s.googleReviewCount, url: t(s.googleMapsUrl) ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("Keyf-i Kuruyemiş Karatay Konya")}` } : null,
     moods: arr<Mood>(s.moods).filter((m) => m?.title && Array.isArray(m.products)),
+    giftBanner: { enabled: s.giftBannerEnabled, title: t(s.giftBannerTitle), text: t(s.giftBannerText) },
     delivery,
     legalPages,
   };
