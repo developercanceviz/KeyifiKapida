@@ -147,7 +147,7 @@ export function Header({
             <span className="hidden md:inline">Favoriler</span>
             {fav.count > 0 && <Badge n={fav.count} />}
           </Link>
-          <button type="button" onClick={() => drawer.setOpen(true)} aria-label={cart.count ? `Sepet, ${cart.count} ürün` : "Sepet"} className={cn(iconBtn, "w-9 min-[380px]:w-10 md:w-auto")}>
+          <button type="button" onClick={() => drawer.setOpen(true)} aria-label={cart.count ? `Sepet, ${cart.count} ürün` : "Sepet"} className={cn(iconBtn, "hidden md:flex md:w-auto")}>
             <ShoppingBag aria-hidden="true" className="h-5 w-5" />
             <span className="hidden tabular-nums md:inline">{cart.count > 0 && cartTotal > 0 ? formatTry(cartTotal) : "Sepet"}</span>
             {cart.count > 0 && <Badge n={cart.count} />}
