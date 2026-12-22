@@ -29,7 +29,7 @@ export default async function AboutPage() {
           <Ornament className="mt-3" />
           <div className="mt-5 max-w-prose space-y-4">
             <p>
-              Keyfi Kapıda; kuruyemiş, kahve, lokum, baharat, çikolata ve şekerleme çeşitlerini {address.district} / {address.city}’daki mağazasında bir araya getirir.
+              Keyfi Kapıda olarak kuruyemiş, kahve, lokum, baharat, çikolata ve şekerleme çeşitlerini {address.district} / {address.city}’daki mağazamızda bir araya getiriyoruz.
             </p>
             {aboutStory.map((para, i) => (
               <p key={i}>{para}</p>

@@ -21,9 +21,11 @@ import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 export function Header({
   categories,
   logo,
+  tagline,
 }: {
   categories: { slug: string; name: string }[];
   logo: { src: string; width: number; height: number } | null;
+  tagline: string;
 }) {
   const site = useSite();
   const pathname = usePathname();
@@ -114,7 +116,7 @@ export function Header({
 
       {/* Logo · search · address · icons */}
       <div className="container-site flex flex-wrap items-center gap-x-3 gap-y-2 py-2 lg:flex-nowrap lg:gap-5 lg:py-2.5">
-        <BrandLogo logo={logo} />
+        <BrandLogo logo={logo} tagline={tagline} className="max-lg:min-w-0 max-lg:flex-1" />
         <div className="order-last w-full lg:order-none lg:flex lg:min-w-0 lg:flex-1 lg:justify-center">
           <SearchBox size="sm" shortcut tone="dark" placeholder="Fıstık, lokum, kahve ara" className="w-full lg:max-w-[440px]" />
         </div>

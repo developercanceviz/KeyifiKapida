@@ -453,6 +453,7 @@ export const settingsInput = z
     announcementText: optText(160),
     announcementActive: z.boolean(),
     logoUrl: optText(500),
+    brandTagline: optText(60),
     logoWidth: z.number().int().positive().max(4000).nullable().optional(),
     logoHeight: z.number().int().positive().max(4000).nullable().optional(),
     ordersEnabled: z.boolean(),

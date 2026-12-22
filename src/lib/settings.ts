@@ -52,6 +52,8 @@ export interface SiteSettings {
   shopPhotos: { src: string; alt: string }[];
   announcement: string | null;
   logo: { src: string; width: number; height: number } | null;
+  /** Line under the brand name (header/footer) */
+  brandTagline: string;
   orders: OrderSettings;
   seller: SellerInfo;
   gaMeasurementId: string | null;
@@ -202,6 +204,7 @@ export const getSettings = cache(async (): Promise<SiteSettings> => {
     shopPhotos: arr<{ src: string; alt: string }>(s.shopPhotos).filter((p) => p?.src),
     announcement: s.announcementActive && s.announcementText ? s.announcementText : null,
     logo: s.logoUrl && s.logoWidth && s.logoHeight ? { src: s.logoUrl, width: s.logoWidth, height: s.logoHeight } : null,
+    brandTagline: s.brandTagline?.trim() || "Keyf-i Kuruyemiş · Konya",
     orders: {
       enabled: ready,
       cash: s.cashOnDelivery,

@@ -13,7 +13,7 @@ export function Footer({ categories, settings }: { categories: { slug: string; n
     <footer className="on-dark border-t border-gold-400/50 bg-forest-950 text-cream-50">
       <div className="container-site grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-4 lg:py-16">
         <div>
-          <BrandLogo logo={settings.logo} />
+          <BrandLogo logo={settings.logo} tagline={settings.brandTagline} priority={false} />
           <p className="mt-4 max-w-xs text-sm text-cream-100/80">Kuruyemiş, kahve, lokum, baharat, çikolata ve şekerleme seçkileri.</p>
           <Ornament tone="light" className="mt-5" />
         </div>

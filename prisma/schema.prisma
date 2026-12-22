@@ -190,6 +190,8 @@ model StoreSettings {
   shopPhotos           Json     @default("[]")
   announcementText     String?
   announcementActive   Boolean  @default(false)
+  /// Small line under "Keyfi Kapıda" in header/footer; null → "Keyf-i Kuruyemiş · Konya"
+  brandTagline         String?
   logoUrl              String?
   logoWidth            Int?
   logoHeight           Int?

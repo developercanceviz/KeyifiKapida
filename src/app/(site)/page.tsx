@@ -161,7 +161,7 @@ export default async function HomePage() {
             {(ordering
               ? [
                   { Icon: Search, title: "Ürünü seçin", text: "Kategorilere göz atın, ürünü ve gramajı seçip sepete ekleyin." },
-                  { Icon: MapPin, title: "Adres ve saati seçin", text: "Konya içindeki adresinizi ve size uygun 2 saatlik teslimat aralığını seçin. Üye olmanız gerekmez." },
+                  { Icon: MapPin, title: "Adres ve saati seçin", text: "Konya içindeki adresinizi ve size uygun teslimat saat aralığını seçin. Üye olmanız gerekmez." },
                   { Icon: PackageCheck, title: "Kapıda ödeyin", text: "Siparişiniz kapınıza gelir; ödemeyi nakit veya kartla teslimatta yaparsınız." },
                 ]
               : [
@@ -214,7 +214,7 @@ export default async function HomePage() {
               </h2>
               <Ornament className="mt-3" />
               <p className="mt-5 max-w-prose text-ink-900">
-                Keyfi Kapıda; kuruyemiş, kahve, lokum, baharat, çikolata ve şekerleme çeşitlerini Konya Karatay’daki mağazasında bir araya getirir. {ordering ? "Ürünleri yerinde görebilir, siteden sipariş verip kapınıza getirtebilir ya da WhatsApp üzerinden sorabilirsiniz." : "Ürünleri yerinde görebilir ya da WhatsApp üzerinden doğrudan sorabilirsiniz."}
+                Keyfi Kapıda olarak kuruyemiş, kahve, lokum, baharat, çikolata ve şekerleme çeşitlerini Konya Karatay’daki mağazamızda bir araya getiriyoruz. {ordering ? "Ürünleri yerinde görebilir, siteden sipariş verip kapınıza getirtebilir ya da WhatsApp üzerinden sorabilirsiniz." : "Ürünleri yerinde görebilir ya da WhatsApp üzerinden doğrudan sorabilirsiniz."}
               </p>
               <div className="mt-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-8">
                 <p className="flex items-start gap-3">

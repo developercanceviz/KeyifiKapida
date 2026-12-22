@@ -25,6 +25,7 @@ export interface SettingsValues {
   heroHeadline: string;
   heroSubtitle: string;
   heroImage: { src: string; alt: string } | null;
+  brandTagline: string;
   heroImageMobile: { src: string; alt: string } | null;
   dealCards: DealCardValue[];
   heroSlides: HeroSlideValue[];
@@ -186,6 +187,7 @@ export function SettingsForm({
         announcementText: v.announcementText,
         announcementActive: v.announcementActive,
         logoUrl: v.logo?.src ?? null,
+        brandTagline: v.brandTagline,
       });
       if (!r.ok) return toast("error", r.error);
       toast("ok", r.message ?? "Kaydedildi.");
@@ -471,8 +473,16 @@ export function SettingsForm({
       )}
 
       {tab === "logo" && (
-        <Card title="Logo" description="Mağazanın gerçek logo dosyasını yükleyin (tercihen şeffaf arka planlı PNG/SVG’den dönüştürülmüş). Yüklenene kadar sitede yazılı marka adı gösterilir.">
-          <SingleImagePicker value={v.logo} onChange={(img) => set("logo", img)} media={media} label="Logo dosyası" />
+        <Card title="Logo" description="Sitenin üstünde ve en altında yuvarlak rozet, yanında “Keyfi Kapıda” yazısı ve altında küçük bir satır görünür.">
+          <div className="grid gap-5">
+            <Field label="Marka adının altındaki küçük yazı" hint="Boş bırakılırsa: Keyf-i Kuruyemiş · Konya">
+              {(id) => <TextInput id={id} value={v.brandTagline} maxLength={60} placeholder="Keyf-i Kuruyemiş · Konya" onChange={(e) => set("brandTagline", e.target.value)} />}
+            </Field>
+            <div>
+              <SingleImagePicker value={v.logo} onChange={(img) => set("logo", img)} media={media} label="Rozet görseli (isteğe bağlı)" />
+              <p className="mt-1 text-xs text-ink-600">Boş bırakılırsa mağazanın yuvarlak rozet logosu kullanılır. Değiştirmek isterseniz kare, şeffaf arka planlı bir PNG yükleyin (en az 512×512 px).</p>
+            </div>
+          </div>
         </Card>
       )}
 

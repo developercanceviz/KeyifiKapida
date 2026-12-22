@@ -53,6 +53,7 @@ export default async function StoreSettingsPage() {
     announcementText: s.announcementText ?? "",
     announcementActive: s.announcementActive,
     logo: s.logoUrl ? { src: s.logoUrl, alt: "Keyfi Kapıda logosu" } : null,
+    brandTagline: s.brandTagline ?? "",
     ordersEnabled: s.ordersEnabled,
     cashOnDelivery: s.cashOnDelivery,
     cardOnDelivery: s.cardOnDelivery,

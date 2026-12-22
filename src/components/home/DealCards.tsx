@@ -175,12 +175,21 @@ export function CardCarousel({ children, mode, label }: { children: React.ReactN
   const onScroll = () => {
     const el = track.current;
     if (!el) return;
-    const i = Math.round(el.scrollLeft / step());
-    setActive(Math.min(n - 1, i));
-    setEdges({ start: el.scrollLeft < 4, end: el.scrollLeft > el.scrollWidth - el.clientWidth - 4 });
+    const i = Math.min(n - 1, Math.round(el.scrollLeft / step()));
+    const start = el.scrollLeft < 4;
+    const end = el.scrollLeft > el.scrollWidth - el.clientWidth - 4;
+    // Only update when something changed (a new object every call would re-render forever).
+    setActive((a) => (a === i ? a : i));
+    setEdges((e) => (e.start === start && e.end === end ? e : { start, end }));
   };
 
-  useEffect(onScroll); // keep arrow state right after layout changes
+  // Arrow state after the first layout and on resize.
+  useEffect(() => {
+    onScroll();
+    window.addEventListener("resize", onScroll);
+    return () => window.removeEventListener("resize", onScroll);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [n]);
 
   useEffect(() => {
     if (!auto || paused || hold || reduced) return;

@@ -11,7 +11,7 @@ const siteUrl = getSiteUrl();
 export const metadata: Metadata = {
   ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
   title: {
-    default: "Keyfi Kapıda | Kuruyemiş, Kahve, Lokum ve Baharat — Karatay, Konya",
+    default: "Keyfi Kapıda | Keyf-i Kuruyemiş – Konya",
     template: "%s | Keyfi Kapıda",
   },
   description: "Keyfi Kapıda: Konya Karatay’da kuruyemiş, kahve, lokum, baharat, çikolata ve şekerleme. Ürünleri inceleyin, WhatsApp’tan sorun.",
@@ -20,8 +20,11 @@ export const metadata: Metadata = {
     type: "website",
     locale: "tr_TR",
     siteName: "Keyfi Kapıda",
-    ...(siteUrl ? { images: [{ url: "/images/site/hero.webp", width: 1774, height: 887, alt: "Kuruyemiş, lokum ve Türk kahvesi" }] } : {}),
+    // Link previews (WhatsApp, Instagram…) show the shop's round badge.
+    ...(siteUrl ? { images: [{ url: "/brand/logo-rozet-1024.png", width: 1024, height: 1024, alt: "Keyfi Kapıda – Keyf-i Kuruyemiş rozet logosu" }] } : {}),
   },
+  twitter: { card: "summary" },
+  manifest: "/manifest.webmanifest",
   robots: isIndexable() ? { index: true, follow: true } : { index: false, follow: false },
   formatDetection: { telephone: false },
 };

@@ -24,7 +24,7 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
             <DeliveryProvider>
               <CartDrawerProvider>
                 {settings.announcement && <p className="bg-gold-200 px-4 py-2 text-center text-sm font-semibold text-forest-950">{settings.announcement}</p>}
-                <Header categories={navCategories} logo={settings.logo} />
+                <Header categories={navCategories} logo={settings.logo} tagline={settings.brandTagline} />
                 <main id="icerik" tabIndex={-1} className="flex-1 outline-none">
                   {children}
                 </main>
