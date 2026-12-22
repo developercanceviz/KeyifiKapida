@@ -24,6 +24,7 @@ export default async function HomePage() {
   const heroImage = settings.hero.image;
   const shopPhotos = settings.shopPhotos;
   const wa = (m: string) => whatsappUrl(settings.whatsappNumber, m);
+  const ordering = settings.orders.enabled;
 
   return (
     <>
@@ -67,20 +68,24 @@ export default async function HomePage() {
             Kategoriler
           </h2>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
-            {cats.map((c) => (
-              <li key={c.slug}>
+            {cats.map((c, i) => {
+              // Phones: an odd last tile spans the full row instead of leaving a gap.
+              const lone = i === cats.length - 1 && cats.length % 2 === 1;
+              return (
+              <li key={c.slug} className={cn(lone && "col-span-2 sm:col-span-1")}>
                 <Link
                   href={`/kategori/${c.slug}`}
                   className="group relative block overflow-hidden rounded-card border border-gold-400/30 shadow-sm transition-shadow hover:shadow-card"
                 >
-                  <ImageSlot image={c.image} icon={categoryIcons[c.icon]} tone="forest" sizes="(max-width: 640px) 50vw, (max-width: 1280px) 33vw, 220px" className="aspect-[4/3] w-full transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:group-hover:scale-100" />
+                  <ImageSlot image={c.image} icon={categoryIcons[c.icon]} tone="forest" sizes="(max-width: 640px) 50vw, (max-width: 1280px) 33vw, 220px" className={cn("w-full transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:group-hover:scale-100", lone ? "aspect-[8/3] sm:aspect-[4/3]" : "aspect-[4/3]")} />
                   <span className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-forest-950/95 via-forest-950/70 to-transparent px-4 pb-3 pt-8">
                     <span className="font-display text-[19px] text-white">{c.name}</span>
                     <ChevronRight aria-hidden="true" className="h-5 w-5 text-gold-200 transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </Link>
               </li>
-            ))}
+              );
+            })}
           </ul>
         </div>
       </section>
@@ -91,7 +96,7 @@ export default async function HomePage() {
       {/* Featured products */}
       <section aria-labelledby="featured-title" className="section-y">
         <div className="container-site">
-          <SectionHeading id="featured-title" title="Öne Çıkan Ürünler" lead="Güncel fiyat ve stok bilgisi WhatsApp üzerinden teyit edilir." />
+          <SectionHeading id="featured-title" title="Öne Çıkan Ürünler" lead={ordering ? "Sepete ekleyin, Konya içinde kapınıza gelsin; ödemeyi kapıda yapın." : "Güncel fiyat ve stok bilgisi WhatsApp üzerinden teyit edilir."} />
           <ProductGrid products={featured} />
           <div className="mt-10 text-center">
             <Link href="/urunler" className="btn-secondary">
@@ -107,30 +112,48 @@ export default async function HomePage() {
         <CategoryRow key={category.slug} category={category} products={products} flip={i % 2 === 1} tinted={i % 2 === 0} />
       ))}
 
-      {/* How ordering works — WhatsApp-first, no checkout */}
+      {/* How ordering works — online cart when ordering is on, WhatsApp otherwise */}
       <section aria-labelledby="how-title" className="section-y border-t border-line">
         <div className="container-site">
           <SectionHeading id="how-title" title="Nasıl Sipariş Verilir?" />
-          <ol className="grid gap-5 md:grid-cols-3">
-            {[
-              { Icon: Search, title: "Ürünü seçin", text: "Kategorilere göz atın, ilgilendiğiniz ürünü ve gramajı belirleyin." },
-              { Icon: MessageCircle, title: "WhatsApp’tan yazın", text: "Ürün sayfasındaki WhatsApp düğmesi, ürün ve gramaj bilgisini içeren mesajı sizin için hazırlar." },
-              { Icon: PackageCheck, title: "Mağazamız teyit etsin", text: "Güncel stok, fiyat ve teslimat bilgisini mağazamız sizinle paylaşır." },
-            ].map(({ Icon, title, text }, n) => (
-              <li key={title} className="relative rounded-card border border-line bg-white p-6">
-                <span aria-hidden="true" className="absolute right-5 top-4 font-display text-[40px] leading-none text-gold-400/40">{n + 1}</span>
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-forest-900">
-                  <Icon aria-hidden="true" className="h-6 w-6 text-gold-200" />
+          <ol className="grid gap-3 md:grid-cols-3 md:gap-5">
+            {(ordering
+              ? [
+                  { Icon: Search, title: "Ürünü seçin", text: "Kategorilere göz atın, ürünü ve gramajı seçip sepete ekleyin." },
+                  { Icon: MapPin, title: "Adres ve saati seçin", text: "Konya içindeki adresinizi ve size uygun 2 saatlik teslimat aralığını seçin. Üye olmanız gerekmez." },
+                  { Icon: PackageCheck, title: "Kapıda ödeyin", text: "Siparişiniz kapınıza gelir; ödemeyi nakit veya kartla teslimatta yaparsınız." },
+                ]
+              : [
+                  { Icon: Search, title: "Ürünü seçin", text: "Kategorilere göz atın, ilgilendiğiniz ürünü ve gramajı belirleyin." },
+                  { Icon: MessageCircle, title: "WhatsApp’tan yazın", text: "Ürün sayfasındaki WhatsApp düğmesi, ürün ve gramaj bilgisini içeren mesajı sizin için hazırlar." },
+                  { Icon: PackageCheck, title: "Mağazamız teyit etsin", text: "Güncel stok, fiyat ve teslimat bilgisini mağazamız sizinle paylaşır." },
+                ]
+            ).map(({ Icon, title, text }, n) => (
+              <li key={title} className="relative flex gap-4 rounded-card border border-line bg-white p-4 md:block md:p-6">
+                <span aria-hidden="true" className="absolute right-5 top-4 hidden font-display text-[40px] leading-none text-gold-400/40 md:block">{n + 1}</span>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-forest-900 md:h-12 md:w-12">
+                  <Icon aria-hidden="true" className="h-5 w-5 text-gold-200 md:h-6 md:w-6" />
                 </span>
-                <h3 className="mt-4 font-display text-[21px] text-forest-900">{title}</h3>
-                <p className="mt-1.5 text-ink-600">{text}</p>
+                <span className="block min-w-0">
+                  <h3 className="font-display text-[19px] text-forest-900 md:mt-4 md:text-[21px]">
+                    <span className="mr-1.5 text-gold-600 md:hidden">{n + 1}.</span>
+                    {title}
+                  </h3>
+                  <p className="mt-1 text-[15px] text-ink-600 md:mt-1.5 md:text-base">{text}</p>
+                </span>
               </li>
             ))}
           </ol>
-          <div className="mt-8 text-center">
-            <a href={wa(GENERIC_MESSAGE)} target="_blank" rel="noopener noreferrer" className="btn-primary px-6" data-wa-source="home-steps">
+          <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+            {ordering && (
+              <Link href="/urunler" className="btn-gold w-full px-6 sm:w-auto">
+                Alışverişe Başla
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </Link>
+            )}
+            <a href={wa(GENERIC_MESSAGE)} target="_blank" rel="noopener noreferrer" className={cn(ordering ? "btn-secondary" : "btn-primary", "w-full px-6 sm:w-auto")} data-wa-source="home-steps">
               <WhatsAppIcon className="h-6 w-6" />
-              WhatsApp’tan Yaz
+              {ordering ? "WhatsApp’tan Sor" : "WhatsApp’tan Yaz"}
             </a>
           </div>
         </div>
@@ -150,7 +173,7 @@ export default async function HomePage() {
               </h2>
               <Ornament className="mt-3" />
               <p className="mt-5 max-w-prose text-ink-900">
-                Keyfi Kapıda; kuruyemiş, kahve, lokum, baharat, çikolata ve şekerleme çeşitlerini Konya Karatay’daki mağazasında bir araya getirir. Ürünleri yerinde görebilir ya da WhatsApp üzerinden doğrudan sorabilirsiniz.
+                Keyfi Kapıda; kuruyemiş, kahve, lokum, baharat, çikolata ve şekerleme çeşitlerini Konya Karatay’daki mağazasında bir araya getirir. {ordering ? "Ürünleri yerinde görebilir, siteden sipariş verip kapınıza getirtebilir ya da WhatsApp üzerinden sorabilirsiniz." : "Ürünleri yerinde görebilir ya da WhatsApp üzerinden doğrudan sorabilirsiniz."}
               </p>
               <div className="mt-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-8">
                 <p className="flex items-start gap-3">
@@ -233,12 +256,12 @@ function CategoryRow({ category: c, products, flip, tinted }: { category: Catego
   const titleId = `home-cat-${c.slug}`;
   const n = Math.min(Math.max(products.length, 1), 3);
   return (
-    <section aria-labelledby={titleId} className={cn("border-t border-line py-12 lg:py-16", tinted ? "bg-cream-100" : "paper")}>
-      <div className="container-site grid gap-5 lg:grid-cols-4 lg:gap-6">
+    <section aria-labelledby={titleId} className={cn("border-t border-line py-8 lg:py-16", tinted ? "bg-cream-100" : "paper")}>
+      <div className="container-site grid gap-4 lg:grid-cols-4 lg:gap-6">
         <Link
           href={`/kategori/${c.slug}`}
           className={cn(
-            "on-dark group relative flex min-h-[190px] flex-col justify-end overflow-hidden rounded-card border border-gold-400/30 shadow-sm transition-shadow hover:shadow-card",
+            "on-dark group relative flex min-h-[96px] flex-col justify-end overflow-hidden sm:min-h-[150px] lg:min-h-[190px] rounded-card border border-gold-400/30 shadow-sm transition-shadow hover:shadow-card",
             TILE_SPAN[n],
             flip && "lg:order-last",
           )}
@@ -251,19 +274,25 @@ function CategoryRow({ category: c, products, flip, tinted }: { category: Catego
             className="!absolute inset-0 h-full w-full transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
           />
           <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-forest-950/95 via-forest-950/60 to-forest-950/10" />
-          <span className={cn("relative block p-5 lg:p-6", n < 3 && "lg:max-w-md lg:p-8")}>
-            <h2 id={titleId} className="font-display text-[26px] font-medium text-white lg:text-[30px]">
+          <span className={cn("relative flex items-end justify-between gap-3 p-4 sm:block sm:p-5 lg:p-6", n < 3 && "lg:max-w-md lg:p-8")}>
+            <h2 id={titleId} className="font-display text-[24px] font-medium leading-tight text-white sm:text-[26px] lg:text-[30px]">
               {c.name}
             </h2>
-            {c.intro && <span className="mt-2 line-clamp-3 block text-sm leading-relaxed text-cream-100/90">{c.intro}</span>}
-            <span className="mt-4 inline-flex items-center gap-1.5 font-semibold text-gold-200">
+            {c.intro && <span className="mt-2 line-clamp-3 hidden text-sm leading-relaxed text-cream-100/90 sm:block">{c.intro}</span>}
+            <span className="inline-flex shrink-0 items-center gap-1.5 font-semibold text-gold-200 sm:mt-4">
               Tümünü gör
               <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </span>
           </span>
         </Link>
-        {/* Mobile shows two products (one full row); desktop shows up to three. */}
-        <ProductGrid products={products} className={cn(GRID_SPAN[n], "[&>li:nth-child(3)]:hidden lg:[&>li:nth-child(3)]:block")} />
+        {/* Phones/tablets: a sideways-swipe row (all products, one row tall); desktop: grid beside the tile. */}
+        <ProductGrid
+          products={products}
+          className={cn(
+            GRID_SPAN[n],
+            "-mx-5 px-5 md:-mx-8 md:px-8 lg:mx-0 lg:px-0 max-lg:flex max-lg:snap-x max-lg:snap-mandatory max-lg:scroll-px-5 md:max-lg:scroll-px-8 max-lg:gap-3 max-lg:overflow-x-auto max-lg:pb-2 max-lg:[scrollbar-width:none] max-lg:[&>li]:w-[min(46%,250px)] max-lg:[&>li]:shrink-0 max-lg:[&>li]:snap-start",
+          )}
+        />
       </div>
     </section>
   );
