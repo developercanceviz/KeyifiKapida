@@ -7,6 +7,7 @@ import { ChevronRight, Heart, Instagram, MapPin, Menu, ShoppingBag, User, X } fr
 import { useFavorites } from "@/components/favorites/FavoritesProvider";
 import { useCart } from "@/components/cart/CartProvider";
 import { useCartDrawer } from "@/components/shop/CartDrawer";
+import { useCartTotal } from "@/components/shop/CartBar";
 import { useDelivery } from "@/components/shop/DeliveryProvider";
 import { formatTry } from "@/lib/catalog/query";
 import { BrandLogo } from "./BrandLogo";
@@ -32,6 +33,7 @@ export function Header({
   const cart = useCart();
   const drawer = useCartDrawer();
   const fav = useFavorites();
+  const cartTotal = useCartTotal();
   const d = useDelivery();
   const a = d.address;
   const ordering = site.orders.enabled;
@@ -147,7 +149,7 @@ export function Header({
           </Link>
           <button type="button" onClick={() => drawer.setOpen(true)} aria-label={cart.count ? `Sepet, ${cart.count} ürün` : "Sepet"} className={cn(iconBtn, "w-9 min-[380px]:w-10 md:w-auto")}>
             <ShoppingBag aria-hidden="true" className="h-5 w-5" />
-            <span className="hidden md:inline">Sepet</span>
+            <span className="hidden tabular-nums md:inline">{cart.count > 0 && cartTotal > 0 ? formatTry(cartTotal) : "Sepet"}</span>
             {cart.count > 0 && <Badge n={cart.count} />}
           </button>
           <a href={whatsappUrl(site.whatsappNumber, GENERIC_MESSAGE)} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp’tan Sor" className={cn(iconBtn, "hidden md:flex")}>

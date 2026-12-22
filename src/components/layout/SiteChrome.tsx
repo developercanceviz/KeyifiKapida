@@ -8,6 +8,7 @@ import { ToastProvider } from "@/components/shop/ToastProvider";
 import { DeliveryProvider } from "@/components/shop/DeliveryProvider";
 import { CartDrawerProvider } from "@/components/shop/CartDrawer";
 import { AddressPicker } from "@/components/shop/AddressPicker";
+import { CartBar } from "@/components/shop/CartBar";
 import { getCategories } from "@/lib/catalog";
 import { getSettings, toPublicInfo } from "@/lib/settings";
 
@@ -28,6 +29,7 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
                   {children}
                 </main>
                 <Footer categories={navCategories} settings={settings} />
+                <CartBar />
                 <AddressPicker />
                 {settings.gaMeasurementId && <CookieConsent gaId={settings.gaMeasurementId} />}
               </CartDrawerProvider>

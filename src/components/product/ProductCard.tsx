@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Minus, Plus, Star } from "lucide-react";
+import { ArrowRight, Minus, Plus, ShoppingBag, Star, Trash2 } from "lucide-react";
 import { useCart } from "@/components/cart/CartProvider";
 import { useSite } from "@/components/layout/SiteProvider";
 import { useAddToCart } from "@/components/shop/useAddToCart";
@@ -56,34 +56,34 @@ export function ProductCard({ product, headingLevel = "h3" }: { product: Product
           </p>
         )}
         <p className={cn("mt-auto pt-2 text-sm font-medium", unavailable ? "text-error" : "text-ink-900")}>{availabilityLabel(product)}</p>
-        <div className="mt-1 flex min-h-[40px] items-center justify-between gap-2">
-          <span aria-hidden="true" className={cn("items-center gap-1 text-sm font-semibold text-forest-900", inCart ? "hidden sm:inline-flex" : "inline-flex")}>
-            İncele <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-          </span>
-          {quick &&
-            (inCart ? (
-              <div role="group" aria-label={`${product.name} ${quick.label} adedi`} className="relative z-10 flex h-10 items-center justify-between rounded-lg border border-forest-900 bg-white max-sm:flex-1">
-                <button type="button" onClick={() => (inCart <= 1 ? cart.remove(product.slug, quick.label) : cart.setQty(product.slug, quick.label, inCart - 1))} aria-label={`${product.name} azalt`} className="flex h-full w-9 items-center justify-center text-forest-900">
-                  <Minus aria-hidden="true" className="h-4 w-4" />
-                </button>
-                <span aria-live="polite" className="w-6 text-center text-sm font-bold tabular-nums text-forest-900">
-                  {inCart}
-                </span>
-                <button type="button" onClick={() => cart.setQty(product.slug, quick.label, Math.min(99, inCart + 1))} aria-label={`${product.name} artır`} className="flex h-full w-9 items-center justify-center text-forest-900">
-                  <Plus aria-hidden="true" className="h-4 w-4" />
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => add(product, quick.label)}
-                aria-label={`${product.name} ${quick.label} sepete ekle`}
-                title={`${quick.label} sepete ekle`}
-                className="relative z-10 flex h-10 w-10 items-center justify-center rounded-lg bg-forest-900 text-cream-50 hover:bg-forest-800"
-              >
-                <Plus aria-hidden="true" className="h-5 w-5" />
+        <div className="mt-2 flex min-h-[40px] items-center">
+          {!quick ? (
+            <span aria-hidden="true" className="inline-flex items-center gap-1 text-sm font-semibold text-forest-900">
+              İncele <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </span>
+          ) : inCart ? (
+            <div role="group" aria-label={`${product.name} ${quick.label} adedi`} className="relative z-10 flex h-10 w-full items-center justify-between rounded-lg border border-forest-900 bg-white">
+              <button type="button" onClick={() => (inCart <= 1 ? cart.remove(product.slug, quick.label) : cart.setQty(product.slug, quick.label, inCart - 1))} aria-label={`${product.name} azalt`} className="flex h-full w-10 items-center justify-center text-forest-900">
+                {inCart <= 1 ? <Trash2 aria-hidden="true" className="h-4 w-4" /> : <Minus aria-hidden="true" className="h-4 w-4" />}
               </button>
-            ))}
+              <span aria-live="polite" className="text-center text-sm font-bold tabular-nums text-forest-900">
+                {inCart}<span className="hidden font-medium text-ink-600 sm:inline"> sepette</span>
+              </span>
+              <button type="button" onClick={() => cart.setQty(product.slug, quick.label, Math.min(99, inCart + 1))} aria-label={`${product.name} artır`} className="flex h-full w-10 items-center justify-center text-forest-900">
+                <Plus aria-hidden="true" className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => add(product, quick.label)}
+              aria-label={`${product.name} ${quick.label} sepete ekle`}
+              className="relative z-10 flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-forest-900 px-2 text-sm font-semibold text-white hover:bg-forest-800"
+            >
+              <ShoppingBag aria-hidden="true" className="h-4 w-4 shrink-0" />
+              Sepete ekle
+            </button>
+          )}
         </div>
       </div>
     </article>
