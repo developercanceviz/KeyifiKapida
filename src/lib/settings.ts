@@ -4,6 +4,15 @@ import { prisma } from "@/lib/db";
 import { CHECKOUT_DOCS, LEGAL_PAGES } from "@/lib/legal/pages";
 import type { PublicZone, ZoneArea } from "@/lib/delivery/shared";
 
+/** Extra home hero slide (admin → Mağaza Bilgileri → Ana sayfa). */
+export interface HeroSlide {
+  image: { src: string; alt: string } | null;
+  title: string;
+  text: string;
+  ctaLabel: string;
+  ctaHref: string;
+}
+
 /** Home gift banner (admin → Mağaza Bilgileri → Ana sayfa). */
 export interface GiftBanner {
   enabled: boolean;
@@ -23,6 +32,10 @@ export interface SiteSettings {
   mapEmbedUrl: string | null;
   openingHours: { days: string; hours: string }[];
   hero: { headline: string; subtitle: string; image: { src: string; alt: string } | null };
+  /** Extra hero slides shown after the first one */
+  /** Home "Taze kavrulmuş" section texts (null = defaults) */
+  roasted: { title: string | null; text: string | null };
+  heroSlides: HeroSlide[];
   aboutStory: string[];
   shopPhotos: { src: string; alt: string }[];
   announcement: string | null;
@@ -154,6 +167,15 @@ export const getSettings = cache(async (): Promise<SiteSettings> => {
     mapUrl: s.mapUrl,
     mapEmbedUrl: s.mapEmbedUrl,
     openingHours: arr<{ days: string; hours: string }>(s.openingHours).filter((h) => h?.days && h?.hours),
+    heroSlides: arr<HeroSlide>(s.heroSlides)
+      .filter((x) => x && typeof x.title === "string" && x.title.trim())
+      .map((x) => ({
+        image: x.image?.src ? { src: x.image.src, alt: x.image.alt ?? "" } : null,
+        title: x.title,
+        text: x.text ?? "",
+        ctaLabel: x.ctaLabel ?? "",
+        ctaHref: x.ctaHref ?? "",
+      })),
     hero: {
       headline: s.heroHeadline,
       subtitle: s.heroSubtitle,
@@ -177,6 +199,7 @@ export const getSettings = cache(async (): Promise<SiteSettings> => {
     google: rating && s.googleReviewCount ? { rating, count: s.googleReviewCount, url: t(s.googleMapsUrl) ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("Keyf-i Kuruyemiş Karatay Konya")}` } : null,
     moods: arr<Mood>(s.moods).filter((m) => m?.title && Array.isArray(m.products)),
     giftBanner: { enabled: s.giftBannerEnabled, title: t(s.giftBannerTitle), text: t(s.giftBannerText) },
+    roasted: { title: t(s.roastedTitle), text: t(s.roastedText) },
     delivery,
     legalPages,
   };

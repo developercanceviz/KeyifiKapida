@@ -185,6 +185,7 @@ export function createMcpServer(key: { id: string; name: string; scope: "READ" |
     status: statusEnum.default("ENQUIRY"),
     featured: z.boolean().default(false),
     giftable: z.boolean().default(false).describe("Hediye sayfasında (/hediye) gösterilsin"),
+    freshRoasted: z.boolean().default(false).describe("Dükkânda taze kavruluyor; ana sayfadaki “Taze kavrulmuş” bölümünde gösterilsin"),
     published: z.boolean().default(true),
     isSample: z.boolean().default(false),
     sortOrder: z.number().int().min(0).default(0),
@@ -202,7 +203,7 @@ export function createMcpServer(key: { id: string; name: string; scope: "READ" |
     "update_product",
     {
       title: "Ürün güncelle",
-      description: "Mevcut ürünü günceller. Yalnızca verilen alanlar değişir. 'variants' veya 'images' verilirse listenin TAMAMI değiştirilir.",
+      description: "Mevcut ürünü günceller. Yalnızca verilen alanlar değişir. 'variants' veya 'images' verilirse listenin TAMAMI değiştirilir. images öğeleri {src, alt, type: image|video|youtube, poster?}; YouTube için type 'youtube' ve src olarak video bağlantısı verilebilir, video dosyaları yalnızca panelden yüklenir.",
       inputSchema: {
         product: z.string().describe("Ürün id'si veya slug'ı"),
         ...Object.fromEntries(Object.entries(productFields).map(([k, v]) => [k, (v as z.ZodTypeAny).optional()])),
@@ -397,7 +398,7 @@ export function createMcpServer(key: { id: string; name: string; scope: "READ" |
     {
       title: "Mağaza bilgilerini güncelle",
       description:
-        "Yalnızca verilen alanları günceller. Alanlar: whatsappNumber (yalnız rakam, 90...), whatsappDisplay, phoneTel, phoneDisplay, instagramHandle, instagramUrl, addressNeighbourhood, addressDistrict, addressCity, addressStreet, mapUrl, mapEmbedUrl, openingHours [{days,hours}], heroHeadline, heroSubtitle, heroImageUrl, heroImageAlt, aboutStory [paragraf], shopPhotos [{src,alt}], announcementText, announcementActive, logoUrl, ordersEnabled, cashOnDelivery, cardOnDelivery, minOrderAmount, deliveryAreaNote, sellerName, taxOffice, taxNumber, sellerAddress, contactEmail, chamberRegistryNo, foodRegistrationNo, etbisNo, etbisUrl. Yasal metinler ve teslimat bölgeleri/saatleri yalnızca yönetim panelinden düzenlenir. Doğrulanmamış adres/saat/telefon/vergi/sicil bilgisi girme.",
+        "Yalnızca verilen alanları günceller. Alanlar: whatsappNumber (yalnız rakam, 90...), whatsappDisplay, phoneTel, phoneDisplay, instagramHandle, instagramUrl, addressNeighbourhood, addressDistrict, addressCity, addressStreet, mapUrl, mapEmbedUrl, openingHours [{days,hours}], heroHeadline, heroSubtitle, heroImageUrl, heroImageAlt (karşılama alanının 1. slaytı), heroSlides [{image:{src,alt}|null, title, text, ctaLabel, ctaHref}] (en fazla 5 ek slayt; liste tamamen değişir), roastedTitle, roastedText (ana sayfa taze kavrulmuş bölümü), aboutStory [paragraf], shopPhotos [{src,alt}], announcementText, announcementActive, logoUrl, ordersEnabled, cashOnDelivery, cardOnDelivery, minOrderAmount, deliveryAreaNote, sellerName, taxOffice, taxNumber, sellerAddress, contactEmail, chamberRegistryNo, foodRegistrationNo, etbisNo, etbisUrl. Yasal metinler ve teslimat bölgeleri/saatleri yalnızca yönetim panelinden düzenlenir. Doğrulanmamış adres/saat/telefon/vergi/sicil bilgisi girme.",
       inputSchema: { settings: z.record(z.unknown()).describe("Güncellenecek alanlar") },
     },
     async ({ settings }) =>

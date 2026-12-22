@@ -10,6 +10,7 @@ import { getActiveCampaigns, getFaqGroups, getSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 import { GENERIC_MESSAGE, whatsappUrl } from "@/lib/whatsapp";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
+import { HeroSlider } from "@/components/home/HeroSlider";
 
 
 export default async function HomePage() {
@@ -25,6 +26,7 @@ export default async function HomePage() {
   // Gift banner pictures: products marked “Hediyelik”, else the ready-made bundles.
   const withImage = all.filter((p) => p.status !== "unavailable" && p.images[0]);
   const giftPics = (withImage.some((p) => p.giftable) ? withImage.filter((p) => p.giftable) : withImage.filter(isBundle)).slice(0, 3);
+  const roasted = all.filter((p) => p.freshRoasted && p.status !== "unavailable").slice(0, 8);
   const faqTeaser = faq.flatMap((g) => g.items).slice(0, 3);
   const heroImage = settings.hero.image;
   const shopPhotos = settings.shopPhotos;
@@ -33,45 +35,47 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* Hero — Option 4: dark forest field, gold arcs, text-safe copy area */}
-      <section aria-labelledby="hero-title" className="on-dark relative overflow-hidden bg-forest-900 text-cream-50">
-        {heroImage && (
-          <>
-            <Image src={heroImage.src} alt={heroImage.alt} fill priority sizes="100vw" quality={80} className="object-cover object-[72%_center]" />
-            {/* Text-safe overlay: solid tint on small screens, left-side gradient on desktop */}
-            <div aria-hidden="true" className="absolute inset-0 bg-forest-950/75 lg:hidden" />
-            <div aria-hidden="true" className="absolute inset-0 hidden bg-gradient-to-r from-forest-950/95 via-forest-950/55 to-transparent lg:block" />
-          </>
-        )}
-        {!heroImage && <HeroDecoration />}
-        <div className="container-site relative grid min-h-[460px] items-center py-14 lg:min-h-[480px] lg:grid-cols-2 lg:py-16">
-          <div className="max-w-xl">
-            <h1 id="hero-title" className="font-display text-[44px] font-medium leading-[1.08] text-cream-50 sm:text-[56px] lg:text-[64px]">
-              {settings.hero.headline}
-            </h1>
-            <Ornament tone="light" wide className="mt-4" />
-            <p className="mt-5 max-w-md text-[17px] leading-relaxed text-cream-100/90">
-              {settings.hero.subtitle}
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:gap-5">
-              <Link href="/urunler" className="btn-gold min-h-[48px] px-7 text-[16px] font-bold">
-                Ürünleri Keşfet
-              </Link>
-              <a href={wa(GENERIC_MESSAGE)} target="_blank" rel="noopener noreferrer" className="btn min-h-[48px] border border-gold-200/80 px-6 text-[16px] font-bold text-cream-50 hover:bg-white/10">
-                <WhatsAppIcon className="h-6 w-6" />
-                WhatsApp’tan Sipariş
-              </a>
-            </div>
+      {/* Hero — dark forest field, photo right, copy left; becomes a slider when admin adds extra slides */}
+      <HeroSlider
+        slides={[
+          { title: settings.hero.headline, text: settings.hero.subtitle, image: heroImage, cta: { label: "Ürünleri Keşfet", href: "/urunler" } },
+          ...settings.heroSlides.map((x) => ({ title: x.title, text: x.text, image: x.image, cta: { label: x.ctaLabel || "Ürünleri Keşfet", href: x.ctaHref || "/urunler" } })),
+        ]}
+        whatsappHref={wa(GENERIC_MESSAGE)}
+        decoration={<HeroDecoration />}
+      />
+
+      {/* Active campaigns (admin → Kampanyalar); hidden when none are running */}
+      {campaigns.length > 0 && <CampaignStrip campaigns={campaigns.slice(0, 2)} more={campaigns.length > 2} />}
+
+      {/* Best sellers (admin → Ürünler → “Çok satan” star) */}
+      <section aria-labelledby="featured-title" className="section-y">
+        <div className="container-site">
+          <SectionHeading id="featured-title" title="Çok Satanlar" lead={ordering ? "Sepete ekleyin, Konya içinde kapınıza gelsin; ödemeyi kapıda yapın." : "Güncel fiyat ve stok bilgisi WhatsApp üzerinden teyit edilir."} />
+          <ProductGrid products={featured} />
+          <div className="mt-10 text-center">
+            <Link href="/urunler" className="btn-secondary">
+              Tüm Ürünleri Gör
+              <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* Six categories immediately below the hero */}
-      <section aria-labelledby="cats-title" className="paper border-b border-line">
-        <div className="container-site py-10 lg:py-14">
-          <h2 id="cats-title" className="sr-only">
-            Kategoriler
-          </h2>
+      {/* Fresh roasted (admin → Ürünler → “Taze kavrulmuş”); hidden when no product is marked */}
+      {roasted.length > 0 && (
+        <section aria-labelledby="roasted-title" className="section-y border-t border-line bg-cream-100">
+          <div className="container-site">
+            <SectionHeading id="roasted-title" title={settings.roasted.title ?? "Bizim Taze Kavrulmuş Kuruyemişler"} lead={settings.roasted.text ?? "Dükkânımızda kendi kavurduğumuz kuruyemişler."} />
+            <ProductGrid products={roasted} />
+          </div>
+        </section>
+      )}
+
+      {/* Categories — below the product sections (client request); also in the header strip and the phone bottom bar */}
+      <section aria-labelledby="cats-title" className="paper border-t border-line">
+        <div className="container-site section-y">
+          <SectionHeading id="cats-title" title="Kategoriler" />
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
             {cats.map((c, i) => {
               // Phones: an odd last tile spans the full row instead of leaving a gap.
@@ -92,23 +96,6 @@ export default async function HomePage() {
               );
             })}
           </ul>
-        </div>
-      </section>
-
-      {/* Active campaigns (admin → Kampanyalar); hidden when none are running */}
-      {campaigns.length > 0 && <CampaignStrip campaigns={campaigns.slice(0, 2)} more={campaigns.length > 2} />}
-
-      {/* Featured products */}
-      <section aria-labelledby="featured-title" className="section-y">
-        <div className="container-site">
-          <SectionHeading id="featured-title" title="Öne Çıkan Ürünler" lead={ordering ? "Sepete ekleyin, Konya içinde kapınıza gelsin; ödemeyi kapıda yapın." : "Güncel fiyat ve stok bilgisi WhatsApp üzerinden teyit edilir."} />
-          <ProductGrid products={featured} />
-          <div className="mt-10 text-center">
-            <Link href="/urunler" className="btn-secondary">
-              Tüm Ürünleri Gör
-              <ArrowRight aria-hidden="true" className="h-4 w-4" />
-            </Link>
-          </div>
         </div>
       </section>
 

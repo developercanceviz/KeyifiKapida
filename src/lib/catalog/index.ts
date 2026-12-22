@@ -1,4 +1,5 @@
 // Server-side catalog access (Prisma). Client components must import from ./query and ./types.
+import type { MediaKind } from "./media";
 import { cache } from "react";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -44,13 +45,16 @@ export function toProduct(p: ProductRow): Product {
     summary: p.summary,
     kind: p.kind ?? undefined,
     variants: p.variants.map((v) => ({ label: v.label, available: v.available, priceTry: v.priceTry == null ? undefined : Number(v.priceTry) })),
-    images: p.images.map((i) => ({ src: i.url, alt: i.alt })),
+    // Cards, cart and banners use photos only; the product page gallery also shows videos.
+    images: p.images.filter((i) => i.kind === "image").map((i) => ({ src: i.url, alt: i.alt })),
+    media: p.images.map((i) => ({ type: i.kind as MediaKind, src: i.url, alt: i.alt, poster: i.poster ?? undefined })),
     ingredients: p.ingredients ?? undefined,
     allergens: p.allergens ?? undefined,
     storage: p.storage ?? undefined,
     status: statusMap[p.status] ?? "enquiry",
     featured: p.featured,
     giftable: p.giftable,
+    freshRoasted: p.freshRoasted,
     isSample: p.isSample,
   };
 }

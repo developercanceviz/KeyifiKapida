@@ -1,3 +1,4 @@
+import type { GalleryItem } from "./media";
 // Client-safe DTOs shared by server pages, client components, admin and MCP.
 
 export type CategoryIcon = "nut" | "coffee" | "dessert" | "leaf" | "cookie" | "candy";
@@ -35,6 +36,8 @@ export interface Product {
   kind?: string;
   variants: ProductVariant[];
   images: { src: string; alt: string }[];
+  /** Product page gallery in admin order: photos, uploaded videos and YouTube links */
+  media?: GalleryItem[];
   ingredients?: string;
   allergens?: string;
   storage?: string;
@@ -42,6 +45,8 @@ export interface Product {
   featured?: boolean;
   /** Listed on the gift page */
   giftable?: boolean;
+  /** Roasted in the shop (home "Taze kavrulmuş" section) */
+  freshRoasted?: boolean;
   isSample: boolean;
   /** Published verified-buyer reviews */
   rating?: { avg: number; count: number };

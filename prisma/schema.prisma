@@ -71,6 +71,8 @@ model Product {
   sortOrder   Int           @default(0)
   /// Shown on the gift page (/hediye)
   giftable    Boolean       @default(false)
+  /// Roasted in the shop; listed in the home "Taze kavrulmuş" section
+  freshRoasted Boolean      @default(false)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
@@ -107,6 +109,10 @@ model ProductImage {
   url       String
   alt       String @default("")
   sortOrder Int    @default(0)
+  /// image | video (uploaded MP4/WebM/MOV) | youtube
+  kind      String @default("image")
+  /// Video cover image (optional)
+  poster    String?
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
@@ -168,6 +174,8 @@ model StoreSettings {
   heroSubtitle         String   @default("Kuruyemişler, kahveler, lokumlar ve baharatlarla Keyf-i Kuruyemiş’te geleneksel lezzetleri keşfedin.")
   heroImageUrl         String?
   heroImageAlt         String?
+  /// Extra hero slides after the first (heroHeadline/heroSubtitle/heroImage): [{ image: {src,alt}, title, text, ctaLabel, ctaHref }]
+  heroSlides           Json     @default("[]")
   /// string[]
   aboutStory           Json     @default("[]")
   /// [{ src, alt }]
@@ -198,6 +206,9 @@ model StoreSettings {
   giftBannerEnabled    Boolean  @default(true)
   giftBannerTitle      String?
   giftBannerText       String?
+  /// Home "Taze kavrulmuş" section (shown when at least one product is marked)
+  roastedTitle         String?
+  roastedText          String?
   bookingDaysAhead     Int      @default(3)
   closedDates          Json     @default("[]")
   // ─── Legal seller information (footer + contracts) ───

@@ -1,6 +1,6 @@
 import { getRawSettings } from "@/lib/admin/services";
 import { listMediaItems } from "@/lib/admin/media";
-import { SettingsForm, type SettingsValues } from "@/components/admin/SettingsForm";
+import { SettingsForm, type HeroSlideValue, type SettingsValues } from "@/components/admin/SettingsForm";
 import { PageTitle } from "@/components/admin/ui";
 import { mailEnabled } from "@/lib/mail";
 import { listSlots, listZones } from "@/lib/delivery/service";
@@ -30,6 +30,13 @@ export default async function StoreSettingsPage() {
     heroHeadline: s.heroHeadline,
     heroSubtitle: s.heroSubtitle,
     heroImage: s.heroImageUrl ? { src: s.heroImageUrl, alt: s.heroImageAlt ?? "" } : null,
+    heroSlides: (Array.isArray(s.heroSlides) ? (s.heroSlides as unknown as HeroSlideValue[]) : []).map((x) => ({
+      image: x.image ?? null,
+      title: x.title ?? "",
+      text: x.text ?? "",
+      ctaLabel: x.ctaLabel ?? "",
+      ctaHref: x.ctaHref ?? "",
+    })),
     aboutStory: arr(s.aboutStory),
     shopPhotos: arr(s.shopPhotos),
     announcementText: s.announcementText ?? "",
@@ -47,6 +54,8 @@ export default async function StoreSettingsPage() {
     giftBannerEnabled: s.giftBannerEnabled,
     giftBannerTitle: s.giftBannerTitle ?? "",
     giftBannerText: s.giftBannerText ?? "",
+    roastedTitle: s.roastedTitle ?? "",
+    roastedText: s.roastedText ?? "",
     orderNotifyEmail: s.orderNotifyEmail ?? "",
     sellerName: s.sellerName ?? "",
     taxOffice: s.taxOffice ?? "",

@@ -85,12 +85,12 @@ export async function saveProductAction(input: svc.ProductInput, id?: string): P
 
 export async function quickProductAction(
   id: string,
-  change: { status?: "AVAILABLE" | "ENQUIRY" | "UNAVAILABLE"; featured?: boolean; published?: boolean; giftable?: boolean },
+  change: { status?: "AVAILABLE" | "ENQUIRY" | "UNAVAILABLE"; featured?: boolean; published?: boolean; giftable?: boolean; freshRoasted?: boolean },
 ): Promise<ActionResult> {
   try {
     const { actor: a } = await actor();
     if (change.status) await svc.setProductAvailability(id, { status: change.status }, a);
-    if (typeof change.featured === "boolean" || typeof change.published === "boolean" || typeof change.giftable === "boolean") {
+    if (typeof change.featured === "boolean" || typeof change.published === "boolean" || typeof change.giftable === "boolean" || typeof change.freshRoasted === "boolean") {
       const current = await svc.getProductAdmin(id);
       if (!current) return { ok: false, error: "Ürün bulunamadı." };
       await svc.saveProduct(
@@ -98,6 +98,7 @@ export async function quickProductAction(
           ...current,
           featured: change.featured ?? current.featured,
           giftable: change.giftable ?? current.giftable,
+          freshRoasted: change.freshRoasted ?? current.freshRoasted,
           published: change.published ?? current.published,
         },
         a,

@@ -37,6 +37,7 @@ export function ProductForm({
     status: product?.status ?? "ENQUIRY",
     featured: product?.featured ?? false,
     giftable: product?.giftable ?? false,
+    freshRoasted: product?.freshRoasted ?? false,
     published: product?.published ?? true,
     isSample: product?.isSample ?? false,
     sortOrder: product?.sortOrder ?? 0,
@@ -193,7 +194,7 @@ export function ProductForm({
           </Card>
 
           <Card title="Görseller">
-            <ImagePicker value={images} onChange={setImages} media={media} />
+            <ImagePicker value={images} onChange={(v) => setImages(v.map((m) => ({ src: m.src, alt: m.alt, type: m.type ?? "image", poster: m.poster ?? null })))} media={media} max={12} label="Görseller ve videolar" allowVideo />
           </Card>
 
           <Card title="Ürün bilgileri" description="Yalnızca etiket veya tedarikçi bilgisiyle doğrulanmış bilgileri girin. Hepsi boşsa sitede “içerik ve alerjen bilgisi henüz eklenmedi, WhatsApp’tan sorun” notu görünür.">
@@ -220,8 +221,9 @@ export function ProductForm({
                 )}
               </Field>
               <Toggle checked={f.published} onChange={(v) => set("published", v)} label="Sitede yayınla" hint="Kapalıysa ürün sitede görünmez." />
-              <Toggle checked={f.featured} onChange={(v) => set("featured", v)} label="Çok satan" hint="Üründe “Çok satan” etiketi çıkar ve ana sayfadaki “Öne Çıkan Ürünler” bölümünde ve aramadaki “Çok satanlar” listesinde gösterilir (en fazla 8)." />
+              <Toggle checked={f.featured} onChange={(v) => set("featured", v)} label="Çok satan" hint="Üründe “Çok satan” etiketi çıkar ve ana sayfadaki “Çok Satanlar” bölümünde ve aramadaki “Çok satanlar” listesinde gösterilir (en fazla 8)." />
               <Toggle checked={f.giftable} onChange={(v) => set("giftable", v)} label="Hediyelik" hint="Ürün “Hediye ve Özel Gün” sayfasında listelenir." />
+              <Toggle checked={f.freshRoasted} onChange={(v) => set("freshRoasted", v)} label="Taze kavrulmuş" hint="Dükkânda kavruluyorsa açın; ana sayfadaki “Taze kavrulmuş” bölümünde gösterilir." />
               <Toggle checked={f.isSample} onChange={(v) => set("isSample", v)} label="Örnek veri" hint="Bilgiler mağazayla doğrulandığında kapatın." />
             </div>
           </Card>

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { ExternalLink, Package, Pencil, Search, Star, Trash2, Gift } from "lucide-react";
+import { ExternalLink, Package, Pencil, Search, Star, Trash2, Flame, Gift } from "lucide-react";
 import type { SerializedProduct } from "@/lib/admin/services";
 import { deleteProductAction, quickProductAction } from "@/app/admin/actions";
 import { normalizeTr } from "@/lib/utils";
@@ -96,7 +96,11 @@ export function ProductsTable({
           return (
             <li key={p.id} className="flex flex-wrap items-center gap-3 px-4 py-3 md:flex-nowrap">
               <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-cream-100">
-                {p.images[0] ? <Image src={p.images[0].src} alt="" fill sizes="56px" className="object-cover" /> : <Package className="m-4 h-6 w-6 text-ink-600" />}
+                {p.images.find((m) => m.type === "image") ? (
+                  <Image src={p.images.find((m) => m.type === "image")!.src} alt="" fill sizes="56px" className="object-cover" />
+                ) : (
+                  <Package className="m-4 h-6 w-6 text-ink-600" />
+                )}
               </span>
               <div className="min-w-0 flex-1">
                 <Link href={`/admin/urunler/${p.id}`} className="font-semibold text-forest-900 hover:underline">
@@ -148,6 +152,16 @@ export function ProductsTable({
                   title={p.giftable ? "Hediyelik" : "Hediyelik yap"}
                 >
                   <Gift className={`h-4 w-4 ${p.giftable ? "text-gold-600" : "text-ink-600"}`} strokeWidth={p.giftable ? 2.5 : 2} />
+                </button>
+                <button
+                  type="button"
+                  className={btn.ghost}
+                  onClick={() => run(() => quickProductAction(p.id, { freshRoasted: !p.freshRoasted }), p.freshRoasted ? "Taze kavrulmuşlardan çıkarıldı." : "Taze kavrulmuş olarak işaretlendi.")}
+                  aria-pressed={p.freshRoasted}
+                  aria-label={p.freshRoasted ? `${p.name} taze kavrulmuşlardan çıkar` : `${p.name} taze kavrulmuş yap`}
+                  title={p.freshRoasted ? "Taze kavrulmuş" : "Taze kavrulmuş yap"}
+                >
+                  <Flame className={`h-4 w-4 ${p.freshRoasted ? "fill-gold-200 text-gold-600" : "text-ink-600"}`} strokeWidth={p.freshRoasted ? 2.5 : 2} />
                 </button>
                 <button
                   type="button"

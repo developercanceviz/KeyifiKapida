@@ -84,7 +84,7 @@ export default async function ProductPage({ params }: { params: { slug: string }
       <div className="container-site py-6 lg:py-10">
         <Breadcrumbs items={crumbs} />
         <div className="mt-3 grid grid-cols-1 gap-5 md:mt-4 md:grid-cols-2 md:gap-8 lg:gap-14">
-          <ProductGallery images={product.images} productName={product.name} icon={cat.icon} />
+          <ProductGallery items={product.media ?? product.images.map((i) => ({ type: "image" as const, ...i }))} productName={product.name} icon={cat.icon} />
 
           <div className="min-w-0">
             <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-gold-600">

@@ -10,6 +10,7 @@ import { prisma } from "@/lib/db";
 import { normalizeTr } from "@/lib/utils";
 import { CATEGORY_ICONS } from "@/lib/catalog/types";
 import { hashPassword } from "@/lib/auth/server";
+import { isOwnVideoUrl, youtubeId, type MediaKind } from "@/lib/catalog/media";
 
 export interface Actor {
   name: string;
@@ -39,6 +40,13 @@ const optText = (max: number) =>
     .nullable()
     .transform((v) => (v && v.trim() ? v.trim() : null));
 const imageRef = z.object({ src: z.string().min(1).max(500), alt: z.string().max(200).default("") });
+/** Product gallery item: image, uploaded video or YouTube link. */
+const mediaRef = imageRef
+  .extend({ type: z.enum(["image", "video", "youtube"]).default("image"), poster: z.string().max(500).nullable().optional() })
+  .superRefine((m, ctx) => {
+    if (m.type === "youtube" && !youtubeId(m.src)) ctx.addIssue({ code: "custom", message: "Geçerli bir YouTube bağlantısı girin." });
+    if (m.type === "video" && !isOwnVideoUrl(m.src)) ctx.addIssue({ code: "custom", message: "Video yönetim panelinden yüklenmelidir." });
+  });
 
 // ─── Products ───────────────────────────────────────────────────────
 
@@ -54,6 +62,7 @@ export const productInput = z.object({
   status: z.enum(["AVAILABLE", "ENQUIRY", "UNAVAILABLE"]).default("ENQUIRY"),
   featured: z.boolean().default(false),
   giftable: z.boolean().default(false),
+  freshRoasted: z.boolean().default(false),
   published: z.boolean().default(true),
   isSample: z.boolean().default(false),
   sortOrder: z.number().int().min(0).max(100000).default(0),
@@ -67,7 +76,7 @@ export const productInput = z.object({
     )
     .max(20)
     .default([]),
-  images: z.array(imageRef).max(12).default([]),
+  images: z.array(mediaRef).max(12).default([]),
 });
 export type ProductInput = z.input<typeof productInput>;
 
@@ -94,11 +103,12 @@ export function serializeProduct(p: AdminProduct) {
     status: p.status,
     featured: p.featured,
     giftable: p.giftable,
+    freshRoasted: p.freshRoasted,
     published: p.published,
     isSample: p.isSample,
     sortOrder: p.sortOrder,
     variants: p.variants.map((v) => ({ label: v.label, available: v.available, priceTry: v.priceTry == null ? null : Number(v.priceTry) })),
-    images: p.images.map((i) => ({ src: i.url, alt: i.alt })),
+    images: p.images.map((i) => ({ src: i.url, alt: i.alt, type: (i.kind as MediaKind) ?? "image", poster: i.poster })),
     updatedAt: p.updatedAt.toISOString(),
   };
 }
@@ -165,12 +175,19 @@ export async function saveProduct(raw: ProductInput, actor: Actor, idOrSlug?: st
     status: input.status,
     featured: input.featured,
     giftable: input.giftable,
+    freshRoasted: input.freshRoasted,
     published: input.published,
     isSample: input.isSample,
     sortOrder: input.sortOrder,
   };
   const variants = input.variants.map((v, i) => ({ label: v.label, available: v.available, priceTry: v.priceTry ?? null, sortOrder: i }));
-  const images = input.images.map((img, i) => ({ url: img.src, alt: img.alt, sortOrder: i }));
+  const images = input.images.map((img, i) => ({
+    url: img.type === "youtube" ? `https://www.youtube.com/watch?v=${youtubeId(img.src)}` : img.src,
+    alt: img.alt,
+    kind: img.type,
+    poster: img.type === "image" ? null : (img.poster ?? null),
+    sortOrder: i,
+  }));
 
   const saved = await prisma.$transaction(async (tx) => {
     if (existing) {
@@ -382,6 +399,22 @@ export const settingsInput = z
     heroSubtitle: z.string().trim().max(300),
     heroImageUrl: optText(500),
     heroImageAlt: optText(200),
+    heroSlides: z
+      .array(
+        z.object({
+          image: imageRef.nullable(),
+          title: z.string().trim().min(3, "Her slaytın bir başlığı olmalı (en az 3 karakter).").max(80),
+          text: z.string().trim().max(300).default(""),
+          ctaLabel: z.string().trim().max(30).default(""),
+          ctaHref: z
+            .string()
+            .trim()
+            .max(300)
+            .default("")
+            .refine((v) => v === "" || /^\/(?!\/)/.test(v) || /^https:\/\//.test(v), "Düğme bağlantısı / ile başlamalı (örn. /hediye) veya https:// olmalı."),
+        }),
+      )
+      .max(5, "En fazla 5 ek slayt eklenebilir."),
     aboutStory: z.array(z.string().trim().min(1).max(1500)).max(10),
     shopPhotos: z.array(imageRef).max(12),
     announcementText: optText(160),
@@ -401,6 +434,8 @@ export const settingsInput = z
     giftBannerEnabled: z.boolean(),
     giftBannerTitle: optText(80),
     giftBannerText: optText(300),
+    roastedTitle: optText(80),
+    roastedText: optText(300),
     orderNotifyEmail: z
       .string()
       .trim()

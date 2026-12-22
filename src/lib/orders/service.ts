@@ -93,7 +93,7 @@ export async function quoteCart(raw: unknown, dest?: QuoteDestination | null, op
   const slugs = Array.from(new Set(items.map((i) => i.slug)));
   const products = await prisma.product.findMany({
     where: { slug: { in: slugs } },
-    include: { category: true, variants: true, images: { orderBy: { sortOrder: "asc" }, take: 1 } },
+    include: { category: true, variants: true, images: { where: { kind: "image" }, orderBy: { sortOrder: "asc" }, take: 1 } },
   });
 
   const lines: QuoteLine[] = items.map((i) => {

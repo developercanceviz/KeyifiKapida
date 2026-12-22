@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { CheckCircle2, Plus, Save, Trash2, Truck, XCircle } from "lucide-react";
+import { ArrowDown, ArrowUp, CheckCircle2, Plus, Save, Trash2, Truck, XCircle } from "lucide-react";
 import { saveSettingsAction } from "@/app/admin/actions";
 import { ImagePicker, SingleImagePicker, type MediaItem } from "./ImagePicker";
 import { Card, Field, TextArea, TextInput, Toggle, btn, useToast } from "./ui";
@@ -25,6 +25,7 @@ export interface SettingsValues {
   heroHeadline: string;
   heroSubtitle: string;
   heroImage: { src: string; alt: string } | null;
+  heroSlides: HeroSlideValue[];
   aboutStory: string[];
   shopPhotos: { src: string; alt: string }[];
   announcementText: string;
@@ -42,6 +43,8 @@ export interface SettingsValues {
   giftBannerEnabled: boolean;
   giftBannerTitle: string;
   giftBannerText: string;
+  roastedTitle: string;
+  roastedText: string;
   orderNotifyEmail: string;
   sellerName: string;
   taxOffice: string;
@@ -128,6 +131,8 @@ export function SettingsForm({ initial, media, mailEnabled, readiness }: { initi
         giftBannerEnabled: v.giftBannerEnabled,
         giftBannerTitle: v.giftBannerTitle,
         giftBannerText: v.giftBannerText,
+        roastedTitle: v.roastedTitle,
+        roastedText: v.roastedText,
         orderNotifyEmail: v.orderNotifyEmail,
         sellerName: v.sellerName,
         taxOffice: v.taxOffice,
@@ -159,6 +164,7 @@ export function SettingsForm({ initial, media, mailEnabled, readiness }: { initi
         heroSubtitle: v.heroSubtitle,
         heroImageUrl: v.heroImage?.src ?? null,
         heroImageAlt: v.heroImage?.alt ?? null,
+        heroSlides: v.heroSlides,
         aboutStory: v.aboutStory.map((p) => p.trim()).filter(Boolean),
         shopPhotos: v.shopPhotos,
         announcementText: v.announcementText,
@@ -272,16 +278,30 @@ export function SettingsForm({ initial, media, mailEnabled, readiness }: { initi
 
       {tab === "anasayfa" && (
         <div className="space-y-6">
-        <Card title="Ana sayfa karşılama alanı">
+        <Card title="Karşılama alanı — 1. slayt" description="Ana sayfanın en üstü. Ek slayt eklerseniz karşılama alanı birkaç saniyede bir kayan bir slayta dönüşür.">
           <div className="grid gap-4">
             <Field label="Başlık">{(id) => <TextInput id={id} value={v.heroHeadline} onChange={(e) => set("heroHeadline", e.target.value)} maxLength={80} required />}</Field>
             <Field label="Alt metin">{(id) => <TextArea id={id} value={v.heroSubtitle} onChange={(e) => set("heroSubtitle", e.target.value)} maxLength={300} />}</Field>
             <SingleImagePicker value={v.heroImage} onChange={(img) => set("heroImage", img)} media={media} label="Karşılama görseli (geniş, sol tarafı koyu tercih edilir)" />
           </div>
         </Card>
+        <HeroSlidesEditor value={v.heroSlides} onChange={(x) => set("heroSlides", x)} media={media} />
+        <Card
+          title="Taze kavrulmuş bölümü"
+          description="“Çok Satanlar”ın hemen altında gösterilir. Ürünler, “Taze kavrulmuş” işaretli olanlardır (Ürünler sayfasındaki alev simgesi veya ürün formu). İşaretli ürün yoksa bölüm görünmez."
+        >
+          <div className="grid gap-4">
+            <Field label="Başlık" hint="Boş bırakılırsa: Bizim Taze Kavrulmuş Kuruyemişler">
+              {(id) => <TextInput id={id} value={v.roastedTitle} maxLength={80} placeholder="Bizim Taze Kavrulmuş Kuruyemişler" onChange={(e) => set("roastedTitle", e.target.value)} />}
+            </Field>
+            <Field label="Metin" hint="Boş bırakılırsa varsayılan metin gösterilir.">
+              {(id) => <TextArea id={id} value={v.roastedText} maxLength={300} placeholder="Dükkânımızda kendi kavurduğumuz kuruyemişler." onChange={(e) => set("roastedText", e.target.value)} />}
+            </Field>
+          </div>
+        </Card>
         <Card
           title="Hediye bölümü"
-          description="“Öne Çıkan Ürünler”in altındaki hediye tanıtımı. Fotoğraflar “Hediyelik” işaretli ürünlerden gelir (Ürünler sayfasındaki hediye simgesi); işaretli ürün yoksa hazır paketler gösterilir."
+          description="“Çok Satanlar”ın altındaki hediye tanıtımı. Fotoğraflar “Hediyelik” işaretli ürünlerden gelir (Ürünler sayfasındaki hediye simgesi); işaretli ürün yoksa hazır paketler gösterilir."
         >
           <div className="grid gap-4">
             <Toggle checked={v.giftBannerEnabled} onChange={(x) => set("giftBannerEnabled", x)} label="Ana sayfada göster" />
@@ -473,6 +493,99 @@ function ReadinessCard({ readiness, v }: { readiness: OrderReadiness; v: Setting
           </li>
         ))}
       </ul>
+    </Card>
+  );
+}
+
+export interface HeroSlideValue {
+  image: { src: string; alt: string } | null;
+  title: string;
+  text: string;
+  ctaLabel: string;
+  ctaHref: string;
+}
+
+const LINK_SUGGESTIONS = [
+  { href: "/urunler", label: "Tüm ürünler" },
+  { href: "/hediye", label: "Hediye ve Özel Gün" },
+  { href: "/kampanyalar", label: "Kampanyalar" },
+  { href: "/kategori/paketler", label: "Keyif Paketleri" },
+];
+
+/** Extra hero slides (2nd, 3rd …): image, title, text and an optional button. */
+function HeroSlidesEditor({ value, onChange, media }: { value: HeroSlideValue[]; onChange: (v: HeroSlideValue[]) => void; media: MediaItem[] }) {
+  const upd = (i: number, patch: Partial<HeroSlideValue>) => onChange(value.map((s, j) => (j === i ? { ...s, ...patch } : s)));
+  const move = (i: number, d: -1 | 1) => {
+    const j = i + d;
+    if (j < 0 || j >= value.length) return;
+    const next = [...value];
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+  };
+  return (
+    <Card
+      title={`Ek slaytlar (${value.length}/5)`}
+      description="Karşılama alanında 1. slayttan sonra gösterilir; 7 saniyede bir geçer, telefonda kaydırılabilir. Görseli geniş ve sol tarafı sade olan fotoğraflar seçin; yazı solda durur."
+      actions={
+        value.length < 5 && (
+          <button type="button" className={btn.secondary} onClick={() => onChange([...value, { image: null, title: "", text: "", ctaLabel: "", ctaHref: "" }])}>
+            <Plus className="h-4 w-4" /> Slayt ekle
+          </button>
+        )
+      }
+    >
+      {value.length === 0 ? (
+        <p className="py-4 text-center text-sm text-ink-600">Ek slayt yok; karşılama alanı tek görsel olarak gösteriliyor.</p>
+      ) : (
+        <ol className="space-y-4">
+          {value.map((s, i) => (
+            <li key={i} className="rounded-lg border border-line p-4">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <b className="text-sm text-forest-900">{i + 2}. slayt</b>
+                <div className="flex">
+                  <button type="button" className={btn.ghost} onClick={() => move(i, -1)} disabled={i === 0} aria-label={`${i + 2}. slaytı yukarı taşı`}>
+                    <ArrowUp className="h-4 w-4" />
+                  </button>
+                  <button type="button" className={btn.ghost} onClick={() => move(i, 1)} disabled={i === value.length - 1} aria-label={`${i + 2}. slaytı aşağı taşı`}>
+                    <ArrowDown className="h-4 w-4" />
+                  </button>
+                  <button type="button" className={`${btn.ghost} text-error`} onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label={`${i + 2}. slaytı sil`}>
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="md:col-span-2">
+                  <SingleImagePicker value={s.image} onChange={(img) => upd(i, { image: img })} media={media} label="Slayt görseli" />
+                </div>
+                <Field label="Başlık" className="md:col-span-2">
+                  {(id) => <TextInput id={id} value={s.title} onChange={(e) => upd(i, { title: e.target.value })} maxLength={80} placeholder="Örn. Bayram paketleri hazır" />}
+                </Field>
+                <Field label="Metin" className="md:col-span-2">
+                  {(id) => <TextArea id={id} value={s.text} onChange={(e) => upd(i, { text: e.target.value })} maxLength={300} />}
+                </Field>
+                <Field label="Düğme yazısı" hint="Boş: “Ürünleri Keşfet”">
+                  {(id) => <TextInput id={id} value={s.ctaLabel} onChange={(e) => upd(i, { ctaLabel: e.target.value })} maxLength={30} placeholder="Ürünleri Keşfet" />}
+                </Field>
+                <Field label="Düğme bağlantısı" hint="Boş: /urunler">
+                  {(id) => (
+                    <>
+                      <TextInput id={id} value={s.ctaHref} onChange={(e) => upd(i, { ctaHref: e.target.value })} maxLength={300} placeholder="/urunler" list={`hero-links-${i}`} />
+                      <datalist id={`hero-links-${i}`}>
+                        {LINK_SUGGESTIONS.map((l) => (
+                          <option key={l.href} value={l.href}>
+                            {l.label}
+                          </option>
+                        ))}
+                      </datalist>
+                    </>
+                  )}
+                </Field>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
     </Card>
   );
 }
