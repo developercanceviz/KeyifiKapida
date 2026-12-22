@@ -51,6 +51,9 @@ export default async function StoreSettingsPage() {
     etbisNo: s.etbisNo ?? "",
     etbisUrl: s.etbisUrl ?? "",
     gaMeasurementId: s.gaMeasurementId ?? "",
+    googleRating: s.googleRating != null ? String(Number(s.googleRating)).replace(".", ",") : "",
+    googleReviewCount: s.googleReviewCount != null ? String(s.googleReviewCount) : "",
+    googleMapsUrl: s.googleMapsUrl ?? "",
   };
   const readiness = {
     zones: zones.length,

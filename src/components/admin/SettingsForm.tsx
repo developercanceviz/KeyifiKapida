@@ -46,6 +46,9 @@ export interface SettingsValues {
   etbisNo: string;
   etbisUrl: string;
   gaMeasurementId: string;
+  googleRating: string;
+  googleReviewCount: string;
+  googleMapsUrl: string;
 }
 
 export interface OrderReadiness {
@@ -92,6 +95,16 @@ export function SettingsForm({ initial, media, mailEnabled, readiness }: { initi
         setTab("yasal");
         return toast("error", "Google Analytics ölçüm kimliği G-XXXXXXX biçiminde olmalı.");
       }
+      const rating = v.googleRating.trim() ? Number(v.googleRating.trim().replace(",", ".")) : null;
+      const reviewCount = v.googleReviewCount.trim() ? Number(v.googleReviewCount.trim().replace(/\D/g, "")) : null;
+      if (rating !== null && !(rating >= 1 && rating <= 5)) {
+        setTab("konum");
+        return toast("error", "Google puanı 1 ile 5 arasında olmalı (örn. 4,8).");
+      }
+      if (rating !== null && !reviewCount) {
+        setTab("konum");
+        return toast("error", "Google puanı için yorum sayısını da girin.");
+      }
       if (v.ordersEnabled && !v.cashOnDelivery && !v.cardOnDelivery) {
         setTab("siparis");
         return toast("error", "Online sipariş açıkken en az bir ödeme yöntemi seçili olmalı.");
@@ -113,6 +126,9 @@ export function SettingsForm({ initial, media, mailEnabled, readiness }: { initi
         etbisNo: v.etbisNo,
         etbisUrl: v.etbisUrl,
         gaMeasurementId: v.gaMeasurementId.trim().toUpperCase(),
+        googleRating: rating === null ? null : Math.round(rating * 10) / 10,
+        googleReviewCount: rating === null ? null : reviewCount,
+        googleMapsUrl: v.googleMapsUrl,
         whatsappNumber: v.whatsappNumber.replace(/\D/g, ""),
         whatsappDisplay: v.whatsappDisplay,
         phoneTel: v.phoneTel.replace(/[^\d+]/g, ""),
@@ -221,6 +237,22 @@ export function SettingsForm({ initial, media, mailEnabled, readiness }: { initi
             <button type="button" className={`${btn.secondary} mt-3`} onClick={() => set("openingHours", [...v.openingHours, { days: "", hours: "" }])}>
               <Plus className="h-4 w-4" /> Satır ekle
             </button>
+          </Card>
+          <Card
+            title="Google puanı"
+            description="Sitenin üst şeridinde “Google’da 4,8 ★” olarak görünür. Google işletme profilinizdeki puanı ve yorum sayısını yazın; puan alanını boş bırakırsanız sitede gösterilmez."
+          >
+            <div className="grid gap-4 md:grid-cols-3">
+              <Field label="Google puanı" hint="1–5 arası, örn. 4,8">
+                {(id) => <TextInput id={id} inputMode="decimal" value={v.googleRating} placeholder="4,8" onChange={(e) => set("googleRating", e.target.value)} />}
+              </Field>
+              <Field label="Yorum sayısı" hint="Google’daki toplam yorum">
+                {(id) => <TextInput id={id} inputMode="numeric" value={v.googleReviewCount} placeholder="19" onChange={(e) => set("googleReviewCount", e.target.value)} />}
+              </Field>
+              <Field label="Google yorumları bağlantısı" hint="İsteğe bağlı; puana tıklayınca açılır.">
+                {(id) => <TextInput id={id} type="url" value={v.googleMapsUrl} placeholder="https://maps.google.com/…" onChange={(e) => set("googleMapsUrl", e.target.value)} />}
+              </Field>
+            </div>
           </Card>
         </div>
       )}

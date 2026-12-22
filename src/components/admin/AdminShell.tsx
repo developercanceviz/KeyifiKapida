@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { NewOrderBanner, OrderAlertToggle, useOrderAlert } from "./OrderAlert";
 import { useState } from "react";
 import {
   LayoutDashboard,
@@ -60,6 +61,7 @@ export function AdminShell({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const alert = useOrderAlert(pendingOrders);
   const items = user.role === "OWNER" ? [...NAV, ...OWNER_NAV] : NAV;
   const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
 
@@ -78,9 +80,9 @@ export function AdminShell({
         >
           <Icon className="h-[18px] w-[18px]" aria-hidden />
           {label}
-          {href === "/admin/siparisler" && pendingOrders > 0 && (
-            <span className="ml-auto rounded-full bg-error px-2 py-0.5 text-xs font-bold text-white" aria-label={`${pendingOrders} onay bekleyen sipariş`}>
-              {pendingOrders}
+          {href === "/admin/siparisler" && alert.pending > 0 && (
+            <span className="ml-auto rounded-full bg-error px-2 py-0.5 text-xs font-bold text-white" aria-label={`${alert.pending} onay bekleyen sipariş`}>
+              {alert.pending}
             </span>
           )}
         </Link>
@@ -90,6 +92,7 @@ export function AdminShell({
 
   const footer = (
     <div className="border-t border-forest-800 p-3">
+      <OrderAlertToggle enabled={alert.enabled} onToggle={alert.toggle} dark />
       <Link href="/admin/hesap" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-cream-100/85 hover:bg-forest-800">
         <UserCog className="h-[18px] w-[18px]" aria-hidden />
         <span className="min-w-0 flex-1">
@@ -151,6 +154,7 @@ export function AdminShell({
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-8 md:py-8">{children}</main>
         </div>
       </div>
+      <NewOrderBanner orders={alert.fresh} onDismiss={alert.dismiss} />
     </ToastProvider>
   );
 }

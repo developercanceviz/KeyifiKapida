@@ -219,7 +219,7 @@ export function ProductForm({
                 )}
               </Field>
               <Toggle checked={f.published} onChange={(v) => set("published", v)} label="Sitede yayınla" hint="Kapalıysa ürün sitede görünmez." />
-              <Toggle checked={f.featured} onChange={(v) => set("featured", v)} label="Çok satan" hint="Üründe “Çok satan” etiketi çıkar ve ana sayfadaki “Çok satanlar” bölümünde gösterilir (en fazla 8)." />
+              <Toggle checked={f.featured} onChange={(v) => set("featured", v)} label="Çok satan" hint="Üründe “Çok satan” etiketi çıkar ve ana sayfadaki “Öne Çıkan Ürünler” bölümünde ve aramadaki “Çok satanlar” listesinde gösterilir (en fazla 8)." />
               <Toggle checked={f.isSample} onChange={(v) => set("isSample", v)} label="Örnek veri" hint="Bilgiler mağazayla doğrulandığında kapatın." />
             </div>
           </Card>

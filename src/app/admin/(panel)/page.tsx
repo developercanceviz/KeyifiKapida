@@ -38,7 +38,8 @@ const ENTITY_LABELS: Record<string, string> = {
 
 export default async function DashboardPage() {
   const since30 = new Date(Date.now() - 30 * 86400000);
-  const [s, daily, pending, orders30, delivered30, settings, localAdmins, legal] = await Promise.all([
+  const since7 = new Date(Date.now() - 7 * 86400000);
+  const [s, daily, pending, orders30, delivered30, settings, localAdmins, legal, openAlerts, newReviews, lowReviews] = await Promise.all([
     dashboardStats(30),
     enquiryDaily(30),
     listOrders({ status: "PENDING", take: 6 }),
@@ -47,11 +48,20 @@ export default async function DashboardPage() {
     getSettings(),
     prisma.adminUser.count({ where: { isActive: true, email: { endsWith: ".local" } } }),
     listLegalPages(),
+    prisma.stockAlert.findMany({ where: { notifiedAt: null }, select: { product: { select: { name: true, status: true } } } }),
+    prisma.productReview.count({ where: { createdAt: { gte: since7 } } }),
+    prisma.productReview.count({ where: { createdAt: { gte: since7 }, rating: { lte: 2 }, isPublished: true } }),
   ]);
+  // "Gelince haber ver" requests not answered yet; flag the ones whose product is back on sale.
+  const backInStock = openAlerts.filter((a) => a.product.status !== "UNAVAILABLE").length;
   const emptyLegal = legal.filter((p) => !p.sections.length);
   const max = Math.max(1, ...daily.map((d) => d.count));
 
   const todo = [
+    backInStock > 0 && { text: `${backInStock} “Gelince haber ver” talebinin ürünü yeniden satışta. Müşterilere haber verin.`, href: "/admin/yorumlar" },
+    openAlerts.length > backInStock && { text: `${openAlerts.length - backInStock} müşteri tükenen bir ürün için “Gelince haber ver” talebi bıraktı.`, href: "/admin/yorumlar" },
+    lowReviews > 0 && { text: `Son 7 günde ${lowReviews} düşük puanlı (1–2 ★) yorum geldi. Okuyup gerekirse müşteriyle iletişime geçin.`, href: "/admin/yorumlar" },
+    newReviews > lowReviews && { text: `Son 7 günde ${newReviews} yeni müşteri yorumu geldi.`, href: "/admin/yorumlar" },
     s.sample > 0 && { text: `${s.sample} ürün hâlâ “örnek veri”. Gerçek ad, gramaj ve bilgileri onaylayın.`, href: "/admin/urunler?ornek=1" },
     s.missingAllergen > 0 && { text: `${s.missingAllergen} yayındaki üründe alerjen bilgisi boş.`, href: "/admin/urunler" },
     s.draftFaq > 0 && { text: `${s.draftFaq} SSS cevabı onay bekliyor (sitede görünmez).`, href: "/admin/sss" },
