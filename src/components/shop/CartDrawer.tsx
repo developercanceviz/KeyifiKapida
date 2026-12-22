@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { createContext, useContext, useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ChevronRight, MapPin, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/cart/CartProvider";
 import { useQuote } from "@/components/cart/useQuote";
@@ -38,6 +38,13 @@ export function CartContents({ page = false }: { page?: boolean }) {
   const site = useSite();
   const cart = useCart();
   const delivery = useDelivery();
+  const router = useRouter();
+  const drawer = useCartDrawer();
+  // The picker is its own panel: close the drawer first so it is not hidden behind it.
+  const pickAddress = (then?: () => void) => {
+    drawer.setOpen(false);
+    delivery.openPicker(then);
+  };
   const a = delivery.address;
   const { quote, loading } = useQuote(a ? { district: a.district, neighbourhood: a.neighbourhood } : null);
   const Title = page ? "h2" : "h2";
@@ -121,7 +128,7 @@ export function CartContents({ page = false }: { page?: boolean }) {
           );
         })}
       </ul>
-      <button type="button" onClick={() => delivery.openPicker()} className="flex w-full items-center gap-3 border-b border-line py-3 text-left">
+      <button type="button" onClick={() => pickAddress(page ? undefined : () => drawer.setOpen(true))} className="flex w-full items-center gap-3 border-b border-line py-3 text-left">
         <MapPin aria-hidden="true" className="h-5 w-5 shrink-0 text-forest-800" />
         <span className="min-w-0 flex-1">
           <b className="block text-forest-900">{a ? `${a.title} · ${a.neighbourhood} Mah.` : "Teslimat adresi seçin"}</b>
@@ -148,9 +155,23 @@ export function CartContents({ page = false }: { page?: boolean }) {
         <Link href="/siparis" className="btn-gold mt-3 w-full min-h-[50px]">
           Siparişe geç
         </Link>
+      ) : !a ? (
+        // No address yet: keep the button active and ask for the address first.
+        <button type="button" onClick={() => pickAddress(() => router.push("/siparis"))} className="btn-gold mt-3 w-full min-h-[50px]">
+          <MapPin aria-hidden="true" className="h-5 w-5" />
+          Adres seçip siparişe geç
+        </button>
       ) : (
         <button type="button" disabled className={cn("btn mt-3 w-full min-h-[50px] bg-line text-ink-600 opacity-100")}>
-          Siparişe geç
+          {loading || !quote
+            ? "Hesaplanıyor…"
+            : !zone || quote.outOfArea
+              ? "Teslimat bölgesi dışında"
+              : quote.minOrderShortfall != null
+                ? `${formatTry(quote.minOrderShortfall)} daha ekleyin`
+                : problems.length
+                  ? "Sepetteki ürünleri kontrol edin"
+                  : "Siparişe geç"}
         </button>
       )}
       <p className="mt-1.5 text-center text-[13px] text-ink-600">Üye olmadan da sipariş verebilirsiniz.</p>

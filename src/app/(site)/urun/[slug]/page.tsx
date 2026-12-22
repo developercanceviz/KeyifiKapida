@@ -79,14 +79,14 @@ export default async function ProductPage({ params }: { params: { slug: string }
   }
 
   return (
-    <div className="pb-28 md:pb-0">
+    <div className="pb-24 md:pb-0">
       {breadcrumbLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />}
       <div className="container-site py-6 lg:py-10">
         <Breadcrumbs items={crumbs} />
-        <div className="mt-4 grid gap-8 md:grid-cols-2 lg:gap-14">
+        <div className="mt-3 grid grid-cols-1 gap-5 md:mt-4 md:grid-cols-2 md:gap-8 lg:gap-14">
           <ProductGallery images={product.images} productName={product.name} icon={cat.icon} />
 
-          <div>
+          <div className="min-w-0">
             <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-gold-600">
               <Link href={`/kategori/${cat.slug}`} className="underline-offset-4 hover:underline">
                 {cat.name}
@@ -94,7 +94,7 @@ export default async function ProductPage({ params }: { params: { slug: string }
               {product.isSample && <SampleBadge />}
             </p>
             <div className="mt-2 flex items-start justify-between gap-3">
-              <h1 className="font-display text-[32px] font-medium text-forest-900 lg:text-[44px]">{product.name}</h1>
+              <h1 className="font-display text-[28px] font-medium leading-tight text-forest-900 sm:text-[32px] lg:text-[44px]">{product.name}</h1>
               <FavoriteButton slug={product.slug} name={product.name} className="static mt-1 shrink-0 border border-line" />
             </div>
             <Ornament className="mt-3" />

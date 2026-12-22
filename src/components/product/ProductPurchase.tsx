@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Check, Info, Minus, Plus, ShoppingBag } from "lucide-react";
+import { useCart } from "@/components/cart/CartProvider";
+import { useCartDrawer } from "@/components/shop/CartDrawer";
 import { useAddToCart } from "@/components/shop/useAddToCart";
 import { formatTry } from "@/lib/catalog/query";
 import { perKgLabel } from "@/lib/catalog/unit-price";
@@ -25,6 +27,8 @@ export function ProductPurchase({ product }: { product: Product }) {
   const priced = product.variants.filter((v) => v.available && typeof v.priceTry === "number");
   const cheapest = priced.length ? priced.reduce((a, b) => (b.priceTry! < a.priceTry! ? b : a)) : null;
   const add = useAddToCart();
+  const cart = useCart();
+  const drawer = useCartDrawer();
   // "Sepete Ekle" only for options that have a price and are in stock.
   const orderable = (v: { available: boolean; priceTry?: number }) => v.available && typeof v.priceTry === "number";
   const canOrder = site.orders.enabled && product.status !== "unavailable" && product.variants.some(orderable);
@@ -82,7 +86,7 @@ export function ProductPurchase({ product }: { product: Product }) {
       {product.variants.length > 0 && (
         <fieldset className="mt-6">
           <legend className="mb-3 text-sm font-semibold text-ink-900">Gramaj seçimi</legend>
-          <div role="radiogroup" aria-label="Gramaj" className="flex flex-wrap gap-2">
+          <div role="radiogroup" aria-label="Gramaj" className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
             {product.variants.map((v, i) => {
               const isSel = i === selected;
               const tabbable = isSel || (selected < 0 && i === firstAvailable);
@@ -102,15 +106,15 @@ export function ProductPurchase({ product }: { product: Product }) {
                   }}
                   onKeyDown={(e) => onRadioKey(e, i)}
                   className={cn(
-                    "inline-flex min-h-[44px] min-w-[76px] items-center justify-center gap-1.5 rounded-lg border px-4 text-[15px] font-semibold transition-colors",
+                    "relative inline-flex min-h-[56px] min-w-0 flex-col items-center justify-center rounded-lg border px-2 text-[15px] font-semibold leading-tight transition-colors sm:min-h-[44px] sm:min-w-[76px] sm:flex-row sm:gap-1.5 sm:px-4",
                     isSel && "border-forest-900 bg-forest-900 text-white",
                     !isSel && v.available && "border-line bg-white text-forest-900 hover:border-forest-900",
                     !v.available && "cursor-not-allowed border-dashed border-line bg-cream-100 text-ink-600 line-through",
                   )}
                 >
-                  {isSel && <Check aria-hidden="true" className="h-4 w-4" />}
+                  {isSel && <Check aria-hidden="true" className="absolute right-1.5 top-1.5 h-3.5 w-3.5 sm:static sm:h-4 sm:w-4" />}
                   {v.label}
-                  {v.available && typeof v.priceTry === "number" && <span className={cn("text-xs font-medium", isSel ? "text-cream-100" : "text-ink-600")}>· {formatTry(v.priceTry)}</span>}
+                  {v.available && typeof v.priceTry === "number" && <span className={cn("mt-0.5 text-xs font-medium sm:mt-0", isSel ? "text-cream-100" : "text-ink-600")}><span className="hidden sm:inline">· </span>{formatTry(v.priceTry)}</span>}
                   {!v.available && <span className="sr-only"> (şu anda seçilemiyor)</span>}
                 </button>
               );
@@ -140,46 +144,48 @@ export function ProductPurchase({ product }: { product: Product }) {
       {showAdd && (
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <QtyStepper value={qty} onChange={setQty} />
-          <button type="button" onClick={addToCart} className="btn-gold min-h-[48px] flex-1 px-6 text-[16px] font-bold">
-            <ShoppingBag aria-hidden="true" className="h-5 w-5" />
+          <button type="button" onClick={addToCart} className="btn-gold min-h-[48px] flex-1 whitespace-nowrap px-4 text-[16px] font-bold sm:px-6">
+            <ShoppingBag aria-hidden="true" className="hidden h-5 w-5 min-[380px]:block" />
             Sepete Ekle
           </button>
         </div>
       )}
 
-      <div className="mt-3 hidden md:block">
+      <div className="mt-3">
         <WhatsAppCta href={href} product={product.slug} variant={variant?.label} secondary={showAdd} />
         <MessagePreview message={message} />
       </div>
 
-      {/* Mobile sticky CTA */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-cream-50/95 px-5 pt-3 backdrop-blur md:hidden" style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
-        {showAdd ? (
-          <div className="flex gap-2">
-            <button type="button" onClick={addToCart} className="btn-gold min-h-[48px] flex-1 text-[16px] font-bold">
-              <ShoppingBag aria-hidden="true" className="h-5 w-5" />
-              {variant ? `Sepete Ekle · ${variant.label}` : "Sepete Ekle"}
+      {/* Phones: one bottom bar — chosen gram + price, Sepete Ekle, cart */}
+      {showAdd && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-3 pt-2.5 shadow-[0_-6px_20px_rgba(7,31,26,.10)] backdrop-blur md:hidden" style={{ paddingBottom: "max(10px, env(safe-area-inset-bottom))" }}>
+          <div className="flex items-center gap-2.5">
+            <div className="min-w-0 shrink-0 leading-tight">
+              <span className="block text-xs text-ink-600">{variant ? variant.label : "Gramaj seçin"}</span>
+              <span className="block whitespace-nowrap text-[15px] font-bold tabular-nums text-forest-900 min-[380px]:text-[17px]">
+                {variant?.priceTry !== undefined ? formatTry(variant.priceTry * qty) : cheapest ? `${formatTry(cheapest.priceTry!)}’den` : ""}
+              </span>
+            </div>
+            <button type="button" onClick={addToCart} className="btn-gold min-h-[48px] min-w-0 flex-1 whitespace-nowrap px-2 text-[15px] font-bold min-[380px]:px-3 min-[380px]:text-[16px]">
+              <ShoppingBag aria-hidden="true" className="hidden h-5 w-5 shrink-0 min-[380px]:block" />
+              Sepete Ekle
             </button>
-            <a
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-wa-source="urun"
-              data-wa-product={product.slug}
-              data-wa-variant={variant?.label}
-              aria-label="WhatsApp’tan sor (yeni sekmede açılır)"
-              className="btn-secondary min-h-[48px] w-14 shrink-0 px-0"
-            >
-              <WhatsAppIcon className="h-6 w-6" />
-            </a>
+            {cart.count > 0 && (
+              <button
+                type="button"
+                onClick={() => drawer.setOpen(true)}
+                aria-label={`Sepete git, ${cart.count} ürün`}
+                className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-forest-900 text-white"
+              >
+                <ShoppingBag aria-hidden="true" className="h-5 w-5" />
+                <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-gold-400 px-1 text-[11px] font-bold text-forest-950">
+                  {cart.count > 99 ? "99+" : cart.count}
+                </span>
+              </button>
+            )}
           </div>
-        ) : (
-          <WhatsAppCta href={href} product={product.slug} variant={variant?.label} label={variant ? `WhatsApp’tan Sor · ${variant.label}` : undefined} />
-        )}
-      </div>
-      <div className="md:hidden">
-        <MessagePreview message={message} />
-      </div>
+        </div>
+      )}
     </div>
   );
 }

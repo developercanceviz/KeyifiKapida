@@ -21,7 +21,7 @@ export function CartBar() {
   const drawer = useCartDrawer();
   const total = useCartTotal();
   const pathname = usePathname();
-  const hidden = !cart.ready || cart.count === 0 || pathname === "/sepet" || pathname.startsWith("/siparis") || pathname.startsWith("/hesabim");
+  const hidden = !cart.ready || cart.count === 0 || pathname === "/sepet" || pathname.startsWith("/urun/") || pathname.startsWith("/siparis") || pathname.startsWith("/hesabim");
   if (hidden) return null;
   return (
     <>

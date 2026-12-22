@@ -20,7 +20,7 @@ export function ProductGallery({
   const [active, setActive] = useState(0);
 
   if (images.length === 0) {
-    return <ImageSlot icon={icon ? categoryIcons[icon] : undefined} className="aspect-[4/5] w-full rounded-panel border border-line" />;
+    return <ImageSlot icon={icon ? categoryIcons[icon] : undefined} className="aspect-[4/3] w-full rounded-panel border border-line md:aspect-[4/5]" />;
   }
 
   const onKey = (e: React.KeyboardEvent) => {
@@ -39,7 +39,7 @@ export function ProductGallery({
         image={images[active]}
         priority
         sizes="(max-width: 1024px) 100vw, 55vw"
-        className="aspect-[4/5] w-full rounded-panel border border-line"
+        className="aspect-[4/3] w-full rounded-panel border border-line md:aspect-[4/5]"
       />
       {images.length > 1 && (
         <div role="group" aria-label={`${productName} görselleri`} onKeyDown={onKey} className="flex gap-2 overflow-x-auto pb-1">
@@ -51,7 +51,7 @@ export function ProductGallery({
               aria-pressed={i === active}
               aria-label={`Görsel ${i + 1}: ${img.alt}`}
               className={cn(
-                "relative h-20 w-16 shrink-0 overflow-hidden rounded-lg border",
+                "relative h-16 w-16 shrink-0 md:h-20 overflow-hidden rounded-lg border",
                 i === active ? "border-2 border-forest-900" : "border-line hover:border-ink-600",
               )}
             >
