@@ -1,9 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { MapPin, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { deleteAddressAction, saveAddressAction } from "@/app/shop-actions";
+import { useSite } from "@/components/layout/SiteProvider";
+import { deliveryDistricts, norm } from "@/lib/delivery/shared";
 import { FormError, FormField, FormNotice, inputCls } from "./form";
 
 export interface SavedAddress {
@@ -123,6 +125,12 @@ function AddressEditor({
   error: string | null;
 }) {
   const [v, setV] = useState({ ...EMPTY, ...initial });
+  // İlçe / mahalle come from the shop's delivery list only.
+  const site = useSite();
+  const districts = useMemo(() => deliveryDistricts(site.delivery.zones), [site.delivery]);
+  const dist = districts.find((x) => norm(x.district) === norm(v.district));
+  const hoods = dist?.neighbourhoods ?? [];
+  const hoodValue = hoods.find((n) => norm(n) === norm(v.neighbourhood)) ?? "";
   const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setV((s) => ({ ...s, [k]: e.target.value }));
   return (
     <form
@@ -144,9 +152,27 @@ function AddressEditor({
       </fieldset>
       <FormField label="Alıcı ad soyad">{(id) => <input id={id} value={v.fullName} onChange={set("fullName")} autoComplete="name" required minLength={3} className={inputCls} />}</FormField>
       <FormField label="Telefon">{(id) => <input id={id} value={v.phone} onChange={set("phone")} type="tel" inputMode="tel" autoComplete="tel" required className={inputCls} />}</FormField>
-      <FormField label="İl">{(id) => <input id={id} value={v.city} onChange={set("city")} autoComplete="address-level1" required className={inputCls} />}</FormField>
-      <FormField label="İlçe">{(id) => <input id={id} value={v.district} onChange={set("district")} autoComplete="address-level2" required className={inputCls} />}</FormField>
-      <FormField label="Mahalle">{(id) => <input id={id} value={v.neighbourhood} onChange={set("neighbourhood")} required className={inputCls} />}</FormField>
+      <FormField label="İl">{(id) => <input id={id} value="Konya" readOnly className={`${inputCls} bg-cream-100`} />}</FormField>
+      <FormField label="İlçe">
+        {(id) => (
+          <select id={id} value={dist?.district ?? ""} onChange={(e) => setV((s) => ({ ...s, city: "Konya", district: e.target.value, neighbourhood: "" }))} required className={inputCls}>
+            <option value="">İlçe seçin</option>
+            {districts.map((x) => (
+              <option key={x.district}>{x.district}</option>
+            ))}
+          </select>
+        )}
+      </FormField>
+      <FormField label="Mahalle" hint="Listede yalnızca teslimat yaptığımız mahalleler var.">
+        {(id, d) => (
+          <select id={id} value={hoodValue} onChange={(e) => setV((s) => ({ ...s, neighbourhood: e.target.value }))} required disabled={!dist} aria-describedby={d} className={inputCls}>
+            <option value="">{dist ? "Mahalle seçin" : "Önce ilçe seçin"}</option>
+            {hoods.map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </select>
+        )}
+      </FormField>
       <FormField label="Cadde / sokak" className="sm:col-span-2">{(id) => <input id={id} value={v.street} onChange={set("street")} autoComplete="address-line1" required={!v.line} className={inputCls} />}</FormField>
       <div className="grid grid-cols-3 gap-3 sm:col-span-2">
         <FormField label="Bina no">{(id) => <input id={id} value={v.buildingNo} onChange={set("buildingNo")} required={!!v.street} className={inputCls} />}</FormField>

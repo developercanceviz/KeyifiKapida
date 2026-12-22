@@ -2,7 +2,7 @@
 
 export interface ZoneArea {
   district: string;
-  /** Empty = the whole district */
+  /** Served neighbourhoods (required; an empty list serves nothing) */
   neighbourhoods: string[];
 }
 
@@ -45,37 +45,30 @@ export const norm = (s: string) =>
     .trim();
 
 /**
- * Finds the zone for a district + neighbourhood. A zone that lists the
- * neighbourhood wins over one that covers the whole district.
+ * Finds the zone for a district + neighbourhood. Only neighbourhoods the
+ * admin listed are served: an area without a neighbourhood list matches nothing.
  */
 export function matchZone<Z extends { areas: ZoneArea[] }>(zones: Z[], district: string, neighbourhood: string): Z | null {
   const d = norm(district);
   const n = norm(neighbourhood);
-  if (!d) return null;
-  let whole: Z | null = null;
-  for (const z of zones) {
-    for (const a of z.areas) {
-      if (norm(a.district) !== d) continue;
-      if (a.neighbourhoods.length === 0) whole ??= z;
-      else if (n && a.neighbourhoods.some((x) => norm(x) === n)) return z;
-    }
-  }
-  return whole;
+  if (!d || !n) return null;
+  for (const z of zones) for (const a of z.areas) if (norm(a.district) === d && a.neighbourhoods.some((x) => norm(x) === n)) return z;
+  return null;
 }
 
-/** Districts that have at least one zone, with their neighbourhood list (empty = any neighbourhood). */
-export function deliveryDistricts(zones: { areas: ZoneArea[] }[]): { district: string; neighbourhoods: string[]; whole: boolean }[] {
-  const map = new Map<string, { district: string; neighbourhoods: Set<string>; whole: boolean }>();
+/** Districts with their listed (served) neighbourhoods, alphabetically. Districts without a list are left out. */
+export function deliveryDistricts(zones: { areas: ZoneArea[] }[]): { district: string; neighbourhoods: string[] }[] {
+  const map = new Map<string, { district: string; neighbourhoods: Map<string, string> }>();
   for (const z of zones)
     for (const a of z.areas) {
+      if (a.neighbourhoods.length === 0) continue;
       const k = norm(a.district);
-      const e = map.get(k) ?? { district: a.district.trim(), neighbourhoods: new Set<string>(), whole: false };
-      if (a.neighbourhoods.length === 0) e.whole = true;
-      a.neighbourhoods.forEach((n) => e.neighbourhoods.add(n.trim()));
+      const e = map.get(k) ?? { district: a.district.trim(), neighbourhoods: new Map<string, string>() };
+      a.neighbourhoods.forEach((n) => e.neighbourhoods.has(norm(n)) || e.neighbourhoods.set(norm(n), n.trim()));
       map.set(k, e);
     }
   return Array.from(map.values())
-    .map((e) => ({ district: e.district, whole: e.whole, neighbourhoods: Array.from(e.neighbourhoods).sort((a, b) => a.localeCompare(b, "tr")) }))
+    .map((e) => ({ district: e.district, neighbourhoods: Array.from(e.neighbourhoods.values()).sort((a, b) => a.localeCompare(b, "tr")) }))
     .sort((a, b) => a.district.localeCompare(b.district, "tr"));
 }
 

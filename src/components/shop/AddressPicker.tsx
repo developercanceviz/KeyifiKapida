@@ -31,7 +31,7 @@ export function AddressPicker() {
   const toast = useToast();
   const [step, setStep] = useState<Step>("start");
   const [district, setDistrict] = useState("");
-  const [search, setSearch] = useState("");
+  const [hood, setHood] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [locNote, setLocNote] = useState<string | null>(null);
@@ -45,30 +45,14 @@ export function AddressPicker() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d.pickerOpen]);
 
-  const districts = useMemo(() => {
-    const open = deliveryDistricts(site.delivery.zones);
-    const closed = deliveryDistricts([{ areas: site.delivery.closed }]);
-    const map = new Map<string, { district: string; whole: boolean; hoods: Set<string> }>();
-    for (const x of [...open, ...closed]) {
-      const e = map.get(norm(x.district)) ?? { district: x.district, whole: false, hoods: new Set<string>() };
-      if (open.includes(x) && x.whole) e.whole = true;
-      x.neighbourhoods.forEach((n) => e.hoods.add(n));
-      map.set(norm(x.district), e);
-    }
-    return Array.from(map.values()).sort((a, b) => a.district.localeCompare(b.district, "tr"));
-  }, [site.delivery]);
+  // Only the neighbourhoods the shop listed in its active delivery zones can be chosen.
+  const districts = useMemo(() => deliveryDistricts(site.delivery.zones), [site.delivery]);
+  const hoods = districts.find((x) => x.district === district)?.neighbourhoods ?? [];
 
-  const options = useMemo(() => {
-    const q = norm(search);
-    const list: { district: string; neighbourhood: string }[] = [];
-    for (const x of districts) {
-      if (district && x.district !== district) continue;
-      for (const n of Array.from(x.hoods).sort((a, b) => a.localeCompare(b, "tr"))) if (!q || norm(n).includes(q)) list.push({ district: x.district, neighbourhood: n });
-      // A whole-district zone accepts any neighbourhood: offer what the buyer typed.
-      if (x.whole && q.length >= 3 && !Array.from(x.hoods).some((n) => norm(n) === q)) list.push({ district: x.district, neighbourhood: cleanHood(search.trim()).replace(/^./, (c) => c.toLocaleUpperCase("tr-TR")) });
-    }
-    return list;
-  }, [districts, district, search]);
+  // One district only: pre-select it.
+  useEffect(() => {
+    if (!district && districts.length === 1) setDistrict(districts[0].district);
+  }, [district, districts]);
 
   const pick = (district: string, neighbourhood: string) => {
     setDraft((cur) => (cur && cur.district === district && cur.neighbourhood === neighbourhood ? cur : blank(district, neighbourhood)));
@@ -90,14 +74,16 @@ export function AddressPicker() {
           const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=tr&lat=${latitude}&lon=${longitude}`);
           const j = (await r.json()) as { address?: Record<string, string> };
           const a = j.address ?? {};
-          const hood = cleanHood(a.suburb || a.neighbourhood || a.quarter || a.village || "");
+          const found = norm(cleanHood(a.suburb || a.neighbourhood || a.quarter || a.village || ""));
           const dist = [a.city_district, a.town, a.county, a.district, a.municipality].filter(Boolean).map((x) => x.replace(/\s+İlçesi$/i, ""));
           const match = districts.find((x) => dist.some((y) => norm(y) === norm(x.district)));
-          if (!hood || !match) {
-            setLocNote("Konumunuz teslimat bölgemizde bulunamadı. Mahallenizi elle seçebilirsiniz.");
+          const listed = match?.neighbourhoods.find((n) => norm(n) === found);
+          if (!match || !listed) {
+            setLocNote("Konumunuz teslimat yaptığımız mahallelerde değil. Listeden mahallenizi seçebilirsiniz.");
+            if (match) setDistrict(match.district);
             return setStep("man");
           }
-          setDraft({ ...blank(match.district, hood), street: a.road ?? "", buildingNo: a.house_number ?? "" });
+          setDraft({ ...blank(match.district, listed), street: a.road ?? "", buildingNo: a.house_number ?? "" });
           setStep("found");
         } catch {
           setLocNote("Konum bulunamadı. Mahallenizi elle seçin.");
@@ -221,51 +207,58 @@ export function AddressPicker() {
         <>
           <h2 className="pr-12 font-display text-[28px] text-forest-900">Mahallenizi seçin</h2>
           {locNote && <p className="mt-3 rounded-lg bg-gold-200/50 px-3 py-2.5 text-sm">{locNote}</p>}
-          <label className="mb-2.5 mt-3 block text-sm font-semibold">
-            İlçe
-            <select value={district} onChange={(e) => setDistrict(e.target.value)} className="mt-1 block h-12 w-full rounded-lg border border-line bg-white px-3 text-base font-normal">
-              <option value="">Tüm ilçeler</option>
-              {districts.map((x) => (
-                <option key={x.district}>{x.district}</option>
-              ))}
-            </select>
-          </label>
-          <label className="mb-2.5 block text-sm font-semibold">
-            Mahalle ara
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Örn. Akabe"
-              autoComplete="off"
-              className="mt-1 block h-12 w-full rounded-lg border border-line bg-white px-3 text-base font-normal"
-            />
-          </label>
-          <div className="mt-2 max-h-[320px] overflow-auto rounded-lg border border-line bg-white">
-            {options.length ? (
-              options.map((o) => {
-                const z = d.zoneFor(o.district, o.neighbourhood).zone;
-                return (
-                  <button
-                    key={`${o.district}|${o.neighbourhood}`}
-                    type="button"
-                    onClick={() => pick(o.district, o.neighbourhood)}
-                    className="flex w-full items-center gap-3 border-b border-line px-3 py-2.5 text-left last:border-0 hover:bg-cream-50"
-                  >
-                    <span className="flex-1">
-                      <b className="block text-forest-900">{o.neighbourhood}</b>
-                      <small className="text-[13px] text-ink-600">{o.district}</small>
-                    </span>
-                    <small className="text-[13px] text-ink-600">{z ? `Teslimat ${z.fee === 0 ? "ücretsiz" : tl0(z.fee)}` : "Henüz yok"}</small>
-                  </button>
-                );
-              })
-            ) : (
-              <p className="p-3 text-sm">
-                {search.trim().length < 3 && districts.some((x) => x.whole) ? "Mahallenizin adını yazın." : "Bu isimde mahalle bulunamadı. Yazımı kontrol edin."}
+          {districts.length === 0 ? (
+            <p className="mt-3 rounded-lg bg-gold-200/50 px-3 py-2.5 text-sm">Şu anda adrese teslimat yapılan mahalle tanımlı değil.</p>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (district && hood) pick(district, hood);
+              }}
+            >
+              <label className="mb-2.5 mt-3 block text-sm font-semibold">
+                İlçe
+                <select
+                  value={district}
+                  onChange={(e) => {
+                    setDistrict(e.target.value);
+                    setHood("");
+                  }}
+                  required
+                  className="mt-1 block h-12 w-full rounded-lg border border-line bg-white px-3 text-base font-normal"
+                >
+                  <option value="">İlçe seçin</option>
+                  {districts.map((x) => (
+                    <option key={x.district}>{x.district}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="mb-2.5 block text-sm font-semibold">
+                Mahalle
+                <select
+                  value={hood}
+                  onChange={(e) => setHood(e.target.value)}
+                  required
+                  disabled={!district}
+                  className="mt-1 block h-12 w-full rounded-lg border border-line bg-white px-3 text-base font-normal disabled:bg-cream-100 disabled:text-ink-600"
+                >
+                  <option value="">{district ? "Mahalle seçin" : "Önce ilçe seçin"}</option>
+                  {hoods.map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {district && hood && <p className="mb-3 text-sm text-ink-600">{zoneLine(d.zoneFor(district, hood).zone)}</p>}
+              <button type="submit" disabled={!district || !hood} className="btn-gold w-full min-h-[50px] disabled:opacity-60">
+                Devam et
+              </button>
+              <p className="mt-3 text-[13px] text-ink-600">
+                Mahallenizi listede göremiyorsanız henüz oraya teslimat yapmıyoruz.{site.orders.pickup.enabled && " Siparişinizi mağazadan teslim alabilirsiniz."}
               </p>
-            )}
-          </div>
+            </form>
+          )}
         </>
       )}
 

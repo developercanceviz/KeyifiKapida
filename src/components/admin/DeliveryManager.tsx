@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Clock, MapPin, Pencil, Plus, Save, Trash2 } from "lucide-react";
+import { Clock, MapPin, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { deleteSlotAction, deleteZoneAction, saveScheduleAction, saveSlotAction, saveZoneAction } from "@/app/admin/actions";
 import { WEEKDAYS, WEEKDAYS_SHORT, type ZoneArea } from "@/lib/delivery/shared";
 import { formatTry } from "@/lib/catalog/query";
@@ -40,19 +40,112 @@ const toMoney = (v: string): number | null => {
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN;
 };
 
-/** One district per line: "Karatay" (whole district) or "Karatay: Akabe, Fetih, Hacıveyiszade" */
-export const areasToText = (areas: ZoneArea[]) => areas.map((a) => (a.neighbourhoods.length ? `${a.district}: ${a.neighbourhoods.join(", ")}` : a.district)).join("\n");
-export const textToAreas = (t: string): ZoneArea[] =>
-  t
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .map((l) => {
-      const i = l.indexOf(":");
-      const d = i < 0 ? l : l.slice(0, i);
-      const rest = i < 0 ? "" : l.slice(i + 1);
-      return { district: d.trim(), neighbourhoods: rest.split(",").map((n) => n.trim()).filter(Boolean) };
-    });
+/** Konya's 31 districts (ilçe). */
+export const KONYA_DISTRICTS = [
+  "Ahırlı", "Akören", "Akşehir", "Altınekin", "Beyşehir", "Bozkır", "Cihanbeyli", "Çeltik", "Çumra", "Derbent", "Derebucak",
+  "Doğanhisar", "Emirgazi", "Ereğli", "Güneysınır", "Hadim", "Halkapınar", "Hüyük", "Ilgın", "Kadınhanı", "Karapınar",
+  "Karatay", "Kulu", "Meram", "Sarayönü", "Selçuklu", "Seydişehir", "Taşkent", "Tuzlukçu", "Yalıhüyük", "Yunak",
+];
+
+/**
+ * Areas of one zone: an İlçe dropdown per row and the neighbourhoods (mahalle)
+ * served there. Customers can only pick these neighbourhoods.
+ */
+function AreasEditor({ value, onChange }: { value: ZoneArea[]; onChange: (v: ZoneArea[]) => void }) {
+  const [drafts, setDrafts] = useState<Record<number, string>>({});
+  const set = (i: number, a: ZoneArea) => onChange(value.map((x, j) => (j === i ? a : x)));
+  const add = (i: number) => {
+    const names = (drafts[i] ?? "")
+      .split(",")
+      .map((n) => n.trim().replace(/\s+(Mahallesi|Mah\.?|Mh\.?)$/i, "").replace(/^./, (c) => c.toLocaleUpperCase("tr-TR")))
+      .filter((n) => n.length >= 2);
+    if (!names.length) return;
+    const have = new Set(value[i].neighbourhoods.map((n) => n.toLocaleLowerCase("tr-TR")));
+    set(i, { ...value[i], neighbourhoods: [...value[i].neighbourhoods, ...names.filter((n) => !have.has(n.toLocaleLowerCase("tr-TR")))].sort((a, b) => a.localeCompare(b, "tr")) });
+    setDrafts({ ...drafts, [i]: "" });
+  };
+  const used = new Set(value.map((a) => a.district));
+  return (
+    <fieldset>
+      <legend className="text-sm font-semibold text-ink-900">Teslimat yapılan yerler (Konya)</legend>
+      <p className="mt-0.5 text-sm text-ink-600">İlçeyi seçin ve teslimat yaptığınız mahalleleri ekleyin. Müşteriler adres seçerken yalnızca bu mahalleleri listeden seçebilir.</p>
+      <ul className="mt-3 space-y-3">
+        {value.map((a, i) => (
+          <li key={i} className="rounded-lg border border-line bg-white p-3">
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="text-sm font-semibold text-ink-900">
+                İlçe
+                <select
+                  value={a.district}
+                  onChange={(e) => set(i, { ...a, district: e.target.value })}
+                  className="mt-1 block min-h-[42px] min-w-[180px] rounded-lg border border-line bg-white px-3 font-normal"
+                >
+                  {!KONYA_DISTRICTS.includes(a.district) && <option value={a.district}>{a.district || "İlçe seçin"}</option>}
+                  {KONYA_DISTRICTS.map((d) => (
+                    <option key={d} value={d} disabled={d !== a.district && used.has(d)}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="min-w-[220px] flex-1 text-sm font-semibold text-ink-900">
+                Mahalle ekle
+                <span className="mt-1 flex gap-2">
+                  <input
+                    value={drafts[i] ?? ""}
+                    onChange={(e) => setDrafts({ ...drafts, [i]: e.target.value })}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        add(i);
+                      }
+                    }}
+                    placeholder="Örn. Akabe — birden fazlası için virgülle ayırın"
+                    className="block min-h-[42px] w-full rounded-lg border border-line bg-white px-3 font-normal"
+                  />
+                  <button type="button" onClick={() => add(i)} className={btn.secondary}>
+                    <Plus className="h-4 w-4" /> Ekle
+                  </button>
+                </span>
+              </label>
+              {value.length > 1 && (
+                <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} className={btn.secondary} aria-label={`${a.district} satırını sil`}>
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            {a.neighbourhoods.length ? (
+              <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={`${a.district} mahalleleri`}>
+                {a.neighbourhoods.map((n) => (
+                  <li key={n} className="inline-flex items-center gap-1 rounded-full bg-cream-100 py-1 pl-3 pr-1 text-sm text-forest-900">
+                    {n}
+                    <button
+                      type="button"
+                      onClick={() => set(i, { ...a, neighbourhoods: a.neighbourhoods.filter((x) => x !== n) })}
+                      className="grid h-6 w-6 place-items-center rounded-full hover:bg-white"
+                      aria-label={`${n} mahallesini kaldır`}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-sm text-error">Henüz mahalle eklenmedi.</p>
+            )}
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        onClick={() => onChange([...value, { district: KONYA_DISTRICTS.find((d) => !used.has(d)) ?? "", neighbourhoods: [] }])}
+        className={`${btn.secondary} mt-3`}
+      >
+        <Plus className="h-4 w-4" /> İlçe ekle
+      </button>
+    </fieldset>
+  );
+}
 
 function useRun() {
   const router = useRouter();
@@ -87,7 +180,7 @@ function Zones({ zones }: { zones: ZoneRow[] }) {
   return (
     <Card
       title="Teslimat bölgeleri ve ücretleri"
-      description="Yalnızca burada tanımlı Konya ilçe/mahallelerine sipariş verilebilir; diğer adreslere sipariş kapalıdır. Mağazaya uzaklığa göre bölgeler oluşturun (örn. “Yakın — 0–3 km”, “Orta — 3–7 km”) ve her birine ücret verin. Bir mahalle hem ilçe geneli hem mahalle listesiyle eşleşirse mahalle listesi geçerlidir."
+      description="Yalnızca burada tanımlı Konya ilçe/mahallelerine sipariş verilebilir; diğer adreslere sipariş kapalıdır. Mağazaya uzaklığa göre bölgeler oluşturun (örn. “Yakın — 0–3 km”, “Orta — 3–7 km”) ve her birine ücret verin. Müşteriler yalnızca aktif bölgelerde listelediğiniz mahalleleri seçebilir; pasif bölgelerin mahalleleri listede görünmez."
       actions={
         !editing && (
           <button type="button" className={btn.primary} onClick={() => setEditing("new")}>
@@ -109,7 +202,7 @@ function Zones({ zones }: { zones: ZoneRow[] }) {
               <p className="text-xs text-ink-600">
                 {z.minOrderAmount != null && `En az sipariş ${formatTry(z.minOrderAmount)} · `}
                 {z.freeDeliveryThreshold != null && `${formatTry(z.freeDeliveryThreshold)} üzeri ücretsiz · `}
-                {z.areas.map((a) => (a.neighbourhoods.length ? `${a.district} (${a.neighbourhoods.length} mahalle)` : `${a.district} (tümü)`)).join(", ")}
+                {z.areas.map((a) => (a.neighbourhoods.length ? `${a.district} (${a.neighbourhoods.length} mahalle)` : `${a.district} (mahalle yazılmamış)`)).join(", ")}
               </p>
             </div>
             <button type="button" className={btn.ghost} onClick={() => setEditing(z)} aria-label={`${z.name} düzenle`}>
@@ -138,7 +231,7 @@ function ZoneEditor({ zone, nextOrder, onDone }: { zone: ZoneRow | null; nextOrd
     fee: zone?.fee.toString() ?? "",
     minOrderAmount: zone?.minOrderAmount?.toString() ?? "",
     freeDeliveryThreshold: zone?.freeDeliveryThreshold?.toString() ?? "",
-    areas: zone ? areasToText(zone.areas) : "",
+    areas: zone?.areas.length ? zone.areas.map((a) => ({ district: a.district, neighbourhoods: [...a.neighbourhoods] })) : [{ district: "Karatay", neighbourhoods: [] as string[] }],
     isActive: zone?.isActive ?? true,
     sortOrder: zone?.sortOrder ?? nextOrder,
   });
@@ -148,7 +241,11 @@ function ZoneEditor({ zone, nextOrder, onDone }: { zone: ZoneRow | null; nextOrd
     const free = toMoney(f.freeDeliveryThreshold);
     if (fee == null || Number.isNaN(fee)) return toast("error", "Teslimat ücretini rakamla girin (ücretsizse 0).");
     if (Number.isNaN(min) || Number.isNaN(free)) return toast("error", "Tutarları yalnızca rakamla girin.");
-    run(() => saveZoneAction({ name: f.name, fee, minOrderAmount: min, freeDeliveryThreshold: free, areas: textToAreas(f.areas), isActive: f.isActive, sortOrder: f.sortOrder }, zone?.id), onDone);
+    const areas = f.areas.filter((a) => a.district && a.neighbourhoods.length);
+    if (!areas.length) return toast("error", "En az bir ilçe seçip teslimat yaptığınız mahalleleri ekleyin.");
+    const empty = f.areas.find((a) => a.district && !a.neighbourhoods.length);
+    if (empty) return toast("error", `${empty.district} için en az bir mahalle ekleyin ya da satırı silin.`);
+    run(() => saveZoneAction({ name: f.name, fee, minOrderAmount: min, freeDeliveryThreshold: free, areas, isActive: f.isActive, sortOrder: f.sortOrder }, zone?.id), onDone);
   };
   return (
     <form
@@ -171,13 +268,9 @@ function ZoneEditor({ zone, nextOrder, onDone }: { zone: ZoneRow | null; nextOrd
         <Field label="Ücretsiz teslimat (₺ ve üzeri)" hint="Boş: yok">
           {(id) => <TextInput id={id} inputMode="decimal" value={f.freeDeliveryThreshold} onChange={(e) => setF({ ...f, freeDeliveryThreshold: e.target.value })} />}
         </Field>
-        <Field
-          label="İlçe ve mahalleler (Konya)"
-          hint="Her satıra bir ilçe. Tüm ilçe için yalnızca ilçe adını yazın; belirli mahalleler için “İlçe: Mahalle1, Mahalle2” yazın."
-          className="md:col-span-4"
-        >
-          {(id) => <TextArea id={id} rows={5} required value={f.areas} placeholder={"Karatay: Akabe, Fetih, Hacıveyiszade\nMeram"} onChange={(e) => setF({ ...f, areas: e.target.value })} />}
-        </Field>
+        <div className="md:col-span-4">
+          <AreasEditor value={f.areas} onChange={(areas) => setF({ ...f, areas })} />
+        </div>
         <div className="md:col-span-2">
           <Toggle checked={f.isActive} onChange={(x) => setF({ ...f, isActive: x })} label="Aktif" />
         </div>

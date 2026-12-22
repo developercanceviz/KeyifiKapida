@@ -114,6 +114,11 @@ export function CartView() {
           <small className="text-xs font-semibold text-forest-900">{a ? "Değiştir" : "Seç"}</small>
         </button>
         <OrderTotals quote={quote} loading={loading} />
+        {quote?.outOfArea && a && (
+          <p role="alert" className="mt-4 rounded-lg bg-error/5 px-3 py-2.5 text-sm font-medium text-error">
+            {a.neighbourhood} Mah. için henüz teslimat yapmıyoruz. Listeden teslimat yaptığımız bir mahalle seçin.
+          </p>
+        )}
         {quote?.minOrderShortfall != null && (
           <p role="alert" className="mt-4 rounded-lg bg-gold-200/50 px-3 py-2.5 text-sm text-forest-900">
             En az sipariş tutarı {formatTry(quote.minOrderAmount!)}. Sepetinize {formatTry(quote.minOrderShortfall)} tutarında daha ürün ekleyin.
@@ -128,7 +133,7 @@ export function CartView() {
           Siparişi Tamamla
         </Link>
         <p className="mt-3 text-center text-xs text-ink-600">
-          Ödeme teslimatta: {[site.orders.cash && "nakit", site.orders.card && "kredi/banka kartı"].filter(Boolean).join(" veya ")}. Online ödeme alınmaz.
+          Ödeme {site.orders.pickup.enabled ? "teslimatta ya da mağazadan teslim alırken" : "teslimatta"}: {[site.orders.cash && "nakit", site.orders.card && "kredi/banka kartı"].filter(Boolean).join(" veya ")}. Online ödeme alınmaz.
         </p>
       </aside>
     </div>

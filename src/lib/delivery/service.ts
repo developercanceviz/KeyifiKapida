@@ -44,7 +44,7 @@ export const zoneInput = z.object({
     .array(
       z.object({
         district: z.string().trim().min(2, "İlçe adı girin.").max(60),
-        neighbourhoods: z.array(z.string().trim().min(2).max(80)).max(300).default([]),
+        neighbourhoods: z.array(z.string().trim().min(2).max(80)).min(1, "Her ilçe için teslimat yapılan mahalleleri yazın (ör. Karatay: Akabe, Fetih).").max(300),
       }),
     )
     .min(1, "En az bir ilçe girin.")

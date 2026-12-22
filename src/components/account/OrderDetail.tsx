@@ -51,7 +51,10 @@ export function OrderDetail({
             <CheckCircle2 aria-hidden="true" className="h-6 w-6" /> Siparişiniz alındı
           </p>
           <p className="mt-2 text-ink-900">
-            Sipariş numaranız <strong>{o.number}</strong>. Teslimat: <strong>{o.delivery.label}</strong>. Ödemeyi teslimatta {o.paymentMethod === "CASH_ON_DELIVERY" ? "nakit" : "kartla"} yapacaksınız. Mağazamız siparişinizi hazırlamaya başladığında durum bu sayfada güncellenir; gerekirse sizi {o.customerPhoneDisplay} numarasından arayabiliriz.
+            Sipariş numaranız <strong>{o.number}</strong>. {o.pickup ? "Teslim alma" : "Teslimat"}: <strong>{o.delivery.label}</strong>.{" "}
+            {o.pickup
+              ? `Ödemeyi siparişinizi mağazadan teslim alırken, mağazada ${o.paymentMethod === "CASH_ON_DELIVERY" ? "nakit" : "kartla"} yapacaksınız.`
+              : `Ödemeyi teslimatta ${o.paymentMethod === "CASH_ON_DELIVERY" ? "nakit" : "kartla"} yapacaksınız.`} Mağazamız siparişinizi hazırlamaya başladığında durum bu sayfada güncellenir; gerekirse sizi {o.customerPhoneDisplay} numarasından arayabiliriz.
           </p>
           {o.guest && (
             <p className="mt-2 rounded-md bg-white/70 p-3 text-sm text-ink-900">

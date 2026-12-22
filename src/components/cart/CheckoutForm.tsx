@@ -557,7 +557,7 @@ export function CheckoutForm({
           {pending ? "Sipariş gönderiliyor…" : CONFIRM_BUTTON_TEXT}
         </button>
         {reason && !error && <p className="mt-2 text-center text-sm text-ink-600">{reason}</p>}
-        <p className="mt-3 text-center text-xs text-ink-600">Bu düğmeye bastığınızda siparişiniz kesinleşir ve teslimatta ödeme yükümlülüğü doğar.</p>
+        <p className="mt-3 text-center text-xs text-ink-600">Bu düğmeye bastığınızda siparişiniz kesinleşir ve {pickup ? "mağazada teslim alırken" : "teslimatta"} ödeme yükümlülüğü doğar.</p>
       </aside>
     </form>
   );

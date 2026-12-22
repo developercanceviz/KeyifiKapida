@@ -64,8 +64,8 @@ export function formatDeliveryWindow(date: string, start: string, end: string): 
   return `${formatDeliveryDay(date)}, ${start}–${end}`;
 }
 
-/** Final checkout button — wording required for distance sales. */
-export const CONFIRM_BUTTON_TEXT = "Siparişi Onayla – Ödeme Yükümlülüğü Doğurur";
+/** Final checkout button. The payment-obligation notice required for distance sales is the line right under it (CheckoutForm). */
+export const CONFIRM_BUTTON_TEXT = "Siparişi Onayla";
 
 /** Discount and gift-wrap rows shown between the subtotal and the delivery fee. */
 export function orderExtras(o: { couponCode: string | null; discount: number; giftWrapFee: number | null }): { label: string; amount: number }[] {

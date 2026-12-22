@@ -5,7 +5,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Children, useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Pause, Play, ShoppingBag } from "lucide-react";
+import { ChevronLeft, ChevronRight, ShoppingBag } from "lucide-react";
 import type { Product } from "@/lib/catalog/types";
 import { formatTry } from "@/lib/catalog/query";
 import { useSite } from "@/components/layout/SiteProvider";
@@ -132,27 +132,22 @@ export function BrandCard({ slide, whatsappHref, first }: { slide: BrandCardView
   );
 }
 
-const INTERVAL = 6500;
-
 /**
- * Horizontal card row with scroll-snap. "phone": one card with the next one peeking,
- * dots, autoplay (pauses on touch/hover/focus, pause button, reduced motion).
- * "row": 2 cards on tablets, 3 on desktop, arrows; no autoplay.
+ * Horizontal card row with scroll-snap and light arrows (no auto-advance).
+ * "phone": tall 3:4 cards, one at a time with the next one peeking; small
+ * translucent arrows over the card edges. "row": 2 cards on tablets, 3 on
+ * desktop, arrows beside the row.
  */
 export function CardCarousel({ children, mode, label }: { children: React.ReactNode; mode: "phone" | "row"; label: string }) {
   const items = Children.toArray(children);
   const n = items.length;
   const track = useRef<HTMLUListElement>(null);
   const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [hold, setHold] = useState(false);
   const [reduced, setReduced] = useState(false);
   const [edges, setEdges] = useState({ start: true, end: false });
-  const auto = mode === "phone" && n > 1;
 
   useEffect(() => {
-    const m = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduced(m.matches);
+    setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, []);
 
   const step = () => {
@@ -191,33 +186,20 @@ export function CardCarousel({ children, mode, label }: { children: React.ReactN
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n]);
 
-  useEffect(() => {
-    if (!auto || paused || hold || reduced) return;
-    const t = setTimeout(() => {
-      if (document.visibilityState === "visible") go(active + 1 >= n ? 0 : active + 1);
-    }, INTERVAL);
-    return () => clearTimeout(t);
-  }, [auto, paused, hold, reduced, active, n, go]);
+  const phone = mode === "phone";
+  const showArrows = phone ? n > 1 : n > 2;
+  const arrow = phone
+    ? "top-1/2 z-10 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/70 text-forest-950 shadow-sm backdrop-blur-sm transition-opacity hover:bg-white/90 disabled:pointer-events-none disabled:opacity-0"
+    : "top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-forest-900 shadow-card transition-opacity hover:bg-cream-50 disabled:pointer-events-none disabled:opacity-0";
 
   return (
-    <div
-      role="region"
-      aria-roledescription="kart dizisi"
-      aria-label={label}
-      className="relative"
-      onMouseEnter={() => setHold(true)}
-      onMouseLeave={() => setHold(false)}
-      onFocus={() => setHold(true)}
-      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setHold(false)}
-      onTouchStart={() => setHold(true)}
-      onTouchEnd={() => setTimeout(() => setHold(false), 4000)}
-    >
+    <div role="region" aria-roledescription="kart dizisi" aria-label={label} className="relative">
       <ul
         ref={track}
         onScroll={onScroll}
         className={cn(
-          "flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-          mode === "phone" ? "scroll-px-4 px-4 pb-1" : "gap-4 lg:gap-5",
+          "flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          phone ? "scroll-px-4 gap-3 px-4" : "gap-4 lg:gap-5",
         )}
       >
         {items.map((child, i) => (
@@ -225,53 +207,40 @@ export function CardCarousel({ children, mode, label }: { children: React.ReactN
             key={i}
             aria-roledescription="kart"
             aria-label={`${i + 1} / ${n}`}
-            className={cn("shrink-0 snap-start", mode === "phone" ? (n > 1 ? "w-[86%]" : "w-full") : "w-[calc((100%-16px)/2)] lg:w-[calc((100%-40px)/3)]")}
+            className={cn(
+              "shrink-0 snap-start",
+              // Phones: tall portrait cards (3:4), next card peeks in.
+              phone ? cn("[&>*]:aspect-[3/4]", n > 1 ? "w-[88%]" : "w-full") : "w-[calc((100%-16px)/2)] lg:w-[calc((100%-40px)/3)]",
+            )}
           >
             {child}
           </li>
         ))}
       </ul>
 
-      {mode === "phone" && n > 1 && (
-        <div className="mt-3 flex items-center justify-center gap-2">
-          <div className="flex items-center">
-            {items.map((_, i) => (
-              <button key={i} type="button" onClick={() => go(i)} aria-label={`${i + 1}. kart`} aria-current={i === active ? "true" : undefined} className="grid h-8 min-w-7 place-items-center">
-                <span className={cn("block h-2 rounded-full transition-all", i === active ? "w-6 bg-forest-900" : "w-2 bg-ink-600/40")} />
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => setPaused((p) => !p)}
-            aria-label={paused ? "Kartları oynat" : "Kartları durdur"}
-            className="grid h-8 w-8 place-items-center rounded-full border border-line text-forest-900"
-          >
-            {paused ? <Play aria-hidden="true" className="h-3.5 w-3.5 fill-current" /> : <Pause aria-hidden="true" className="h-3.5 w-3.5 fill-current" />}
-          </button>
-        </div>
-      )}
-
-      {mode === "row" && n > 2 && (
+      {showArrows && (
         <>
           <button
             type="button"
             onClick={() => go(active - 1)}
             disabled={edges.start}
-            aria-label="Önceki kartlar"
-            className="absolute -left-4 top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-forest-900 shadow-card transition-opacity hover:bg-cream-50 disabled:pointer-events-none disabled:opacity-0 xl:-left-5"
+            aria-label={phone ? "Önceki kart" : "Önceki kartlar"}
+            className={cn("absolute", arrow, phone ? "left-2" : "-left-4 xl:-left-5")}
           >
-            <ChevronLeft aria-hidden="true" className="h-5 w-5" />
+            <ChevronLeft aria-hidden="true" className={phone ? "h-4 w-4" : "h-5 w-5"} />
           </button>
           <button
             type="button"
             onClick={() => go(active + 1)}
             disabled={edges.end}
-            aria-label="Sonraki kartlar"
-            className="absolute -right-4 top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-forest-900 shadow-card transition-opacity hover:bg-cream-50 disabled:pointer-events-none disabled:opacity-0 xl:-right-5"
+            aria-label={phone ? "Sonraki kart" : "Sonraki kartlar"}
+            className={cn("absolute", arrow, phone ? "right-2" : "-right-4 xl:-right-5")}
           >
-            <ChevronRight aria-hidden="true" className="h-5 w-5" />
+            <ChevronRight aria-hidden="true" className={phone ? "h-4 w-4" : "h-5 w-5"} />
           </button>
+          <span aria-live="polite" className="sr-only">
+            {`${active + 1} / ${n}`}
+          </span>
         </>
       )}
     </div>

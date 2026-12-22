@@ -109,7 +109,7 @@ export function Footer({ categories, settings }: { categories: { slug: string; n
       <div className="border-t border-gold-400/20">
         <div className="container-site flex flex-col gap-1 py-5 text-xs text-cream-100/70 sm:flex-row sm:justify-between">
           <p>© {new Date().getFullYear()} Keyfi Kapıda</p>
-          <p>Fiyatlara KDV dahildir. Ödeme yalnızca teslimatta alınır.</p>
+          <p>Fiyatlara KDV dahildir. Ödeme teslimatta ya da mağazadan teslim alırken alınır; online ödeme yoktur.</p>
         </div>
       </div>
     </footer>
