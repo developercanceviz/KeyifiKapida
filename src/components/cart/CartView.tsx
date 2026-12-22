@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { AlertTriangle, Minus, Plus, ShoppingBag, Trash2, Truck } from "lucide-react";
+import { AlertTriangle, MapPin, Minus, Plus, ShoppingBag, Trash2, Truck } from "lucide-react";
+import { useDelivery } from "@/components/shop/DeliveryProvider";
 import { formatTry } from "@/lib/catalog/query";
 import type { Quote } from "@/lib/orders/service";
 import { useSite } from "@/components/layout/SiteProvider";
@@ -16,7 +17,10 @@ import { perKgLabel } from "@/lib/catalog/unit-price";
 export function CartView() {
   const site = useSite();
   const cart = useCart();
-  const { quote, error, loading } = useQuote();
+  const delivery = useDelivery();
+  const a = delivery.address;
+  // Price the delivery for the chosen neighbourhood (not the range of all zones).
+  const { quote, error, loading } = useQuote(a ? { district: a.district, neighbourhood: a.neighbourhood } : null);
 
   if (!site.orders.enabled) {
     return (
@@ -101,6 +105,14 @@ export function CartView() {
       <aside aria-label="Sipariş özeti" className="h-fit rounded-card border border-line bg-white p-5 lg:sticky lg:top-28">
         <h2 className="font-display text-2xl text-forest-900">Sipariş Özeti</h2>
         {error && <p className="mt-3 text-sm text-error">{error}</p>}
+        <button type="button" onClick={() => delivery.openPicker()} className="mt-3 flex w-full items-center gap-2.5 rounded-lg border border-line px-3 py-2.5 text-left hover:border-forest-800">
+          <MapPin aria-hidden="true" className="h-5 w-5 shrink-0 text-forest-800" />
+          <span className="min-w-0 flex-1">
+            <b className="block text-sm text-forest-900">{a ? `${a.title} · ${a.neighbourhood} Mah.` : "Teslimat adresi seçin"}</b>
+            <small className="block text-xs text-ink-600">{a ? `${a.district}` : "Teslimat ücretini görmek için"}</small>
+          </span>
+          <small className="text-xs font-semibold text-forest-900">{a ? "Değiştir" : "Seç"}</small>
+        </button>
         <OrderTotals quote={quote} loading={loading} />
         {quote?.minOrderShortfall != null && (
           <p role="alert" className="mt-4 rounded-lg bg-gold-200/50 px-3 py-2.5 text-sm text-forest-900">

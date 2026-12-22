@@ -6,12 +6,12 @@ import type { Quote, QuoteDestination, QuoteOptions } from "@/lib/orders/service
 import { useCart } from "./CartProvider";
 
 /** Re-prices the local cart on the server whenever it (or the delivery address) changes (debounced). */
-export function useQuote(dest?: QuoteDestination | null, opts?: Pick<QuoteOptions, "pickup" | "couponCode" | "giftWrap">) {
+export function useQuote(dest?: QuoteDestination | null, opts?: Pick<QuoteOptions, "pickup" | "couponCode" | "giftWrap" | "phone">) {
   const { items, ready } = useCart();
   const [quote, setQuote] = useState<Quote | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const key = JSON.stringify([items.map((i) => [i.slug, i.variant, i.qty]), dest?.district ?? "", dest?.neighbourhood ?? "", !!opts?.pickup, opts?.couponCode ?? "", !!opts?.giftWrap]);
+  const key = JSON.stringify([items.map((i) => [i.slug, i.variant, i.qty]), dest?.district ?? "", dest?.neighbourhood ?? "", !!opts?.pickup, opts?.couponCode ?? "", !!opts?.giftWrap, opts?.couponCode ? (opts?.phone ?? "") : ""]);
 
   useEffect(() => {
     if (!ready) return;
@@ -26,7 +26,7 @@ export function useQuote(dest?: QuoteDestination | null, opts?: Pick<QuoteOption
       const r = await quoteCartAction(
         items.map(({ slug, variant, qty }) => ({ slug, variant, qty })),
         dest?.district ? dest : null,
-        opts ? { pickup: !!opts.pickup, couponCode: opts.couponCode || undefined, giftWrap: !!opts.giftWrap } : undefined,
+        opts ? { pickup: !!opts.pickup, couponCode: opts.couponCode || undefined, giftWrap: !!opts.giftWrap, phone: opts.phone || undefined } : undefined,
       );
       if (cancelled) return;
       if (r.ok) {

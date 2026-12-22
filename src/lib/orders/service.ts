@@ -58,6 +58,9 @@ export interface QuoteOptions {
   giftWrap?: boolean;
   /** Signed-in buyer, for the per-buyer coupon rules */
   customerId?: string | null;
+  /** Contact phone typed at checkout (normalised 90…); lets the quote apply the
+   * same per-buyer coupon rules (first order, uses per buyer) as order placement */
+  phone?: string | null;
 }
 
 export interface Quote {
@@ -127,7 +130,8 @@ export async function quoteCart(raw: unknown, dest?: QuoteDestination | null, op
   let couponError: string | null = null;
   if (opts.couponCode?.trim() && subtotal > 0) {
     try {
-      coupon = await evaluateCoupon(prisma, opts.couponCode, subtotal, opts.customerId ? { customerId: opts.customerId } : undefined);
+      const buyer = opts.customerId || opts.phone ? { customerId: opts.customerId ?? undefined, phone: opts.phone ?? undefined } : undefined;
+      coupon = await evaluateCoupon(prisma, opts.couponCode, subtotal, buyer);
     } catch (e) {
       if (!(e instanceof CouponError)) throw e;
       couponError = e.message;

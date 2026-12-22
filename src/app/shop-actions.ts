@@ -20,6 +20,7 @@ import {
   resetPasswordWithToken,
 } from "@/lib/customer/auth";
 import * as orders from "@/lib/orders/service";
+import { normalizePhone } from "@/lib/customer/auth";
 import { mailEnabled, sendMail } from "@/lib/mail";
 import { getSiteUrl } from "@/lib/site";
 import { safeNextPath } from "@/lib/customer/paths";
@@ -98,11 +99,13 @@ export async function resetPasswordAction(_: unknown, form: FormData): Promise<{
 export async function quoteCartAction(
   items: orders.CartItemInput[],
   dest?: orders.QuoteDestination | null,
-  opts?: Pick<orders.QuoteOptions, "pickup" | "couponCode" | "giftWrap">,
+  opts?: Pick<orders.QuoteOptions, "pickup" | "couponCode" | "giftWrap" | "phone">,
 ): Promise<ShopResult<orders.Quote>> {
   try {
     const c = opts?.couponCode ? await getCustomer() : null;
-    return { ok: true, data: await orders.quoteCart(items, dest, { pickup: opts?.pickup, couponCode: opts?.couponCode, giftWrap: opts?.giftWrap, customerId: c?.id }) };
+    // Same phone key as placeOrder uses, so "first order only" / "once per buyer" is known before Onayla.
+    const phone = opts?.couponCode && opts.phone ? normalizePhone(opts.phone) : null;
+    return { ok: true, data: await orders.quoteCart(items, dest, { pickup: opts?.pickup, couponCode: opts?.couponCode, giftWrap: opts?.giftWrap, customerId: c?.id, phone }) };
   } catch (e) {
     return fail(e);
   }

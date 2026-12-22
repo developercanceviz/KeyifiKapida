@@ -99,7 +99,10 @@ export function CheckoutForm({
   }, [a?.key]);
 
   const wrap = gift && giftWrap && site.orders.giftWrap.enabled;
-  const { quote, loading } = useQuote(pickup ? null : { district: a?.district ?? "", neighbourhood: a?.neighbourhood ?? "" }, { pickup, couponCode: coupon, giftWrap: wrap });
+  // A complete phone number lets the coupon check the per-buyer rules (e.g. HOSGELDIN: first order only) right away.
+  const phoneDigits = phone.replace(/\D/g, "");
+  const quotePhone = phoneDigits.length >= 10 ? phoneDigits : "";
+  const { quote, loading } = useQuote(pickup ? null : { district: a?.district ?? "", neighbourhood: a?.neighbourhood ?? "" }, { pickup, couponCode: coupon, giftWrap: wrap, phone: quotePhone });
 
   // Slots close over time and fill up: refresh every minute while the page is open.
   useEffect(() => {
@@ -486,10 +489,15 @@ export function CheckoutForm({
         </ul>
         <CouponBox
           value={couponInput}
-          onChange={setCouponInput}
+          onChange={(v) => {
+            setCouponInput(v);
+            // Editing the code drops a refused/applied code, so it never blocks "Onayla".
+            if (coupon && v.trim() !== coupon) setCoupon("");
+          }}
           applied={quote?.coupon ?? null}
           error={coupon ? (quote?.couponError ?? null) : null}
           checking={!!coupon && loading}
+          pendingBuyer={!customer && !quotePhone}
           onApply={() => setCoupon(couponInput.trim())}
           onRemove={() => {
             setCoupon("");
@@ -562,6 +570,7 @@ function CouponBox({
   applied,
   error,
   checking,
+  pendingBuyer,
   onApply,
   onRemove,
 }: {
@@ -570,6 +579,8 @@ function CouponBox({
   applied: { code: string; label: string; description: string } | null;
   error: string | null;
   checking: boolean;
+  /** Guest without a phone number yet: per-buyer rules are checked once it is typed */
+  pendingBuyer: boolean;
   onApply: () => void;
   onRemove: () => void;
 }) {
@@ -580,6 +591,7 @@ function CouponBox({
         <p className="min-w-0 flex-1 text-sm">
           <b className="font-semibold text-forest-900">{applied.code}</b> uygulandı · {applied.label}
           {applied.description && <span className="block text-xs text-ink-600">{applied.description}</span>}
+          {pendingBuyer && <span className="mt-1 block text-xs text-ink-600">Telefon numaranızı yazdığınızda kuponun size uygun olup olmadığı (ör. yalnızca ilk sipariş) hemen kontrol edilir.</span>}
         </p>
         <button type="button" onClick={onRemove} aria-label="Kuponu kaldır" className="-m-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink-600 hover:bg-cream-100">
           <X aria-hidden="true" className="h-4 w-4" />
@@ -617,9 +629,14 @@ function CouponBox({
         </button>
       </div>
       {error && (
-        <p id="coupon-error" role="alert" className="mt-1.5 text-sm font-medium text-error">
-          {error}
-        </p>
+        <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-3">
+          <p id="coupon-error" role="alert" className="text-sm font-medium text-error">
+            {error}
+          </p>
+          <button type="button" onClick={onRemove} className="text-sm font-semibold text-forest-900 underline underline-offset-2">
+            Kuponu kaldır
+          </button>
+        </div>
       )}
     </div>
   );
