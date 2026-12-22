@@ -5,7 +5,7 @@ import { SearchBox } from "@/components/search/SearchBox";
 import { ProductGrid } from "@/components/product/ProductCard";
 import { PageHeader, categoryIcons } from "@/components/ui/primitives";
 import { StatePanel } from "@/components/ui/StatePanel";
-import { filterProducts, getCategories, getProducts } from "@/lib/catalog";
+import { getCategories, getProducts, smartSearch } from "@/lib/catalog";
 import { normalizeTr } from "@/lib/utils";
 import { GENERIC_MESSAGE, whatsappUrl } from "@/lib/whatsapp";
 import { getSettings } from "@/lib/settings";
@@ -20,8 +20,9 @@ export async function generateMetadata({ searchParams }: { searchParams: { q?: s
 export default async function SearchPage({ searchParams }: { searchParams: { q?: string | string[] } }) {
   const q = (typeof searchParams.q === "string" ? searchParams.q : "").trim().slice(0, 80);
   const [products, cats, settings] = await Promise.all([getProducts(), getCategories(), getSettings()]);
-  const results = q ? filterProducts(products, { q }) : [];
-  const catMatches = q ? cats.filter((c) => normalizeTr(c.name).includes(normalizeTr(q))) : [];
+  const { products: results, corrected } = q ? smartSearch(products, q) : { products: [], corrected: undefined };
+  const shown = corrected ?? q;
+  const catMatches = q ? cats.filter((c) => normalizeTr(c.name).includes(normalizeTr(shown))) : [];
 
   return (
     <>
@@ -42,6 +43,11 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
         {q && (
           <>
             <p aria-live="polite" className="mt-6 text-sm text-ink-600">
+              {corrected && (
+                <>
+                  “{q}” için sonuç yok; <strong className="text-ink-900">“{corrected}”</strong> sonuçları gösteriliyor.{" "}
+                </>
+              )}
               <strong className="text-ink-900">{results.length}</strong> ürün bulundu
             </p>
             {catMatches.length > 0 && (
