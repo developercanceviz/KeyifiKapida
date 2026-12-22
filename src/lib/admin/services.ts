@@ -72,6 +72,16 @@ export const productInput = z.object({
         label: z.string().trim().min(1).max(40),
         available: z.boolean().default(true),
         priceTry: z.number().positive().max(1_000_000).nullable().optional(),
+        /** Sale price while the sale runs; dates are optional ISO instants (end exclusive) */
+        salePriceTry: z.number().positive().max(1_000_000).nullable().optional(),
+        saleStartsAt: z.string().datetime({ offset: true }).nullable().optional(),
+        saleEndsAt: z.string().datetime({ offset: true }).nullable().optional(),
+      }).superRefine((v, ctx) => {
+        if (v.salePriceTry == null) return;
+        if (v.priceTry == null || v.salePriceTry >= v.priceTry)
+          ctx.addIssue({ code: "custom", message: `“${v.label}” için indirimli fiyat normal fiyattan düşük olmalı.` });
+        if (v.saleStartsAt && v.saleEndsAt && new Date(v.saleEndsAt) <= new Date(v.saleStartsAt))
+          ctx.addIssue({ code: "custom", message: `“${v.label}” için indirim bitişi başlangıçtan sonra olmalı.` });
       }),
     )
     .max(20)
@@ -107,7 +117,14 @@ export function serializeProduct(p: AdminProduct) {
     published: p.published,
     isSample: p.isSample,
     sortOrder: p.sortOrder,
-    variants: p.variants.map((v) => ({ label: v.label, available: v.available, priceTry: v.priceTry == null ? null : Number(v.priceTry) })),
+    variants: p.variants.map((v) => ({
+      label: v.label,
+      available: v.available,
+      priceTry: v.priceTry == null ? null : Number(v.priceTry),
+      salePriceTry: v.salePriceTry == null ? null : Number(v.salePriceTry),
+      saleStartsAt: v.saleStartsAt?.toISOString() ?? null,
+      saleEndsAt: v.saleEndsAt?.toISOString() ?? null,
+    })),
     images: p.images.map((i) => ({ src: i.url, alt: i.alt, type: (i.kind as MediaKind) ?? "image", poster: i.poster })),
     updatedAt: p.updatedAt.toISOString(),
   };
@@ -180,7 +197,18 @@ export async function saveProduct(raw: ProductInput, actor: Actor, idOrSlug?: st
     isSample: input.isSample,
     sortOrder: input.sortOrder,
   };
-  const variants = input.variants.map((v, i) => ({ label: v.label, available: v.available, priceTry: v.priceTry ?? null, sortOrder: i }));
+  const variants = input.variants.map((v, i) => {
+    const sale = v.salePriceTry != null;
+    return {
+      label: v.label,
+      available: v.available,
+      priceTry: v.priceTry ?? null,
+      salePriceTry: sale ? v.salePriceTry! : null,
+      saleStartsAt: sale && v.saleStartsAt ? new Date(v.saleStartsAt) : null,
+      saleEndsAt: sale && v.saleEndsAt ? new Date(v.saleEndsAt) : null,
+      sortOrder: i,
+    };
+  });
   const images = input.images.map((img, i) => ({
     url: img.type === "youtube" ? `https://www.youtube.com/watch?v=${youtubeId(img.src)}` : img.src,
     alt: img.alt,
@@ -399,10 +427,15 @@ export const settingsInput = z
     heroSubtitle: z.string().trim().max(300),
     heroImageUrl: optText(500),
     heroImageAlt: optText(200),
+    heroImageMobileUrl: optText(500),
+    dealCards: z
+      .array(z.object({ product: z.string().trim().min(1).max(120), variant: z.string().trim().max(40).default(""), image: imageRef.nullable().default(null) }))
+      .max(8, "En fazla 8 fırsat kartı eklenebilir."),
     heroSlides: z
       .array(
         z.object({
           image: imageRef.nullable(),
+          mobileImage: imageRef.nullable().default(null),
           title: z.string().trim().min(3, "Her slaytın bir başlığı olmalı (en az 3 karakter).").max(80),
           text: z.string().trim().max(300).default(""),
           ctaLabel: z.string().trim().max(30).default(""),

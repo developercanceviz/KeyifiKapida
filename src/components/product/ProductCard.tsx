@@ -8,6 +8,7 @@ import { useAddToCart } from "@/components/shop/useAddToCart";
 import { ImageSlot } from "@/components/ui/ImageSlot";
 import { SampleBadge, categoryIcons } from "@/components/ui/primitives";
 import { formatTry } from "@/lib/catalog/query";
+import { discountPercent } from "@/lib/catalog/pricing";
 import type { Product } from "@/lib/catalog/types";
 import { cn } from "@/lib/utils";
 import { FavoriteButton } from "@/components/favorites/FavoriteButton";
@@ -29,6 +30,9 @@ export function ProductCard({ product, headingLevel = "h3" }: { product: Product
   const add = useAddToCart();
   // Quick add uses the first gram option that has a price and is in stock.
   const quick = !unavailable && site.orders.enabled ? product.variants.find((v) => v.available && typeof v.priceTry === "number") : undefined;
+  // Sale: the cheapest priced option, if it is discounted right now
+  const cheapest = product.variants.filter((v) => typeof v.priceTry === "number").sort((a, b) => a.priceTry! - b.priceTry!)[0];
+  const onSale = !unavailable && cheapest?.regularTry != null ? cheapest : undefined;
   const inCart = quick ? cart.items.find((i) => i.slug === product.slug && i.variant === quick.label)?.qty ?? 0 : 0;
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-card border border-line bg-white transition-[box-shadow,transform] hover:-translate-y-1 hover:shadow-card focus-within:shadow-card motion-reduce:hover:translate-y-0">
@@ -40,6 +44,11 @@ export function ProductCard({ product, headingLevel = "h3" }: { product: Product
       {product.giftable && (
         <span className="pointer-events-none absolute left-2.5 top-2.5 z-[1] inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-forest-900 shadow-sm">
           <Gift aria-hidden="true" className="h-3.5 w-3.5 text-gold-600" /> Hediyelik
+        </span>
+      )}
+      {onSale && (
+        <span className={cn("pointer-events-none absolute left-2.5 z-[1] rounded-full bg-gold-400 px-2.5 py-1 text-xs font-bold text-forest-950 shadow-sm", product.giftable ? "top-11" : "top-2.5")}>
+          %{discountPercent(onSale.priceTry!, onSale.regularTry!)} indirim
         </span>
       )}
       <FavoriteButton slug={product.slug} name={product.name} />
@@ -60,7 +69,15 @@ export function ProductCard({ product, headingLevel = "h3" }: { product: Product
             <span className="font-semibold text-ink-900">{product.rating.avg.toLocaleString("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span> ({product.rating.count} yorum)
           </p>
         )}
-        <p className={cn("mt-auto pt-2 text-sm font-medium", unavailable ? "text-error" : "text-ink-900")}>{availabilityLabel(product)}</p>
+        <p className={cn("mt-auto pt-2 text-sm font-medium", unavailable ? "text-error" : "text-ink-900")}>
+          {onSale && (
+            <s className="mr-1.5 font-normal text-ink-600">
+              <span className="sr-only">Normal fiyat </span>
+              {formatTry(onSale.regularTry!)}
+            </s>
+          )}
+          {availabilityLabel(product)}
+        </p>
         <div className="mt-2 flex min-h-[40px] items-center">
           {!quick ? (
             <span aria-hidden="true" className="inline-flex items-center gap-1 text-sm font-semibold text-forest-900">

@@ -1,5 +1,6 @@
 // Server-side catalog access (Prisma). Client components must import from ./query and ./types.
 import type { MediaKind } from "./media";
+import { effectivePrice } from "./pricing";
 import { cache } from "react";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -44,7 +45,20 @@ export function toProduct(p: ProductRow): Product {
     categorySort: p.category.sortOrder,
     summary: p.summary,
     kind: p.kind ?? undefined,
-    variants: p.variants.map((v) => ({ label: v.label, available: v.available, priceTry: v.priceTry == null ? undefined : Number(v.priceTry) })),
+    variants: p.variants.map((v) => {
+      const e = effectivePrice({
+        priceTry: v.priceTry == null ? null : Number(v.priceTry),
+        salePriceTry: v.salePriceTry == null ? null : Number(v.salePriceTry),
+        saleStartsAt: v.saleStartsAt,
+        saleEndsAt: v.saleEndsAt,
+      });
+      return {
+        label: v.label,
+        available: v.available,
+        priceTry: e.price ?? undefined,
+        ...(e.regular != null && { regularTry: e.regular, saleStartsAt: e.startsAt, saleEndsAt: e.endsAt }),
+      };
+    }),
     // Cards, cart and banners use photos only; the product page gallery also shows videos.
     images: p.images.filter((i) => i.kind === "image").map((i) => ({ src: i.url, alt: i.alt })),
     media: p.images.map((i) => ({ type: i.kind as MediaKind, src: i.url, alt: i.alt, poster: i.poster ?? undefined })),

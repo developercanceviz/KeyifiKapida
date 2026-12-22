@@ -46,9 +46,9 @@ export async function deleteImage(id: string) {
   const inUse =
     (await prisma.productImage.count({ where: { OR: [{ url: m.url }, { poster: m.url }] } })) +
     (await prisma.category.count({ where: { imageUrl: m.url } })) +
-    (await prisma.storeSettings.count({ where: { OR: [{ heroImageUrl: m.url }, { logoUrl: m.url }] } })) +
-    // extra hero slides keep their image inside a JSON list
-    (JSON.stringify((await prisma.storeSettings.findFirst({ select: { heroSlides: true } }))?.heroSlides ?? []).includes(JSON.stringify(m.url)) ? 1 : 0);
+    (await prisma.storeSettings.count({ where: { OR: [{ heroImageUrl: m.url }, { heroImageMobileUrl: m.url }, { logoUrl: m.url }] } })) +
+    // extra hero slides and deal cards keep their images inside JSON lists
+    (JSON.stringify((await prisma.storeSettings.findFirst({ select: { heroSlides: true, dealCards: true } })) ?? {}).includes(JSON.stringify(m.url)) ? 1 : 0);
   if (inUse > 0) throw new Error("Bu görsel bir üründe, kategoride veya mağaza ayarlarında kullanılıyor.");
   if (m.url.startsWith("https://") && process.env.BLOB_READ_WRITE_TOKEN) await del(m.url).catch(() => {});
   if (m.url.startsWith("/uploads/")) await unlink(path.join(process.cwd(), "public", m.url)).catch(() => {});

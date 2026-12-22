@@ -1,6 +1,7 @@
 import { getRawSettings } from "@/lib/admin/services";
 import { listMediaItems } from "@/lib/admin/media";
-import { SettingsForm, type HeroSlideValue, type SettingsValues } from "@/components/admin/SettingsForm";
+import { SettingsForm, type DealCardValue, type DealProductOption, type HeroSlideValue, type SettingsValues } from "@/components/admin/SettingsForm";
+import { getProducts } from "@/lib/catalog";
 import { PageTitle } from "@/components/admin/ui";
 import { mailEnabled } from "@/lib/mail";
 import { listSlots, listZones } from "@/lib/delivery/service";
@@ -12,7 +13,14 @@ export const metadata = { title: "Mağaza Bilgileri" };
 const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 
 export default async function StoreSettingsPage() {
-  const [s, media, zones, slots, legal] = await Promise.all([getRawSettings(), listMediaItems(), listZones(true), listSlots(true), listLegalPages()]);
+  const [s, media, zones, slots, legal, products] = await Promise.all([getRawSettings(), listMediaItems(), listZones(true), listSlots(true), listLegalPages(), getProducts()]);
+  // Deal card picker: storefront view of each product (current price, sale, first photo)
+  const dealProducts: DealProductOption[] = products.map((p) => ({
+    slug: p.slug,
+    name: p.name,
+    image: p.images[0]?.src ?? null,
+    variants: p.variants.map((v) => ({ label: v.label, priceTry: v.priceTry ?? null, regularTry: v.regularTry ?? null, available: v.available })),
+  }));
   const initial: SettingsValues = {
     whatsappNumber: s.whatsappNumber,
     whatsappDisplay: s.whatsappDisplay,
@@ -30,8 +38,11 @@ export default async function StoreSettingsPage() {
     heroHeadline: s.heroHeadline,
     heroSubtitle: s.heroSubtitle,
     heroImage: s.heroImageUrl ? { src: s.heroImageUrl, alt: s.heroImageAlt ?? "" } : null,
+    heroImageMobile: s.heroImageMobileUrl ? { src: s.heroImageMobileUrl, alt: s.heroImageAlt ?? "" } : null,
+    dealCards: arr<DealCardValue>(s.dealCards).map((d) => ({ product: d.product ?? "", variant: d.variant ?? "", image: d.image ?? null })),
     heroSlides: (Array.isArray(s.heroSlides) ? (s.heroSlides as unknown as HeroSlideValue[]) : []).map((x) => ({
       image: x.image ?? null,
+      mobileImage: x.mobileImage ?? null,
       title: x.title ?? "",
       text: x.text ?? "",
       ctaLabel: x.ctaLabel ?? "",
@@ -79,7 +90,7 @@ export default async function StoreSettingsPage() {
   return (
     <>
       <PageTitle title="Mağaza Bilgileri" description="İletişim, adres, çalışma saatleri, ana sayfa metinleri ve logo. Kaydettiğinizde site hemen güncellenir." />
-      <SettingsForm initial={initial} media={media} mailEnabled={mailEnabled()} readiness={readiness} />
+      <SettingsForm initial={initial} media={media} mailEnabled={mailEnabled()} readiness={readiness} products={dealProducts} />
     </>
   );
 }

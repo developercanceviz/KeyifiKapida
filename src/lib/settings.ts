@@ -5,8 +5,18 @@ import { CHECKOUT_DOCS, LEGAL_PAGES } from "@/lib/legal/pages";
 import type { PublicZone, ZoneArea } from "@/lib/delivery/shared";
 
 /** Extra home hero slide (admin → Mağaza Bilgileri → Ana sayfa). */
+/** Deal card: a product + gram option; price/discount come from the product. */
+export interface DealCardRef {
+  product: string;
+  variant: string;
+  /** Optional photo instead of the product's first photo */
+  image: { src: string; alt: string } | null;
+}
+
 export interface HeroSlide {
   image: { src: string; alt: string } | null;
+  /** Phone version (square/portrait); falls back to image */
+  mobileImage: { src: string; alt: string } | null;
   title: string;
   text: string;
   ctaLabel: string;
@@ -31,7 +41,9 @@ export interface SiteSettings {
   mapUrl: string | null;
   mapEmbedUrl: string | null;
   openingHours: { days: string; hours: string }[];
-  hero: { headline: string; subtitle: string; image: { src: string; alt: string } | null };
+  hero: { headline: string; subtitle: string; image: { src: string; alt: string } | null; mobileImage: { src: string; alt: string } | null };
+  /** Deal cards picked in admin (resolved against products on the home page) */
+  dealCards: DealCardRef[];
   /** Extra hero slides shown after the first one */
   /** Home "Taze kavrulmuş" section texts (null = defaults) */
   roasted: { title: string | null; text: string | null };
@@ -171,6 +183,7 @@ export const getSettings = cache(async (): Promise<SiteSettings> => {
       .filter((x) => x && typeof x.title === "string" && x.title.trim())
       .map((x) => ({
         image: x.image?.src ? { src: x.image.src, alt: x.image.alt ?? "" } : null,
+        mobileImage: x.mobileImage?.src ? { src: x.mobileImage.src, alt: x.mobileImage.alt ?? "" } : null,
         title: x.title,
         text: x.text ?? "",
         ctaLabel: x.ctaLabel ?? "",
@@ -180,7 +193,11 @@ export const getSettings = cache(async (): Promise<SiteSettings> => {
       headline: s.heroHeadline,
       subtitle: s.heroSubtitle,
       image: s.heroImageUrl ? { src: s.heroImageUrl, alt: s.heroImageAlt ?? "" } : null,
+      mobileImage: s.heroImageMobileUrl ? { src: s.heroImageMobileUrl, alt: s.heroImageAlt ?? "" } : null,
     },
+    dealCards: arr<DealCardRef>(s.dealCards)
+      .filter((d) => d && typeof d.product === "string")
+      .map((d) => ({ product: d.product, variant: typeof d.variant === "string" ? d.variant : "", image: d.image?.src ? { src: d.image.src, alt: d.image.alt ?? "" } : null })),
     aboutStory: arr<string>(s.aboutStory).filter(Boolean),
     shopPhotos: arr<{ src: string; alt: string }>(s.shopPhotos).filter((p) => p?.src),
     announcement: s.announcementActive && s.announcementText ? s.announcementText : null,

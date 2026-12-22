@@ -74,6 +74,8 @@ const read = <T,>(k: string, fallback: T): T => {
     return fallback;
   }
 };
+const validAddress = (a: unknown): a is DeliveryAddress =>
+  !!a && typeof a === "object" && typeof (a as DeliveryAddress).key === "string" && typeof (a as DeliveryAddress).district === "string" && typeof (a as DeliveryAddress).neighbourhood === "string";
 const write = (k: string, v: unknown) => {
   try {
     localStorage.setItem(k, JSON.stringify(v));
@@ -101,8 +103,11 @@ export function DeliveryProvider({ children }: { children: React.ReactNode }) {
   const pending = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    setAddress(read<DeliveryAddress | null>(KEY, null));
-    setLocal(read<DeliveryAddress[]>(LIST, []));
+    // Ignore damaged/old-format entries instead of crashing every page.
+    const a = read<unknown>(KEY, null);
+    setAddress(validAddress(a) ? a : null);
+    const l = read<unknown>(LIST, []);
+    setLocal(Array.isArray(l) ? l.filter(validAddress) : []);
   }, []);
 
   // Account addresses for signed-in buyers (the kk_cs cookie is a non-secret hint).

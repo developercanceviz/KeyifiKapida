@@ -95,6 +95,10 @@ model ProductVariant {
   available Boolean  @default(true)
   /// Owner-confirmed price in TRY; null → "Fiyat için iletişime geçin".
   priceTry  Decimal? @db.Decimal(10, 2)
+  /// Discounted price while the sale runs (start/end optional); must be below priceTry
+  salePriceTry Decimal?  @db.Decimal(10, 2)
+  saleStartsAt DateTime?
+  saleEndsAt   DateTime?
   sortOrder Int      @default(0)
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
@@ -174,6 +178,10 @@ model StoreSettings {
   heroSubtitle         String   @default("Kuruyemişler, kahveler, lokumlar ve baharatlarla Keyf-i Kuruyemiş’te geleneksel lezzetleri keşfedin.")
   heroImageUrl         String?
   heroImageAlt         String?
+  /// Phone version of the 1st hero slide image (square/portrait); falls back to heroImageUrl
+  heroImageMobileUrl   String?
+  /// Deal cards (phone hero + desktop row under the hero): [{ product: slug, variant: label, image: {src,alt}|null }]
+  dealCards            Json     @default("[]")
   /// Extra hero slides after the first (heroHeadline/heroSubtitle/heroImage): [{ image: {src,alt}, title, text, ctaLabel, ctaHref }]
   heroSlides           Json     @default("[]")
   /// string[]

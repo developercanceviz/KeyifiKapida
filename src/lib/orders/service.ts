@@ -3,6 +3,7 @@
  * (buyer server actions), the admin panel and the MCP server.
  * Prices always come from the database at order time — never from the browser.
  */
+import { effectivePrice } from "@/lib/catalog/pricing";
 import { z } from "zod";
 import { Prisma, type OrderStatus, type PaymentMethod } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -108,7 +109,8 @@ export async function quoteCart(raw: unknown, dest?: QuoteDestination | null, op
     if (p.status === "UNAVAILABLE") return no("Bu ürün şu anda stokta yok.");
     if (!v) return no("Seçilen gramaj artık mevcut değil.");
     if (!v.available) return no(`${v.label} seçeneği şu anda stokta yok.`);
-    const unitPrice = dec(v.priceTry);
+    // Same rule as the shop pages: the sale price while a sale is running.
+    const unitPrice = effectivePrice({ priceTry: dec(v.priceTry), salePriceTry: dec(v.salePriceTry), saleStartsAt: v.saleStartsAt, saleEndsAt: v.saleEndsAt }).price;
     if (unitPrice == null) return no("Bu seçeneğin fiyatı belirtilmemiş; WhatsApp’tan sorabilirsiniz.");
     return { ...base, name: p.name, image, unitPrice, lineTotal: round(unitPrice * i.qty), orderable: true, productId: p.id };
   });

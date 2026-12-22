@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ArrowDown, ArrowUp, CheckCircle2, Plus, Save, Trash2, Truck, XCircle } from "lucide-react";
 import { saveSettingsAction } from "@/app/admin/actions";
 import { ImagePicker, SingleImagePicker, type MediaItem } from "./ImagePicker";
-import { Card, Field, TextArea, TextInput, Toggle, btn, useToast } from "./ui";
+import { Card, Field, Select, TextArea, TextInput, Toggle, btn, useToast } from "./ui";
 
 export interface SettingsValues {
   whatsappNumber: string;
@@ -25,6 +25,8 @@ export interface SettingsValues {
   heroHeadline: string;
   heroSubtitle: string;
   heroImage: { src: string; alt: string } | null;
+  heroImageMobile: { src: string; alt: string } | null;
+  dealCards: DealCardValue[];
   heroSlides: HeroSlideValue[];
   aboutStory: string[];
   shopPhotos: { src: string; alt: string }[];
@@ -86,7 +88,19 @@ const TABS = [
   { id: "logo", label: "Logo" },
 ] as const;
 
-export function SettingsForm({ initial, media, mailEnabled, readiness }: { initial: SettingsValues; media: MediaItem[]; mailEnabled: boolean; readiness: OrderReadiness }) {
+export function SettingsForm({
+  initial,
+  media,
+  mailEnabled,
+  readiness,
+  products,
+}: {
+  initial: SettingsValues;
+  media: MediaItem[];
+  mailEnabled: boolean;
+  readiness: OrderReadiness;
+  products: DealProductOption[];
+}) {
   const router = useRouter();
   const toast = useToast();
   const [pending, start] = useTransition();
@@ -164,6 +178,8 @@ export function SettingsForm({ initial, media, mailEnabled, readiness }: { initi
         heroSubtitle: v.heroSubtitle,
         heroImageUrl: v.heroImage?.src ?? null,
         heroImageAlt: v.heroImage?.alt ?? null,
+        heroImageMobileUrl: v.heroImageMobile?.src ?? null,
+        dealCards: v.dealCards.filter((d) => d.product),
         heroSlides: v.heroSlides,
         aboutStory: v.aboutStory.map((p) => p.trim()).filter(Boolean),
         shopPhotos: v.shopPhotos,
@@ -282,10 +298,17 @@ export function SettingsForm({ initial, media, mailEnabled, readiness }: { initi
           <div className="grid gap-4">
             <Field label="Başlık">{(id) => <TextInput id={id} value={v.heroHeadline} onChange={(e) => set("heroHeadline", e.target.value)} maxLength={80} required />}</Field>
             <Field label="Alt metin">{(id) => <TextArea id={id} value={v.heroSubtitle} onChange={(e) => set("heroSubtitle", e.target.value)} maxLength={300} />}</Field>
-            <SingleImagePicker value={v.heroImage} onChange={(img) => set("heroImage", img)} media={media} label="Karşılama görseli (geniş, sol tarafı koyu tercih edilir)" />
+            <SlideImages
+              desktop={v.heroImage}
+              mobile={v.heroImageMobile}
+              onDesktop={(img) => set("heroImage", img)}
+              onMobile={(img) => set("heroImageMobile", img)}
+              media={media}
+            />
           </div>
         </Card>
         <HeroSlidesEditor value={v.heroSlides} onChange={(x) => set("heroSlides", x)} media={media} />
+        <DealCardsEditor value={v.dealCards} onChange={(x) => set("dealCards", x)} media={media} products={products} />
         <Card
           title="Taze kavrulmuş bölümü"
           description="“Çok Satanlar”ın hemen altında gösterilir. Ürünler, “Taze kavrulmuş” işaretli olanlardır (Ürünler sayfasındaki alev simgesi veya ürün formu). İşaretli ürün yoksa bölüm görünmez."
@@ -499,6 +522,7 @@ function ReadinessCard({ readiness, v }: { readiness: OrderReadiness; v: Setting
 
 export interface HeroSlideValue {
   image: { src: string; alt: string } | null;
+  mobileImage: { src: string; alt: string } | null;
   title: string;
   text: string;
   ctaLabel: string;
@@ -528,7 +552,7 @@ function HeroSlidesEditor({ value, onChange, media }: { value: HeroSlideValue[];
       description="Karşılama alanında 1. slayttan sonra gösterilir; 7 saniyede bir geçer, telefonda kaydırılabilir. Görseli geniş ve sol tarafı sade olan fotoğraflar seçin; yazı solda durur."
       actions={
         value.length < 5 && (
-          <button type="button" className={btn.secondary} onClick={() => onChange([...value, { image: null, title: "", text: "", ctaLabel: "", ctaHref: "" }])}>
+          <button type="button" className={btn.secondary} onClick={() => onChange([...value, { image: null, mobileImage: null, title: "", text: "", ctaLabel: "", ctaHref: "" }])}>
             <Plus className="h-4 w-4" /> Slayt ekle
           </button>
         )
@@ -556,7 +580,7 @@ function HeroSlidesEditor({ value, onChange, media }: { value: HeroSlideValue[];
               </div>
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="md:col-span-2">
-                  <SingleImagePicker value={s.image} onChange={(img) => upd(i, { image: img })} media={media} label="Slayt görseli" />
+                  <SlideImages desktop={s.image} mobile={s.mobileImage} onDesktop={(img) => upd(i, { image: img })} onMobile={(img) => upd(i, { mobileImage: img })} media={media} />
                 </div>
                 <Field label="Başlık" className="md:col-span-2">
                   {(id) => <TextInput id={id} value={s.title} onChange={(e) => upd(i, { title: e.target.value })} maxLength={80} placeholder="Örn. Bayram paketleri hazır" />}
@@ -584,6 +608,146 @@ function HeroSlidesEditor({ value, onChange, media }: { value: HeroSlideValue[];
               </div>
             </li>
           ))}
+        </ol>
+      )}
+    </Card>
+  );
+}
+
+type Img = { src: string; alt: string } | null;
+
+/** Separate desktop (wide) and phone (square/portrait) pictures for one slide. */
+function SlideImages({ desktop, mobile, onDesktop, onMobile, media }: { desktop: Img; mobile: Img; onDesktop: (v: Img) => void; onMobile: (v: Img) => void; media: MediaItem[] }) {
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <div>
+        <SingleImagePicker value={desktop} onChange={onDesktop} media={media} label="Masaüstü görseli" />
+        <p className="mt-1 text-xs text-ink-600">Geniş/yatay, örn. 1920×800 px. Yazı solda durur; sol tarafı sade fotoğraflar seçin.</p>
+      </div>
+      <div>
+        <SingleImagePicker value={mobile} onChange={onMobile} media={media} label="Telefon görseli (isteğe bağlı)" />
+        <p className="mt-1 text-xs text-ink-600">Kare veya dikey, örn. 1080×1200 px. Boş bırakılırsa masaüstü görseli telefona sığacak şekilde kırpılır.</p>
+      </div>
+    </div>
+  );
+}
+
+export interface DealCardValue {
+  product: string;
+  variant: string;
+  image: Img;
+}
+
+export interface DealProductOption {
+  slug: string;
+  name: string;
+  image: string | null;
+  variants: { label: string; priceTry: number | null; regularTry: number | null; available: boolean }[];
+}
+
+const tl = (n: number) => new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) + " TL";
+
+/** Deal cards: pick a product and gram option; price and discount are read from the product. */
+function DealCardsEditor({ value, onChange, media, products }: { value: DealCardValue[]; onChange: (v: DealCardValue[]) => void; media: MediaItem[]; products: DealProductOption[] }) {
+  const upd = (i: number, patch: Partial<DealCardValue>) => onChange(value.map((s, j) => (j === i ? { ...s, ...patch } : s)));
+  const move = (i: number, d: -1 | 1) => {
+    const j = i + d;
+    if (j < 0 || j >= value.length) return;
+    const next = [...value];
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+  };
+  return (
+    <Card
+      title={`Fırsat kartları (${value.length}/8)`}
+      description="Telefonda karşılama alanı kaydırılabilir fırsat kartlarına dönüşür; tablet ve masaüstünde karşılama alanının hemen altında kartlar sıralanır. Fiyat, eski fiyat, indirim yüzdesi ve tarih üründen okunur: indirimi ürün sayfasında, gramajın yanındaki % düğmesinden girin."
+      actions={
+        value.length < 8 && (
+          <button type="button" className={btn.secondary} onClick={() => onChange([...value, { product: "", variant: "", image: null }])}>
+            <Plus className="h-4 w-4" /> Kart ekle
+          </button>
+        )
+      }
+    >
+      {value.length === 0 ? (
+        <p className="py-4 text-center text-sm text-ink-600">Fırsat kartı yok; karşılama alanı her ekranda slayt olarak gösteriliyor.</p>
+      ) : (
+        <ol className="space-y-4">
+          {value.map((d, i) => {
+            const p = products.find((x) => x.slug === d.product);
+            const v = p?.variants.find((x) => x.label === d.variant) ?? p?.variants.find((x) => x.available && x.priceTry != null);
+            return (
+              <li key={i} className="rounded-lg border border-line p-4">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <b className="text-sm text-forest-900">{i + 1}. kart</b>
+                  <div className="flex">
+                    <button type="button" className={btn.ghost} onClick={() => move(i, -1)} disabled={i === 0} aria-label={`${i + 1}. kartı yukarı taşı`}>
+                      <ArrowUp className="h-4 w-4" />
+                    </button>
+                    <button type="button" className={btn.ghost} onClick={() => move(i, 1)} disabled={i === value.length - 1} aria-label={`${i + 1}. kartı aşağı taşı`}>
+                      <ArrowDown className="h-4 w-4" />
+                    </button>
+                    <button type="button" className={`${btn.ghost} text-error`} onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label={`${i + 1}. kartı sil`}>
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <Field label="Ürün">
+                    {(id) => (
+                      <Select id={id} value={d.product} onChange={(e) => upd(i, { product: e.target.value, variant: "" })}>
+                        <option value="">Ürün seçin…</option>
+                        {products.map((x) => (
+                          <option key={x.slug} value={x.slug}>
+                            {x.name}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                  </Field>
+                  <Field label="Gramaj" hint="Sepete bu gramaj eklenir.">
+                    {(id) => (
+                      <Select id={id} value={d.variant || v?.label || ""} onChange={(e) => upd(i, { variant: e.target.value })} disabled={!p}>
+                        {(p?.variants ?? []).map((x) => (
+                          <option key={x.label} value={x.label}>
+                            {x.label}
+                            {x.priceTry != null ? ` · ${tl(x.priceTry)}` : " · fiyat yok"}
+                            {x.regularTry != null ? ` (indirimde, normali ${tl(x.regularTry)})` : ""}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                  </Field>
+                  {p && v && (
+                    <p className="text-sm md:col-span-2">
+                      Kartta görünecek:{" "}
+                      {v.priceTry == null ? (
+                        <b className="text-error">Bu gramajın fiyatı yok; kart gösterilmez.</b>
+                      ) : !v.available ? (
+                        <b className="text-error">Bu gramaj stokta yok; kart gösterilmez.</b>
+                      ) : (
+                        <>
+                          <b>{tl(v.priceTry)}</b>
+                          {v.regularTry != null ? (
+                            <>
+                              {" "}
+                              <s className="text-ink-600">{tl(v.regularTry)}</s> <b className="text-gold-600">%{Math.round((1 - v.priceTry / v.regularTry) * 100)} indirim</b>
+                            </>
+                          ) : (
+                            <span className="text-ink-600"> (şu an indirim yok)</span>
+                          )}
+                        </>
+                      )}
+                    </p>
+                  )}
+                  <div className="md:col-span-2">
+                    <SingleImagePicker value={d.image} onChange={(img) => upd(i, { image: img })} media={media} label="Kart görseli (isteğe bağlı)" />
+                    <p className="mt-1 text-xs text-ink-600">Boş bırakılırsa ürünün ilk fotoğrafı kullanılır. Kare veya dikey fotoğraf (örn. 1080×1200 px) en iyi sonucu verir.</p>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
         </ol>
       )}
     </Card>

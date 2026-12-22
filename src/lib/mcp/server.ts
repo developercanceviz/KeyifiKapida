@@ -40,6 +40,9 @@ const variantShape = z.object({
   label: z.string().describe("Gramaj etiketi, örn. '250 g' veya '1 kg'"),
   available: z.boolean().default(true),
   priceTry: z.number().positive().nullable().optional().describe("TL, KDV dahil. Boş/null → 'Fiyat için iletişime geçin'"),
+  salePriceTry: z.number().positive().nullable().optional().describe("İndirimli fiyat (priceTry'dan düşük). Yalnızca mağaza sahibi bir indirim belirlediyse girin; null → indirim yok"),
+  saleStartsAt: z.string().nullable().optional().describe("İndirim başlangıcı, ISO tarih-saat (örn. 2026-12-29T00:00:00+03:00); null → hemen"),
+  saleEndsAt: z.string().nullable().optional().describe("İndirimin bittiği an (son günün ertesi 00:00, örn. 2027-01-01T00:00:00+03:00); null → süresiz"),
 });
 const imageShape = z.object({ src: z.string().describe("Görsel URL'i (medya kütüphanesinden)"), alt: z.string().default("") });
 
@@ -398,7 +401,7 @@ export function createMcpServer(key: { id: string; name: string; scope: "READ" |
     {
       title: "Mağaza bilgilerini güncelle",
       description:
-        "Yalnızca verilen alanları günceller. Alanlar: whatsappNumber (yalnız rakam, 90...), whatsappDisplay, phoneTel, phoneDisplay, instagramHandle, instagramUrl, addressNeighbourhood, addressDistrict, addressCity, addressStreet, mapUrl, mapEmbedUrl, openingHours [{days,hours}], heroHeadline, heroSubtitle, heroImageUrl, heroImageAlt (karşılama alanının 1. slaytı), heroSlides [{image:{src,alt}|null, title, text, ctaLabel, ctaHref}] (en fazla 5 ek slayt; liste tamamen değişir), roastedTitle, roastedText (ana sayfa taze kavrulmuş bölümü), aboutStory [paragraf], shopPhotos [{src,alt}], announcementText, announcementActive, logoUrl, ordersEnabled, cashOnDelivery, cardOnDelivery, minOrderAmount, deliveryAreaNote, sellerName, taxOffice, taxNumber, sellerAddress, contactEmail, chamberRegistryNo, foodRegistrationNo, etbisNo, etbisUrl. Yasal metinler ve teslimat bölgeleri/saatleri yalnızca yönetim panelinden düzenlenir. Doğrulanmamış adres/saat/telefon/vergi/sicil bilgisi girme.",
+        "Yalnızca verilen alanları günceller. Alanlar: whatsappNumber (yalnız rakam, 90...), whatsappDisplay, phoneTel, phoneDisplay, instagramHandle, instagramUrl, addressNeighbourhood, addressDistrict, addressCity, addressStreet, mapUrl, mapEmbedUrl, openingHours [{days,hours}], heroHeadline, heroSubtitle, heroImageUrl, heroImageAlt (karşılama alanının 1. slaytı), heroSlides [{image:{src,alt}|null, title, text, ctaLabel, ctaHref}] (en fazla 5 ek slayt; liste tamamen değişir), roastedTitle, roastedText (ana sayfa taze kavrulmuş bölümü), heroImageMobileUrl (1. slaytın telefon görseli, kare/dikey), dealCards [{product: ürün slug, variant: gramaj etiketi, image: {src,alt}|null}] (fırsat kartları; fiyat ve indirim üründen okunur, en fazla 8), aboutStory [paragraf], shopPhotos [{src,alt}], announcementText, announcementActive, logoUrl, ordersEnabled, cashOnDelivery, cardOnDelivery, minOrderAmount, deliveryAreaNote, sellerName, taxOffice, taxNumber, sellerAddress, contactEmail, chamberRegistryNo, foodRegistrationNo, etbisNo, etbisUrl. Yasal metinler ve teslimat bölgeleri/saatleri yalnızca yönetim panelinden düzenlenir. Doğrulanmamış adres/saat/telefon/vergi/sicil bilgisi girme.",
       inputSchema: { settings: z.record(z.unknown()).describe("Güncellenecek alanlar") },
     },
     async ({ settings }) =>

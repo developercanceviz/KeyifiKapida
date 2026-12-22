@@ -4,7 +4,7 @@
 // right, text on the left). More slides → cross-fading carousel that advances
 // every 7 s, pauses on hover/focus/touch and with "reduce motion", swipes on
 // phones and has dots, arrows and a pause button (WCAG 2.2.2).
-import Image from "next/image";
+import { getImageProps } from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
@@ -16,12 +16,41 @@ export interface HeroSlideView {
   title: string;
   text: string;
   image: { src: string; alt: string } | null;
+  /** Phone picture (square/portrait); the browser loads only the one that fits */
+  mobileImage?: { src: string; alt: string } | null;
   cta: { label: string; href: string };
 }
 
 const INTERVAL = 7000;
 
-export function HeroSlider({ slides, whatsappHref, decoration }: { slides: HeroSlideView[]; whatsappHref: string; decoration: React.ReactNode }) {
+/** <picture> with a phone source (< 768 px) and a desktop source; one <img>, no double download. */
+function ArtImage({ image, mobile, first }: { image: { src: string; alt: string }; mobile?: { src: string; alt: string } | null; first: boolean }) {
+  const common = { alt: image.alt, fill: true, sizes: "100vw", quality: 80 } as const;
+  const {
+    props: { srcSet: desktopSet, ...rest },
+  } = getImageProps({ ...common, src: image.src, ...(first ? { priority: true } : { loading: "lazy" as const }) });
+  const mobileSet = mobile ? getImageProps({ ...common, src: mobile.src }).props.srcSet : null;
+  return (
+    <picture>
+      {mobileSet && <source media="(max-width: 767px)" srcSet={mobileSet} sizes="100vw" />}
+      {mobileSet && <source media="(min-width: 768px)" srcSet={desktopSet} sizes="100vw" />}
+      {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+      <img {...rest} srcSet={mobileSet ? undefined : desktopSet} className={cn("object-cover", mobile ? "object-center md:object-[72%_center]" : "object-[72%_center]")} />
+    </picture>
+  );
+}
+
+export function HeroSlider({
+  slides,
+  whatsappHref,
+  decoration,
+  className,
+}: {
+  slides: HeroSlideView[];
+  whatsappHref: string;
+  decoration: React.ReactNode;
+  className?: string;
+}) {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false); // pause button
   const [hold, setHold] = useState(false); // hover / focus / touch
@@ -51,7 +80,7 @@ export function HeroSlider({ slides, whatsappHref, decoration }: { slides: HeroS
     <section
       aria-labelledby="hero-title"
       aria-roledescription={many ? "slayt gösterisi" : undefined}
-      className="on-dark relative overflow-hidden bg-forest-900 text-cream-50"
+      className={cn("on-dark relative overflow-hidden bg-forest-900 text-cream-50", className)}
       onMouseEnter={() => setHold(true)}
       onMouseLeave={() => setHold(false)}
       onFocus={() => setHold(true)}
@@ -87,16 +116,7 @@ export function HeroSlider({ slides, whatsappHref, decoration }: { slides: HeroS
             >
               {s.image ? (
                 <>
-                  <Image
-                    src={s.image.src}
-                    alt={s.image.alt}
-                    fill
-                    priority={i === 0}
-                    loading={i === 0 ? undefined : "lazy"}
-                    sizes="100vw"
-                    quality={80}
-                    className="object-cover object-[72%_center]"
-                  />
+                  <ArtImage image={s.image} mobile={s.mobileImage} first={i === 0} />
                   {/* Text-safe overlay: solid tint on small screens, left-side gradient on desktop */}
                   <div aria-hidden="true" className="absolute inset-0 bg-forest-950/75 lg:hidden" />
                   <div aria-hidden="true" className="absolute inset-0 hidden bg-gradient-to-r from-forest-950/95 via-forest-950/55 to-transparent lg:block" />

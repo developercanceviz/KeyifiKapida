@@ -1,5 +1,6 @@
 "use client";
 
+import { discountPercent, saleDateLabel } from "@/lib/catalog/pricing";
 import { useState } from "react";
 import { Check, Info, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/cart/CartProvider";
@@ -66,7 +67,18 @@ export function ProductPurchase({ product }: { product: Product }) {
       <div className="mt-6 rounded-card border border-line bg-cream-100/60 p-4">
         {variant?.priceTry !== undefined ? (
           <p className="flex flex-wrap items-baseline gap-x-2 text-2xl font-semibold text-forest-900">
+            {variant.regularTry != null && (
+              <s className="text-lg font-normal text-ink-600">
+                <span className="sr-only">Normal fiyat </span>
+                {formatTry(variant.regularTry)}
+              </s>
+            )}
             {formatTry(variant.priceTry)}
+            {variant.regularTry != null && (
+              <span className="self-center rounded-full bg-gold-400 px-2.5 py-0.5 text-xs font-bold text-forest-950">
+                %{discountPercent(variant.priceTry, variant.regularTry)} indirim{saleDateLabel(variant.saleStartsAt, variant.saleEndsAt) ? ` · ${saleDateLabel(variant.saleStartsAt, variant.saleEndsAt)}` : ""}
+              </span>
+            )}
             {perKgLabel(variant.label, variant.priceTry) && <span className="text-sm font-medium text-ink-600">({perKgLabel(variant.label, variant.priceTry)})</span>}
             <span className="text-xs font-normal text-ink-600">KDV dahil</span>
           </p>

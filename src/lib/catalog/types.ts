@@ -18,8 +18,12 @@ export interface Category {
 export interface ProductVariant {
   label: string;
   available: boolean;
-  /** Owner-confirmed price in TRY; undefined → enquiry wording. */
+  /** Price charged now in TRY (the sale price while a sale runs); undefined → enquiry wording. */
   priceTry?: number;
+  /** Regular price, only while a sale runs (shown struck through) */
+  regularTry?: number;
+  saleStartsAt?: string;
+  saleEndsAt?: string;
 }
 
 export type ProductStatus = "available" | "enquiry" | "unavailable";

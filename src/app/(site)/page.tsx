@@ -11,6 +11,8 @@ import { cn } from "@/lib/utils";
 import { GENERIC_MESSAGE, whatsappUrl } from "@/lib/whatsapp";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { HeroSlider } from "@/components/home/HeroSlider";
+import { BrandCard, CardCarousel, DealCard, type DealView } from "@/components/home/DealCards";
+import { discountPercent, saleDateLabel } from "@/lib/catalog/pricing";
 
 
 export default async function HomePage() {
@@ -26,9 +28,31 @@ export default async function HomePage() {
   // Gift banner pictures: products marked “Hediyelik”, else the ready-made bundles.
   const withImage = all.filter((p) => p.status !== "unavailable" && p.images[0]);
   const giftPics = (withImage.some((p) => p.giftable) ? withImage.filter((p) => p.giftable) : withImage.filter(isBundle)).slice(0, 3);
+  // Deal cards (admin → Mağaza Bilgileri → Ana sayfa → Fırsat kartları): price and discount from the product.
+  const bySlug = new Map(all.map((p) => [p.slug, p]));
+  const deals: DealView[] = settings.dealCards.flatMap((d) => {
+    const p = bySlug.get(d.product);
+    if (!p || p.status === "unavailable") return [];
+    const v = p.variants.find((x) => x.label === d.variant) ?? p.variants.find((x) => x.available && x.priceTry != null);
+    if (!v || !v.available || v.priceTry == null) return [];
+    return [
+      {
+        product: { slug: p.slug, name: p.name, images: p.images, variants: p.variants },
+        variant: v.label,
+        price: v.priceTry,
+        regular: v.regularTry,
+        percent: v.regularTry != null ? discountPercent(v.priceTry, v.regularTry) : undefined,
+        dateLabel: v.regularTry != null ? saleDateLabel(v.saleStartsAt, v.saleEndsAt) : null,
+        image: d.image ?? p.images[0] ?? null,
+      },
+    ];
+  });
+  const heroSlides = [
+    { title: settings.hero.headline, text: settings.hero.subtitle, image: settings.hero.image, mobileImage: settings.hero.mobileImage, cta: { label: "Ürünleri Keşfet", href: "/urunler" } },
+    ...settings.heroSlides.map((x) => ({ title: x.title, text: x.text, image: x.image, mobileImage: x.mobileImage, cta: { label: x.ctaLabel || "Ürünleri Keşfet", href: x.ctaHref || "/urunler" } })),
+  ];
   const roasted = all.filter((p) => p.freshRoasted && p.status !== "unavailable").slice(0, 8);
   const faqTeaser = faq.flatMap((g) => g.items).slice(0, 3);
-  const heroImage = settings.hero.image;
   const shopPhotos = settings.shopPhotos;
   const wa = (m: string) => whatsappUrl(settings.whatsappNumber, m);
   const ordering = settings.orders.enabled;
@@ -36,14 +60,37 @@ export default async function HomePage() {
   return (
     <>
       {/* Hero — dark forest field, photo right, copy left; becomes a slider when admin adds extra slides */}
-      <HeroSlider
-        slides={[
-          { title: settings.hero.headline, text: settings.hero.subtitle, image: heroImage, cta: { label: "Ürünleri Keşfet", href: "/urunler" } },
-          ...settings.heroSlides.map((x) => ({ title: x.title, text: x.text, image: x.image, cta: { label: x.ctaLabel || "Ürünleri Keşfet", href: x.ctaHref || "/urunler" } })),
-        ]}
-        whatsappHref={wa(GENERIC_MESSAGE)}
-        decoration={<HeroDecoration />}
-      />
+      <HeroSlider slides={heroSlides} whatsappHref={wa(GENERIC_MESSAGE)} decoration={<HeroDecoration />} className={deals.length > 0 ? "hidden md:block" : undefined} />
+
+      {deals.length > 0 && (
+        <>
+          {/* Phones: the hero becomes swipeable cards — 1st brand slide, the deals, then the other brand slides */}
+          <div className="paper py-4 md:hidden">
+            <CardCarousel mode="phone" label="Karşılama ve fırsatlar">
+              <BrandCard slide={{ ...heroSlides[0], image: heroSlides[0].mobileImage ?? heroSlides[0].image }} whatsappHref={wa(GENERIC_MESSAGE)} first />
+              {deals.map((d, i) => (
+                <DealCard key={`${d.product.slug}-${d.variant}`} deal={d} eager={i === 0} headingLevel="h2" />
+              ))}
+              {heroSlides.slice(1).map((sl, i) => (
+                <BrandCard key={i} slide={{ ...sl, image: sl.mobileImage ?? sl.image }} whatsappHref={wa(GENERIC_MESSAGE)} first={false} />
+              ))}
+            </CardCarousel>
+          </div>
+          {/* Tablet/desktop: a row of deal cards right under the hero */}
+          <section aria-labelledby="deals-title" className="paper hidden border-b border-line py-10 md:block">
+            <div className="container-site">
+              <h2 id="deals-title" className="mb-5 font-display text-[28px] font-medium text-forest-900">
+                Fırsatlar
+              </h2>
+              <CardCarousel mode="row" label="Fırsatlar">
+                {deals.map((d) => (
+                  <DealCard key={`${d.product.slug}-${d.variant}`} deal={d} />
+                ))}
+              </CardCarousel>
+            </div>
+          </section>
+        </>
+      )}
 
       {/* Active campaigns (admin → Kampanyalar); hidden when none are running */}
       {campaigns.length > 0 && <CampaignStrip campaigns={campaigns.slice(0, 2)} more={campaigns.length > 2} />}
