@@ -41,3 +41,7 @@ next-env.d.ts
 # local dev database
 /.postgres
 /public/uploads
+
+# design references (not deployed)
+stitchupdateddesign/
+/*.png
