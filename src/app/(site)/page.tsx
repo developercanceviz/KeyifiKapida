@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { GENERIC_MESSAGE, whatsappUrl } from "@/lib/whatsapp";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { HeroSlider } from "@/components/home/HeroSlider";
-import { BrandCard, CardCarousel, DealCard, type DealView } from "@/components/home/DealCards";
+import { CardCarousel, DealCard, type DealView } from "@/components/home/DealCards";
 import { discountPercent, saleDateLabel } from "@/lib/catalog/pricing";
 
 
@@ -67,15 +67,12 @@ export default async function HomePage() {
 
       {deals.length > 0 && (
         <>
-          {/* Phones: the hero becomes swipeable cards — 1st brand slide, the deals, then the other brand slides */}
+          {/* Phones: the hero becomes swipeable deal cards only; the page title stays for screen readers and search */}
           <div className="paper pt-3 md:hidden">
-            <CardCarousel mode="phone" label="Karşılama ve fırsatlar">
-              <BrandCard slide={{ ...heroSlides[0], image: heroSlides[0].mobileImage ?? heroSlides[0].image }} whatsappHref={wa(GENERIC_MESSAGE)} first />
+            <h1 className="sr-only">{heroSlides[0].title}</h1>
+            <CardCarousel mode="phone" label="Fırsatlar">
               {deals.map((d, i) => (
                 <DealCard key={`${d.product.slug}-${d.variant}`} deal={d} eager={i === 0} headingLevel="h2" />
-              ))}
-              {heroSlides.slice(1).map((sl, i) => (
-                <BrandCard key={i} slide={{ ...sl, image: sl.mobileImage ?? sl.image }} whatsappHref={wa(GENERIC_MESSAGE)} first={false} />
               ))}
             </CardCarousel>
           </div>

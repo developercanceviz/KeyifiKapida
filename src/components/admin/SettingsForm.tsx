@@ -637,7 +637,7 @@ function SlideImages({ desktop, mobile, onDesktop, onMobile, media }: { desktop:
       </div>
       <div>
         <SingleImagePicker value={mobile} onChange={onMobile} media={media} label="Telefon görseli (isteğe bağlı)" />
-        <p className="mt-1 text-xs text-ink-600"><b>Standart ölçü: 1080 × 1350 px (dikey).</b> Ürün ortada olsun, kenarlarda boşluk bırakın (ekrana göre üstten/alttan ya da yanlardan biraz kırpılabilir). Görselin üzerine yazı, fiyat veya logo koymayın. Boş bırakılırsa masaüstü görseli telefona sığacak şekilde kırpılır.</p>
+        <p className="mt-1 text-xs text-ink-600">Telefonda yalnızca hiç fırsat kartı yokken gösterilir; fırsat kartı varsa telefonda sadece kartlar görünür. <b>Standart ölçü: 1080 × 1350 px (dikey).</b> Ürün ortada olsun, kenarlarda boşluk bırakın (ekrana göre üstten/alttan ya da yanlardan biraz kırpılabilir). Görselin üzerine yazı, fiyat veya logo koymayın. Boş bırakılırsa masaüstü görseli telefona sığacak şekilde kırpılır.</p>
       </div>
     </div>
   );

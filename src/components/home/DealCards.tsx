@@ -11,8 +11,6 @@ import { formatTry } from "@/lib/catalog/query";
 import { useSite } from "@/components/layout/SiteProvider";
 import { useCart } from "@/components/cart/CartProvider";
 import { useAddToCart } from "@/components/shop/useAddToCart";
-import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
-import { Ornament } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
 
 export interface DealView {
@@ -23,13 +21,6 @@ export interface DealView {
   percent?: number;
   dateLabel?: string | null;
   image: { src: string; alt: string } | null;
-}
-
-export interface BrandCardView {
-  title: string;
-  text: string;
-  image: { src: string; alt: string } | null;
-  cta: { label: string; href: string };
 }
 
 /** Photo on top (no overlay), text on a solid panel below. The carousel sets the height. */
@@ -100,41 +91,6 @@ export function DealCard({ deal, eager = false, headingLevel = "h3" }: { deal: D
 }
 
 /** Brand slide in card form (phone hero only). The first one carries the page h1. */
-export function BrandCard({ slide, whatsappHref, first }: { slide: BrandCardView; whatsappHref: string; first: boolean }) {
-  const T = first ? "h1" : "h2";
-  const external = /^https:\/\//.test(slide.cta.href);
-  return (
-    <div className={cardShell}>
-      <div className={photo}>{slide.image && <Image src={slide.image.src} alt={slide.image.alt} fill sizes="88vw" loading={first ? "eager" : "lazy"} className="object-cover" />}</div>
-      <div className="shrink-0 p-4">
-        <T className="font-display text-[28px] font-medium leading-[1.08] text-white">{slide.title}</T>
-        <Ornament tone="light" className="mt-2" />
-        {slide.text && <p className="mt-2 line-clamp-2 text-[15px] leading-snug text-cream-100/90">{slide.text}</p>}
-        <div className="mt-3 flex items-center gap-2">
-          {external ? (
-            <a href={slide.cta.href} target="_blank" rel="noopener noreferrer" className="btn-gold min-h-[48px] flex-1 px-5 text-[15px] font-bold">
-              {slide.cta.label}
-            </a>
-          ) : (
-            <Link href={slide.cta.href} className="btn-gold min-h-[48px] flex-1 px-5 text-[15px] font-bold">
-              {slide.cta.label}
-            </Link>
-          )}
-          <a
-            href={whatsappHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="WhatsApp’tan sipariş"
-            className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-gold-200/80 text-cream-50 hover:bg-white/10"
-          >
-            <WhatsAppIcon className="h-6 w-6" />
-          </a>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 const ARROW_PHONE =
   "absolute top-[38%] z-10 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/70 text-forest-950 shadow-sm backdrop-blur-sm transition-opacity hover:bg-white/90 disabled:pointer-events-none disabled:opacity-0";
 const ARROW_ROW =
