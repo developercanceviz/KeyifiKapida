@@ -195,13 +195,14 @@ function PhoneCarousel({ items, label }: { items: React.ReactNode[]; label: stri
     if (!first) return;
     geo.current.step = kids[1] ? kids[1].offsetLeft - first.offsetLeft : vp.clientWidth;
     geo.current.max = Math.max(0, last.offsetLeft + last.offsetWidth + first.offsetLeft - vp.clientWidth);
-    const top = vp.getBoundingClientRect().top + window.scrollY;
+    // The card always ends right above our bottom bar, so name, price and "Sepete ekle" are visible.
+    // Measured from the bar's real position: on iPhone Safari its toolbar takes part of the screen.
+    const top = vp.getBoundingClientRect().top;
     const bar = document.querySelector<HTMLElement>('nav[aria-label="Hızlı menü"]');
-    const bottom = bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect().height : 0;
-    // Down to the bottom bar, no gap; on short screens the photo stays at least 4:5 and the card runs under the bar.
-    const fill = window.innerHeight - top - bottom;
-    const minH = first.offsetWidth * 1.25 + 150;
-    setFitH(Math.round(Math.min(Math.max(fill, minH), 820)));
+    const barTop = bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect().top : window.innerHeight;
+    const fill = barTop - top; // both in screen coordinates
+    // The photo takes what is left (at least ~150 px so it never disappears).
+    setFitH(Math.round(Math.min(Math.max(fill, 300), 820)));
     apply(offset(activeRef.current), false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apply]);
