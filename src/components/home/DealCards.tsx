@@ -135,91 +135,111 @@ export function BrandCard({ slide, whatsappHref, first }: { slide: BrandCardView
   );
 }
 
+const ARROW_PHONE =
+  "absolute top-[38%] z-10 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/70 text-forest-950 shadow-sm backdrop-blur-sm transition-opacity hover:bg-white/90 disabled:pointer-events-none disabled:opacity-0";
+const ARROW_ROW =
+  "absolute top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-forest-900 shadow-card transition-opacity hover:bg-cream-50 disabled:pointer-events-none disabled:opacity-0";
+
 /**
- * Horizontal card row with scroll-snap and light arrows (no auto-advance).
- * "phone": tall 3:4 cards, one at a time with the next one peeking; small
- * translucent arrows over the card edges. "row": 2 cards on tablets, 3 on
- * desktop, arrows beside the row.
+ * Card row. "phone": tall cards, one at a time with the next one peeking,
+ * moved with a GPU transform that follows the finger. "row": 2 cards on
+ * tablets, 3 on desktop, native scroll-snap with arrows beside it.
  */
 export function CardCarousel({ children, mode, label }: { children: React.ReactNode; mode: "phone" | "row"; label: string }) {
   const items = Children.toArray(children);
-  const n = items.length;
-  const track = useRef<HTMLUListElement>(null);
-  const [active, setActive] = useState(0);
+  return mode === "phone" ? <PhoneCarousel items={items} label={label} /> : <RowCarousel items={items} label={label} />;
+}
+
+function useReducedMotion() {
   const [reduced, setReduced] = useState(false);
-  const [edges, setEdges] = useState({ start: true, end: false });
+  useEffect(() => setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches), []);
+  return reduced;
+}
 
-  useEffect(() => {
-    setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  }, []);
-
-  // Phones: cards fill the space between the header and the bottom bar.
+/**
+ * Phones. The browser only pans vertically here (touch-action: pan-y), so a
+ * mostly-vertical swipe always scrolls the page. A sideways swipe moves the
+ * row with translate3d (smooth on iOS) and settles with one CSS transition;
+ * a quick flick counts too.
+ */
+function PhoneCarousel({ items, label }: { items: React.ReactNode[]; label: string }) {
+  const n = items.length;
+  const viewport = useRef<HTMLDivElement>(null);
+  const rail = useRef<HTMLUListElement>(null);
+  const reduced = useReducedMotion();
+  const [active, setActive] = useState(0);
   const [fitH, setFitH] = useState<number | null>(null);
-  useEffect(() => {
-    if (mode !== "phone") return;
-    const fit = () => {
-      const el = track.current;
-      if (!el) return;
-      const top = el.getBoundingClientRect().top + window.scrollY;
-      const bar = document.querySelector<HTMLElement>('nav[aria-label="Hızlı menü"]');
-      const bottom = bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect().height : 0;
-      // Down to the bottom bar, no gap…
-      const fill = window.innerHeight - top - bottom;
-      // …but the photo stays portrait (at least 4:5) on short screens; then the card runs under the bar.
-      const cardW = (el.children[0] as HTMLElement | undefined)?.offsetWidth ?? el.clientWidth * 0.82;
-      const minH = cardW * 1.25 + 150;
-      setFitH(Math.round(Math.min(Math.max(fill, minH), 820)));
-    };
-    fit();
-    // Only width changes (rotation), not the browser bar hiding on scroll.
-    let w = window.innerWidth;
-    const onResize = () => {
-      if (window.innerWidth !== w) {
-        w = window.innerWidth;
-        fit();
-      }
-    };
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, [mode]);
+  const geo = useRef({ step: 0, max: 0 });
+  const activeRef = useRef(0);
+  activeRef.current = active;
 
-  const step = () => {
-    const el = track.current;
-    const first = el?.children[0] as HTMLElement | undefined;
-    const second = el?.children[1] as HTMLElement | undefined;
-    return first && second ? second.offsetLeft - first.offsetLeft : el?.clientWidth ?? 1;
-  };
-
-  const go = useCallback(
-    (i: number) => {
-      const el = track.current;
+  const offset = (i: number) => -Math.min(i * geo.current.step, geo.current.max);
+  const apply = useCallback(
+    (x: number, animate: boolean) => {
+      const el = rail.current;
       if (!el) return;
-      const max = el.scrollWidth - el.clientWidth;
-      el.scrollTo({ left: Math.min(max, Math.max(0, i * step())), behavior: reduced ? "auto" : "smooth" });
+      el.style.transition = animate && !reduced ? "transform 360ms cubic-bezier(0.22, 0.8, 0.24, 1)" : "none";
+      el.style.transform = `translate3d(${x}px, 0, 0)`;
     },
     [reduced],
   );
 
-  /*
-   * Touch: the browser only pans vertically over the cards (touch-action: pan-y),
-   * so a mostly-vertical swipe always scrolls the page. A clearly sideways swipe
-   * drags the row here and then settles on the previous / next card.
-   */
+  // Measure card step / last position and fit the height between header and bottom bar.
+  const measure = useCallback(() => {
+    const el = rail.current;
+    const vp = viewport.current;
+    if (!el || !vp) return;
+    const kids = el.children as HTMLCollectionOf<HTMLElement>;
+    const first = kids[0];
+    const last = kids[kids.length - 1];
+    if (!first) return;
+    geo.current.step = kids[1] ? kids[1].offsetLeft - first.offsetLeft : vp.clientWidth;
+    geo.current.max = Math.max(0, last.offsetLeft + last.offsetWidth + first.offsetLeft - vp.clientWidth);
+    const top = vp.getBoundingClientRect().top + window.scrollY;
+    const bar = document.querySelector<HTMLElement>('nav[aria-label="Hızlı menü"]');
+    const bottom = bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect().height : 0;
+    // Down to the bottom bar, no gap; on short screens the photo stays at least 4:5 and the card runs under the bar.
+    const fill = window.innerHeight - top - bottom;
+    const minH = first.offsetWidth * 1.25 + 150;
+    setFitH(Math.round(Math.min(Math.max(fill, minH), 820)));
+    apply(offset(activeRef.current), false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apply]);
+
   useEffect(() => {
-    const el = track.current;
-    if (!el) return;
-    let x0 = 0, y0 = 0, left0 = 0, i0 = 0, dx = 0;
+    measure();
+    let w = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth !== w) {
+        w = window.innerWidth;
+        measure();
+      }
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [measure, n]);
+
+  useEffect(() => {
+    apply(offset(active), true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, apply]);
+
+  const go = (i: number) => setActive(Math.min(n - 1, Math.max(0, i)));
+
+  // Touch drag.
+  useEffect(() => {
+    const vp = viewport.current;
+    if (!vp) return;
+    let x0 = 0, y0 = 0, t0 = 0, dx = 0, base = 0;
     let axis: "x" | "y" | null = null;
-    let settle: ReturnType<typeof setTimeout> | undefined;
     const start = (e: TouchEvent) => {
       if (e.touches.length !== 1) return;
-      clearTimeout(settle);
       x0 = e.touches[0].clientX;
       y0 = e.touches[0].clientY;
-      left0 = el.scrollLeft;
-      i0 = Math.round(el.scrollLeft / step());
+      t0 = performance.now();
       dx = 0;
       axis = null;
+      base = offset(activeRef.current);
     };
     const move = (e: TouchEvent) => {
       if (e.touches.length !== 1 || axis === "y") return;
@@ -229,32 +249,98 @@ export function CardCarousel({ children, mode, label }: { children: React.ReactN
         if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
         axis = Math.abs(dx) > Math.abs(dy) * 1.3 ? "x" : "y";
         if (axis === "y") return;
-        el.style.scrollSnapType = "none";
       }
-      el.scrollLeft = left0 - dx;
+      let x = base + dx;
+      const max = geo.current.max;
+      if (x > 0) x = x / 3; // rubber band at the ends
+      else if (x < -max) x = -max + (x + max) / 3;
+      apply(x, false);
     };
     const end = () => {
       if (axis !== "x") return;
       axis = null;
-      const last = el.children.length - 1;
-      const to = Math.min(last, Math.max(0, i0 + (dx < -40 ? 1 : dx > 40 ? -1 : 0)));
-      const max = el.scrollWidth - el.clientWidth;
-      el.scrollTo({ left: Math.min(max, to * step()), behavior: reduced ? "auto" : "smooth" });
-      settle = setTimeout(() => (el.style.scrollSnapType = ""), 450);
+      const v = dx / Math.max(1, performance.now() - t0); // px per ms
+      const step = geo.current.step || 1;
+      let to = activeRef.current;
+      if (dx < -step * 0.25 || (dx < -20 && v < -0.35)) to += 1;
+      else if (dx > step * 0.25 || (dx > 20 && v > 0.35)) to -= 1;
+      to = Math.min(n - 1, Math.max(0, to));
+      if (to === activeRef.current) apply(offset(to), true);
+      else setActive(to);
     };
-    el.addEventListener("touchstart", start, { passive: true });
-    el.addEventListener("touchmove", move, { passive: true });
-    el.addEventListener("touchend", end);
-    el.addEventListener("touchcancel", end);
+    vp.addEventListener("touchstart", start, { passive: true });
+    vp.addEventListener("touchmove", move, { passive: true });
+    vp.addEventListener("touchend", end);
+    vp.addEventListener("touchcancel", end);
     return () => {
-      clearTimeout(settle);
-      el.removeEventListener("touchstart", start);
-      el.removeEventListener("touchmove", move);
-      el.removeEventListener("touchend", end);
-      el.removeEventListener("touchcancel", end);
+      vp.removeEventListener("touchstart", start);
+      vp.removeEventListener("touchmove", move);
+      vp.removeEventListener("touchend", end);
+      vp.removeEventListener("touchcancel", end);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reduced]);
+  }, [apply, n]);
+
+  return (
+    <div role="region" aria-roledescription="kart dizisi" aria-label={label} className="relative">
+      <div ref={viewport} className="touch-pan-y overflow-hidden">
+        <ul ref={rail} className="flex gap-3 px-4 will-change-transform">
+          {items.map((child, i) => (
+            <li
+              key={i}
+              aria-roledescription="kart"
+              aria-label={`${i + 1} / ${n}`}
+              // Keyboard: focusing a link in another card brings that card in.
+              onFocusCapture={() => {
+                if (i !== activeRef.current) {
+                  viewport.current?.scrollTo({ left: 0 });
+                  setActive(i);
+                }
+              }}
+              className={cn("shrink-0", fitH ? "" : "aspect-[3/5]", n > 1 ? "w-[82%]" : "w-full")}
+              style={fitH ? { height: fitH } : undefined}
+            >
+              {child}
+            </li>
+          ))}
+        </ul>
+      </div>
+      {n > 1 && (
+        <>
+          <button type="button" onClick={() => go(active - 1)} disabled={active === 0} aria-label="Önceki kart" className={cn(ARROW_PHONE, "left-2")}>
+            <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+          </button>
+          <button type="button" onClick={() => go(active + 1)} disabled={active === n - 1} aria-label="Sonraki kart" className={cn(ARROW_PHONE, "right-2")}>
+            <ChevronRight aria-hidden="true" className="h-4 w-4" />
+          </button>
+          <span aria-live="polite" className="sr-only">{`${active + 1} / ${n}`}</span>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Tablets and desktop: native scroll-snap row with arrows beside it. */
+function RowCarousel({ items, label }: { items: React.ReactNode[]; label: string }) {
+  const n = items.length;
+  const track = useRef<HTMLUListElement>(null);
+  const reduced = useReducedMotion();
+  const [active, setActive] = useState(0);
+  const [edges, setEdges] = useState({ start: true, end: false });
+
+  const step = () => {
+    const el = track.current;
+    const first = el?.children[0] as HTMLElement | undefined;
+    const second = el?.children[1] as HTMLElement | undefined;
+    return first && second ? second.offsetLeft - first.offsetLeft : el?.clientWidth ?? 1;
+  };
+
+  const go = (i: number) => {
+    const el = track.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    el.scrollTo({ left: Math.min(max, Math.max(0, i * step())), behavior: reduced ? "auto" : "smooth" });
+  };
 
   const onScroll = () => {
     const el = track.current;
@@ -267,7 +353,6 @@ export function CardCarousel({ children, mode, label }: { children: React.ReactN
     setEdges((e) => (e.start === start && e.end === end ? e : { start, end }));
   };
 
-  // Arrow state after the first layout and on resize.
   useEffect(() => {
     onScroll();
     window.addEventListener("resize", onScroll);
@@ -275,62 +360,28 @@ export function CardCarousel({ children, mode, label }: { children: React.ReactN
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n]);
 
-  const phone = mode === "phone";
-  const showArrows = phone ? n > 1 : n > 2;
-  const arrow = phone
-    ? "top-[38%] z-10 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/70 text-forest-950 shadow-sm backdrop-blur-sm transition-opacity hover:bg-white/90 disabled:pointer-events-none disabled:opacity-0"
-    : "top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-forest-900 shadow-card transition-opacity hover:bg-cream-50 disabled:pointer-events-none disabled:opacity-0";
-
   return (
     <div role="region" aria-roledescription="kart dizisi" aria-label={label} className="relative">
       <ul
         ref={track}
         onScroll={onScroll}
-        className={cn(
-          "flex touch-pan-y snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-          phone ? "scroll-px-4 gap-3 px-4" : "gap-4 lg:gap-5",
-        )}
+        className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain [scrollbar-width:none] lg:gap-5 [&::-webkit-scrollbar]:hidden"
       >
         {items.map((child, i) => (
-          <li
-            key={i}
-            aria-roledescription="kart"
-            aria-label={`${i + 1} / ${n}`}
-            className={cn(
-              "shrink-0 snap-start",
-              // Phones: height fitted to the screen (3:4 until measured), next card peeks in.
-              phone ? cn(fitH ? "" : "aspect-[3/5]", n > 1 ? "w-[82%]" : "w-full") : "aspect-[4/5] w-[calc((100%-16px)/2)] lg:w-[calc((100%-40px)/3)]",
-            )}
-            style={phone && fitH ? { height: fitH } : undefined}
-          >
+          <li key={i} aria-roledescription="kart" aria-label={`${i + 1} / ${n}`} className="aspect-[4/5] w-[calc((100%-16px)/2)] shrink-0 snap-start lg:w-[calc((100%-40px)/3)]">
             {child}
           </li>
         ))}
       </ul>
-
-      {showArrows && (
+      {n > 2 && (
         <>
-          <button
-            type="button"
-            onClick={() => go(active - 1)}
-            disabled={edges.start}
-            aria-label={phone ? "Önceki kart" : "Önceki kartlar"}
-            className={cn("absolute", arrow, phone ? "left-2" : "-left-4 xl:-left-5")}
-          >
-            <ChevronLeft aria-hidden="true" className={phone ? "h-4 w-4" : "h-5 w-5"} />
+          <button type="button" onClick={() => go(active - 1)} disabled={edges.start} aria-label="Önceki kartlar" className={cn(ARROW_ROW, "-left-4 xl:-left-5")}>
+            <ChevronLeft aria-hidden="true" className="h-5 w-5" />
           </button>
-          <button
-            type="button"
-            onClick={() => go(active + 1)}
-            disabled={edges.end}
-            aria-label={phone ? "Sonraki kart" : "Sonraki kartlar"}
-            className={cn("absolute", arrow, phone ? "right-2" : "-right-4 xl:-right-5")}
-          >
-            <ChevronRight aria-hidden="true" className={phone ? "h-4 w-4" : "h-5 w-5"} />
+          <button type="button" onClick={() => go(active + 1)} disabled={edges.end} aria-label="Sonraki kartlar" className={cn(ARROW_ROW, "-right-4 xl:-right-5")}>
+            <ChevronRight aria-hidden="true" className="h-5 w-5" />
           </button>
-          <span aria-live="polite" className="sr-only">
-            {`${active + 1} / ${n}`}
-          </span>
+          <span aria-live="polite" className="sr-only">{`${active + 1} / ${n}`}</span>
         </>
       )}
     </div>
