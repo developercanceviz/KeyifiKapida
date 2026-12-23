@@ -97,7 +97,7 @@ export default async function ProductPage({ params }: { params: { slug: string }
   const sum = "flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 px-4 text-[17px] font-bold text-ink-900";
 
   return (
-    <div className="pb-28 md:pb-0">
+    <div className="pb-28 lg:pb-0">
       {breadcrumbLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />}
       <div className="container-site py-3 lg:py-8">
         <div className="hidden md:block">

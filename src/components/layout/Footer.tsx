@@ -112,6 +112,7 @@ export function Footer({ categories, settings }: { categories: { slug: string; n
           <p>Fiyatlara KDV dahildir. Ödeme teslimatta ya da mağazadan teslim alırken alınır; online ödeme yoktur.</p>
         </div>
       </div>
+      <DevelopedBy />
     </footer>
   );
 }
@@ -164,5 +165,26 @@ function SellerBlock({ settings }: { settings: SiteSettings }) {
         ))}
       </dl>
     </section>
+  );
+}
+
+/** "Geliştiren PakSoft" credit, centred on a faint line at the very bottom of the footer. */
+function DevelopedBy() {
+  return (
+    <div className="relative border-t border-gold-400/20 py-8">
+      <div aria-hidden="true" className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-gradient-to-r from-transparent via-gold-400/30 to-transparent" />
+      <div className="relative flex justify-center">
+        <a href="https://www.paksofts.com" target="_blank" rel="noopener noreferrer" className="group flex items-center gap-3 bg-forest-950 px-8 sm:px-10">
+          <span className="text-[14px] text-cream-100/70 transition-colors group-hover:text-cream-50">Geliştiren</span>
+          <span className="flex items-center gap-2 text-gold-400 transition-colors group-hover:text-gold-200">
+            <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6 shrink-0 -rotate-12" aria-hidden="true">
+              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10c1.85 0 3.58-.5 5.08-1.38-.7.13-1.42.21-2.16.21-5.52 0-10-4.48-10-10S9.42 2.83 14.92 2.83c.74 0 1.46.08 2.16.21C15.58 2.5 13.85 2 12 2z" />
+            </svg>
+            <span className="font-display text-[22px] font-bold tracking-wide">PakSoft</span>
+            <span className="sr-only">(yeni sekmede açılır)</span>
+          </span>
+        </a>
+      </div>
+    </div>
   );
 }

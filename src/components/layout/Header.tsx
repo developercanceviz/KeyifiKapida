@@ -62,14 +62,14 @@ export function Header({
   const tabs = [{ href: "/urunler", label: "Tüm ürünler" }, ...categories.map((c) => ({ href: `/kategori/${c.slug}`, label: c.name })), { href: "/firsatlar", label: "Fırsatlar" }, { href: "/hediye", label: "Hediye" }];
   const where = a ? `${a.neighbourhood}, ${a.district}` : null;
   const slot = ordering && d.earliest ? d.earliest : null;
-  const deskBtn = "relative flex min-h-[44px] items-center gap-2 rounded-full bg-white/10 px-4 text-[14px] font-semibold text-cream-50 hover:bg-white/15";
+  const deskBtn = "relative grid h-11 w-11 place-items-center rounded-full bg-white/10 text-cream-50 hover:bg-white/15";
 
   return (
     <header
       ref={headerRef}
       className={cn(
         "on-dark sticky top-0 z-40 bg-forest-950 text-cream-50 transition-transform duration-300 motion-reduce:transition-none",
-        compact && !menuOpen && "max-md:-translate-y-full",
+        compact && !menuOpen && "max-lg:-translate-y-full",
       )}
       onFocusCapture={() => setCompact(false)}
     >
@@ -80,9 +80,9 @@ export function Header({
         İçeriğe geç
       </a>
 
-      <div className="container-site flex flex-wrap items-center gap-x-3 gap-y-2.5 pb-3 pt-2.5 md:flex-nowrap md:gap-4 md:py-3">
+      <div className="container-site flex flex-wrap items-center gap-x-3 gap-y-2.5 pb-3 pt-2.5 lg:flex-nowrap lg:gap-4 lg:py-3">
         {/* Logo */}
-        <BrandLogo logo={logo} tagline={tagline} className="min-w-0 flex-1 md:flex-none" />
+        <BrandLogo logo={logo} tagline={tagline} className="min-w-0 flex-1 lg:flex-none" />
 
         {/* Address + delivery slot: a white pill on phones, a dark pill on desktop */}
         {ordering && (
@@ -90,24 +90,24 @@ export function Header({
             type="button"
             onClick={() => d.openPicker()}
             aria-label={where ? `Teslimat adresi: ${where}${slot ? `, ilk teslimat ${slot}` : ""}. Değiştir` : "Teslimat adresi seçin"}
-            className="order-last flex h-12 w-full min-w-0 items-center gap-2 rounded-xl bg-white pl-3 pr-1.5 text-left text-ink-900 md:order-none md:h-11 md:w-auto md:max-w-[440px] md:rounded-full md:bg-white/10 md:text-cream-50 md:hover:bg-white/15"
+            className="order-last flex h-12 w-full min-w-0 items-center gap-2 rounded-xl bg-white pl-3 pr-1.5 text-left text-ink-900 lg:order-none lg:h-11 lg:w-auto lg:max-w-[440px] lg:rounded-full lg:bg-white/10 lg:text-cream-50 lg:hover:bg-white/15"
           >
-            <MapPin aria-hidden="true" className="h-5 w-5 shrink-0 text-forest-900 md:text-gold-400" />
-            <span className="min-w-0 flex-1 truncate text-[15px] font-bold md:flex-none md:font-semibold">
+            <MapPin aria-hidden="true" className="h-5 w-5 shrink-0 text-forest-900 lg:text-gold-400" />
+            <span className="min-w-0 flex-1 truncate text-[15px] font-bold lg:flex-none lg:font-semibold">
               {where ? (
                 <>
-                  <span className="hidden min-[430px]:inline md:hidden">Teslimat: </span>
+                  <span className="hidden min-[430px]:inline lg:hidden">Teslimat: </span>
                   {where}
                 </>
               ) : (
                 "Teslimat adresi seçin"
               )}
             </span>
-            <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-600 md:text-cream-50/70" />
+            <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-600 lg:text-cream-50/70" />
             {slot && (
               <>
-                <span aria-hidden="true" className="mx-0.5 h-6 w-px shrink-0 bg-line md:hidden" />
-                <span className="flex h-9 shrink-0 items-center gap-1 rounded-lg bg-gold-400 px-2 text-[13.5px] font-bold tabular-nums text-forest-950 min-[400px]:gap-1.5 min-[400px]:px-2.5 min-[400px]:text-[14px] md:h-8 md:rounded-full">
+                <span aria-hidden="true" className="mx-0.5 h-6 w-px shrink-0 bg-line lg:hidden" />
+                <span className="flex h-9 shrink-0 items-center gap-1 rounded-lg bg-gold-400 lg:hidden xl:flex px-2 text-[13.5px] font-bold tabular-nums text-forest-950 min-[400px]:gap-1.5 min-[400px]:px-2.5 min-[400px]:text-[14px] xl:h-8 xl:rounded-full">
                   <CalendarDays aria-hidden="true" className="h-4 w-4" />
                   <span className="min-[430px]:hidden">{slot.replace(/:00/g, "")}</span>
                   <span className="hidden min-[430px]:inline">{slot}</span>
@@ -118,13 +118,13 @@ export function Header({
         )}
 
         {/* Search: own row on phones, fills the middle on desktop */}
-        <div className="order-last w-full md:order-none md:min-w-0 md:flex-1">
-          <SearchBox shortcut placeholder="Fıstık, lokum, kahve ara" className="w-full md:mx-auto md:max-w-[560px]" />
+        <div className="order-last w-full lg:order-none lg:min-w-0 lg:flex-1">
+          <SearchBox shortcut placeholder="Fıstık, lokum, kahve ara" className="w-full lg:mx-auto lg:max-w-[560px]" />
         </div>
 
         {/* Icons */}
         <nav aria-label="Hesap ve sepet" className="flex shrink-0 items-center gap-1.5">
-          <Link href="/favorilerim" aria-label={fav.count ? `Favoriler, ${fav.count} ürün` : "Favoriler"} className="relative grid h-11 w-11 place-items-center rounded-full bg-white/10 hover:bg-white/15 md:hidden">
+          <Link href="/favorilerim" aria-label={fav.count ? `Favoriler, ${fav.count} ürün` : "Favoriler"} className="relative grid h-11 w-11 place-items-center rounded-full bg-white/10 hover:bg-white/15 lg:hidden">
             <Heart aria-hidden="true" className="h-[22px] w-[22px]" />
             {fav.count > 0 && <Badge n={fav.count} />}
           </Link>
@@ -134,23 +134,21 @@ export function Header({
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             aria-label="Menüyü aç"
-            className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/10 md:hidden"
+            className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/10 lg:hidden"
           >
             <Menu aria-hidden="true" className="h-6 w-6" />
           </button>
-          <Link href="/favorilerim" className={cn(deskBtn, "hidden md:flex")}>
+          <Link href="/favorilerim" className={cn(deskBtn, "hidden lg:grid")}>
             <Heart aria-hidden="true" className="h-[18px] w-[18px] text-gold-400" />
-            <span className="hidden xl:inline">Favorilerim</span>
-            <span className="sr-only xl:hidden">Favorilerim</span>
+            <span className="sr-only">Favorilerim</span>
             {fav.count > 0 && <Badge n={fav.count} />}
           </Link>
-          <Link href={signedIn ? "/hesabim" : "/giris"} className={cn(deskBtn, "hidden md:flex")}>
+          <Link href={signedIn ? "/hesabim" : "/giris"} className={cn(deskBtn, "hidden lg:grid")}>
             <User aria-hidden="true" className="h-[18px] w-[18px]" />
-            <span className="hidden xl:inline">{signedIn ? "Hesabım" : "Giriş yap"}</span>
-            <span className="sr-only xl:hidden">{signedIn ? "Hesabım" : "Giriş yap"}</span>
+            <span className="sr-only">{signedIn ? "Hesabım" : "Giriş yap"}</span>
           </Link>
           {ordering && (
-            <button type="button" onClick={() => drawer.setOpen(true)} aria-label={cart.count ? `Sepet, ${cart.count} ürün` : "Sepet"} className="relative hidden min-h-[44px] items-center gap-2 rounded-full bg-gold-400 px-4 text-[14px] font-bold text-forest-950 hover:bg-[#D3922C] md:flex">
+            <button type="button" onClick={() => drawer.setOpen(true)} aria-label={cart.count ? `Sepet, ${cart.count} ürün` : "Sepet"} className="relative hidden min-h-[44px] items-center gap-2 rounded-full bg-gold-400 px-4 text-[14px] font-bold text-forest-950 hover:bg-[#D3922C] lg:flex">
               <ShoppingBasket aria-hidden="true" className="h-5 w-5" />
               <span className="tabular-nums">{cart.count > 0 && cartTotal > 0 ? formatTry(cartTotal) : "Sepet"}</span>
             </button>
@@ -159,7 +157,7 @@ export function Header({
       </div>
 
       {/* Category tabs (tablet/desktop; phones use the home grid and the bottom bar) */}
-      <nav aria-label="Kategoriler" className="hidden border-t border-white/10 md:block">
+      <nav aria-label="Kategoriler" className="hidden border-t border-white/10 lg:block">
         <div className="container-site no-scrollbar flex items-center gap-1 overflow-x-auto py-1.5">
           {tabs.map((t) => (
             <Link
@@ -191,7 +189,7 @@ export function Header({
       </nav>
 
       {/* Mobile / tablet menu sheet */}
-      <div hidden={!menuOpen} className="fixed inset-0 z-50 md:hidden">
+      <div hidden={!menuOpen} className="fixed inset-0 z-50 lg:hidden">
         <div className="absolute inset-0 bg-forest-950/60" onClick={() => setMenuOpen(false)} aria-hidden="true" />
         <div
           ref={menuRef}

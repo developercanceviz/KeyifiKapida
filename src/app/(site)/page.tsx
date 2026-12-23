@@ -99,7 +99,7 @@ export default async function HomePage() {
                     )}
                   >
                     <Icon aria-hidden="true" className={cn("h-6 w-6 shrink-0", i % 2 === 0 ? "text-gold-400" : "text-forest-950")} strokeWidth={2.1} />
-                    <span className="text-[10.5px] font-bold leading-[1.1] tracking-[-0.01em] min-[400px]:text-[11.5px] sm:text-[14px] sm:tracking-normal">{label}</span>
+                    <span className="text-[9.5px] font-bold leading-[1.1] tracking-[-0.02em] min-[380px]:text-[10.5px] min-[400px]:text-[11.5px] sm:text-[14px] sm:tracking-normal">{label}</span>
                   </Link>
                 </li>
               ))}

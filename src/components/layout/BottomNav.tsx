@@ -48,8 +48,8 @@ export function BottomNav() {
   return (
     <>
       {/* keeps the footer's last lines above the bar */}
-      <div aria-hidden="true" className={cn("md:hidden", goBar ? "h-[calc(122px+env(safe-area-inset-bottom))]" : "h-[calc(66px+env(safe-area-inset-bottom))]")} />
-      <div className="fixed inset-x-0 bottom-0 z-40 md:hidden">
+      <div aria-hidden="true" className={cn("lg:hidden", goBar ? "h-[calc(122px+env(safe-area-inset-bottom))]" : "h-[calc(66px+env(safe-area-inset-bottom))]")} />
+      <div className="fixed inset-x-0 bottom-0 z-40 lg:hidden">
         {goBar && (
           <Link href="/sepet" className="flex h-[52px] items-center justify-between bg-forest-950 px-4 text-cream-50">
             <span className="flex items-center gap-1 text-[16px] font-bold">

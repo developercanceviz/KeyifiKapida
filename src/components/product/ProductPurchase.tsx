@@ -149,7 +149,7 @@ export function ProductPurchase({ product }: { product: Product }) {
       )}
 
       {showAdd && (
-        <div className="mt-5 hidden items-center gap-3 md:flex">
+        <div className="mt-5 hidden items-center gap-3 lg:flex">
           <QtyStepper value={qty} onChange={setQty} />
           <button type="button" onClick={addToCart} className="btn-gold min-h-[52px] flex-1 whitespace-nowrap rounded-full px-6 text-[17px] font-bold">
             Sepete ekle{variant?.priceTry !== undefined ? ` · ${formatTry(variant.priceTry * qty)}` : ""}
@@ -164,7 +164,7 @@ export function ProductPurchase({ product }: { product: Product }) {
 
       {/* Phones: one bottom bar — stepper + "Sepete ekle · ₺…" */}
       {showAdd && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white px-3 pt-3 shadow-[0_-6px_20px_rgba(15,42,34,.10)] md:hidden" style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white px-3 pt-3 shadow-[0_-6px_20px_rgba(15,42,34,.10)] lg:hidden" style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
           <div className="flex items-center gap-2.5">
             <QtyStepper value={qty} onChange={setQty} />
             <button type="button" onClick={addToCart} className="btn-gold min-h-[52px] min-w-0 flex-1 whitespace-nowrap rounded-full px-3 text-[16px] font-bold min-[380px]:text-[17px]">

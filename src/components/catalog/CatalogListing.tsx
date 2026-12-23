@@ -128,7 +128,7 @@ export function CatalogListing({
     <div className="pb-10">
       {/* Category tabs: sticky under the header */}
       {categories.length > 0 && categoryMode === "tabs" && (
-        <nav aria-label="Kategori sekmeleri" className="sticky top-0 z-30 border-b border-line bg-white md:hidden">
+        <nav aria-label="Kategori sekmeleri" className="sticky top-0 z-30 border-b border-line bg-white lg:hidden">
           <ul className="no-scrollbar container-site flex gap-1 overflow-x-auto">
             {[{ slug: "", name: "Tümü" }, ...categories].map((c) => {
               const on = c.slug ? lockedCategory === c.slug : !lockedCategory;

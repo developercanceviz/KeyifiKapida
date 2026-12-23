@@ -43,7 +43,7 @@ export function BrandLogo({
         <span className={cn("truncate font-display text-[21px] font-extrabold uppercase tracking-[-0.01em] min-[380px]:text-[24px] lg:text-[24px]", tone === "dark" ? "text-white" : "text-forest-900")}>
           Keyfi <span className={tone === "dark" ? "text-gold-400" : "text-gold-600"}>Kapıda</span>
         </span>
-        <span className={cn("mt-1 truncate text-[10.5px] font-semibold uppercase tracking-[0.08em] min-[380px]:text-[11px]", tone === "dark" ? "text-gold-200" : "text-gold-600")}>{tagline}</span>
+        <span className={cn("mt-1 truncate text-[9.5px] font-semibold uppercase tracking-[0.04em] min-[380px]:text-[11px] min-[380px]:tracking-[0.08em]", tone === "dark" ? "text-gold-200" : "text-gold-600")}>{tagline}</span>
       </span>
     </Link>
   );
