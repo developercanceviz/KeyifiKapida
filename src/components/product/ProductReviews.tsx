@@ -4,14 +4,16 @@ import type { PublicReview } from "@/lib/reviews/service";
 const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
 
 /** Verified-buyer reviews (written from a delivered order). */
-export function ProductReviews({ reviews }: { reviews: PublicReview[] }) {
+export function ProductReviews({ reviews, bare = false }: { reviews: PublicReview[]; bare?: boolean }) {
   const count = reviews.length;
   const avg = count ? reviews.reduce((t, r) => t + r.rating, 0) / count : 0;
   return (
-    <section aria-labelledby="reviews-title" className="mt-6 rounded-card border border-line bg-white p-5">
-      <h2 id="reviews-title" className="font-display text-xl text-forest-900">
-        Müşteri yorumları
-      </h2>
+    <section aria-labelledby={bare ? undefined : "reviews-title"} aria-label={bare ? "Müşteri yorumları" : undefined} className={bare ? "" : "mt-6 rounded-card border border-line bg-white p-5"}>
+      {!bare && (
+        <h2 id="reviews-title" className="font-display text-xl text-forest-900">
+          Müşteri yorumları
+        </h2>
+      )}
       {count ? (
         <>
           <p className="mt-2 flex items-center gap-2 text-sm text-ink-600">
@@ -35,7 +37,7 @@ export function ProductReviews({ reviews }: { reviews: PublicReview[] }) {
           </ul>
         </>
       ) : (
-        <p className="mt-2 text-sm text-ink-600">Bu ürün için henüz yorum yok.</p>
+        <p className="mt-3 text-sm text-ink-600">Bu ürün için henüz yorum yok.</p>
       )}
       <p className="mt-3 text-xs text-ink-600">Yorumları yalnızca bu ürünü bizden alıp teslim alan müşteriler yazabilir; siparişiniz teslim edildikten sonra sipariş sayfanızdan puan verebilirsiniz.</p>
     </section>

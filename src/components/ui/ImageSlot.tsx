@@ -37,7 +37,7 @@ export function ImageSlot({
       className={cn(
         "relative flex items-center justify-center overflow-hidden",
         dark
-          ? "bg-[radial-gradient(120%_90%_at_30%_20%,#1B4A3A_0%,#10372E_45%,#071F1A_100%)]"
+          ? "bg-[radial-gradient(120%_90%_at_30%_20%,#1F4A3C_0%,#163A2F_45%,#0F2A22_100%)]"
           : "bg-[radial-gradient(120%_90%_at_30%_20%,#FFFFFF_0%,#F5EEDC_60%,#EFE5CC_100%)]",
         className,
       )}

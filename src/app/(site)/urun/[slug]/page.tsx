@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Gift, Info, PackageX } from "lucide-react";
+import { ChevronDown, Gift, Info, PackageX, Star } from "lucide-react";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductPurchase } from "@/components/product/ProductPurchase";
 import { FavoriteButton } from "@/components/favorites/FavoriteButton";
 import { ShareButton } from "@/components/product/ShareButton";
 import { ProductGrid } from "@/components/product/ProductCard";
-import { Breadcrumbs, Ornament, SampleBadge, SectionHeading } from "@/components/ui/primitives";
+import { Breadcrumbs, SampleBadge } from "@/components/ui/primitives";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { getCategory, getProduct, getProducts, getRelatedProducts } from "@/lib/catalog";
 import { getSettings } from "@/lib/settings";
@@ -92,82 +92,112 @@ export default async function ProductPage({ params }: { params: { slug: string }
     );
   }
 
+  const rating = reviews.length ? reviews.reduce((t, r) => t + r.rating, 0) / reviews.length : 0;
+  const row = "group rounded-xl border border-line bg-white [&_summary::-webkit-details-marker]:hidden";
+  const sum = "flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 px-4 text-[17px] font-bold text-ink-900";
+
   return (
-    <div className="pb-24 md:pb-0">
+    <div className="pb-28 md:pb-0">
       {breadcrumbLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />}
-      <div className="container-site py-6 lg:py-10">
-        <Breadcrumbs items={crumbs} />
-        <div className="mt-3 grid grid-cols-1 gap-5 md:mt-4 md:grid-cols-2 md:gap-8 lg:gap-14">
+      <div className="container-site py-3 lg:py-8">
+        <div className="hidden md:block">
+          <Breadcrumbs items={crumbs} />
+        </div>
+        <div className="grid grid-cols-1 gap-4 md:mt-4 md:grid-cols-2 md:gap-8 lg:gap-14">
           <ProductGallery items={product.media ?? product.images.map((i) => ({ type: "image" as const, ...i }))} productName={product.name} icon={cat.icon} />
 
           <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-gold-600">
+            <p className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-gold-600">
               <Link href={`/kategori/${cat.slug}`} className="underline-offset-4 hover:underline">
                 {cat.name}
               </Link>
               {product.giftable && (
-                <Link href="/hediye" className="inline-flex items-center gap-1 rounded-full bg-gold-200/70 px-2.5 py-0.5 text-xs font-semibold text-forest-900 hover:bg-gold-200">
-                  <Gift aria-hidden="true" className="h-3.5 w-3.5 text-gold-600" /> Hediyelik
+                <Link href="/hediye" className="inline-flex items-center gap-1 rounded-md bg-gold-200 px-2 py-0.5 text-xs font-bold text-forest-950 hover:bg-gold-200/80">
+                  <Gift aria-hidden="true" className="h-3.5 w-3.5" /> Hediyelik
                 </Link>
               )}
               {product.isSample && <SampleBadge />}
             </p>
-            <div className="mt-2 flex items-start justify-between gap-3">
-              <h1 className="font-display text-[28px] font-medium leading-tight text-forest-900 sm:text-[32px] lg:text-[44px]">{product.name}</h1>
-              <div className="mt-1 flex shrink-0 gap-2">
+            <div className="mt-1 flex items-start justify-between gap-3">
+              <h1 className="font-display text-[25px] font-extrabold leading-tight tracking-[-0.01em] text-ink-900 sm:text-[30px] lg:text-[38px]">{product.name}</h1>
+              <div className="mt-0.5 flex shrink-0 gap-2">
                 <ShareButton name={product.name} />
                 <FavoriteButton slug={product.slug} name={product.name} className="static shrink-0 border border-line" />
               </div>
             </div>
-            <Ornament className="mt-3" />
-            <p className="mt-4 text-ink-900">{product.summary}</p>
+            {reviews.length > 0 && (
+              <a href="#yorumlar" className="mt-1 inline-flex items-center gap-1 text-[14px] text-ink-600">
+                <Star aria-hidden="true" className="h-4 w-4 fill-gold-400 text-gold-600" />
+                <b className="text-ink-900">{rating.toLocaleString("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b> ({reviews.length} yorum)
+              </a>
+            )}
 
             <ProductPurchase product={product} />
 
-            <section aria-labelledby="details-title" className="mt-8 rounded-card border border-line bg-white p-5">
-              <h2 id="details-title" className="font-display text-xl text-forest-900">
-                İçindekiler ve alerjen bilgisi
-              </h2>
-              {product.ingredients || product.allergens || product.storage ? (
-                <dl className="mt-3 space-y-3 text-sm">
-                  {product.ingredients && (
-                    <div>
-                      <dt className="font-semibold text-ink-900">İçindekiler</dt>
-                      <dd className="text-ink-600">{product.ingredients}</dd>
-                    </div>
-                  )}
-                  {product.allergens && (
-                    <div>
-                      <dt className="font-semibold text-ink-900">Alerjen uyarısı</dt>
-                      <dd className="text-ink-600">{product.allergens}</dd>
-                    </div>
-                  )}
-                  {product.storage && (
-                    <div>
-                      <dt className="font-semibold text-ink-900">Saklama koşulları</dt>
-                      <dd className="text-ink-600">{product.storage}</dd>
-                    </div>
-                  )}
-                </dl>
-              ) : (
-                <p className="mt-3 flex items-start gap-2 text-sm text-ink-600">
-                  <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
-                  Bu ürünün içerik ve alerjen bilgisi henüz eklenmedi. Alerjiniz varsa lütfen satın almadan önce WhatsApp’tan sorun.
-                </p>
-              )}
-            </section>
+            {product.summary && <p className="mt-5 text-[15px] leading-relaxed text-ink-600">{product.summary}</p>}
 
-            <ProductReviews reviews={reviews} />
+            {/* Details as fold-out rows */}
+            <div className="mt-5 space-y-2">
+              <details className={row}>
+                <summary className={sum}>
+                  İçindekiler ve alerjen
+                  <ChevronDown aria-hidden="true" className="h-5 w-5 text-ink-600 transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="border-t border-line px-4 py-3 text-[14px]">
+                  {product.ingredients || product.allergens ? (
+                    <dl className="space-y-2">
+                      {product.ingredients && (
+                        <div>
+                          <dt className="font-semibold text-ink-900">İçindekiler</dt>
+                          <dd className="text-ink-600">{product.ingredients}</dd>
+                        </div>
+                      )}
+                      {product.allergens && (
+                        <div>
+                          <dt className="font-semibold text-ink-900">Alerjen uyarısı</dt>
+                          <dd className="text-ink-600">{product.allergens}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  ) : (
+                    <p className="flex items-start gap-2 text-ink-600">
+                      <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
+                      Bu ürünün içerik ve alerjen bilgisi henüz eklenmedi. Alerjiniz varsa lütfen satın almadan önce WhatsApp’tan sorun.
+                    </p>
+                  )}
+                </div>
+              </details>
+              {product.storage && (
+                <details className={row}>
+                  <summary className={sum}>
+                    Saklama
+                    <ChevronDown aria-hidden="true" className="h-5 w-5 text-ink-600 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <p className="border-t border-line px-4 py-3 text-[14px] text-ink-600">{product.storage}</p>
+                </details>
+              )}
+              <details id="yorumlar" className={row}>
+                <summary className={sum}>
+                  Yorumlar{reviews.length > 0 ? ` (${reviews.length})` : ""}
+                  <ChevronDown aria-hidden="true" className="h-5 w-5 text-ink-600 transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="border-t border-line px-4 pb-3">
+                  <ProductReviews reviews={reviews} bare />
+                </div>
+              </details>
+            </div>
           </div>
         </div>
       </div>
 
       {related.length > 0 && (
-        <section aria-labelledby="related-title" className="paper border-t border-line">
-          <div className="container-site section-y">
-            <SectionHeading id="related-title" title="Bunlar da ilginizi çekebilir" />
-            <ProductGrid products={related} />
+        <section aria-labelledby="related-title" className="container-site pb-10 pt-4">
+          <div className="bar-title on-dark">
+            <h2 id="related-title" className="font-display text-[19px] font-extrabold text-white sm:text-[22px]">
+              Bunlar da ilginizi çekebilir
+            </h2>
           </div>
+          <ProductGrid products={related} className="mt-2.5" />
         </section>
       )}
     </div>

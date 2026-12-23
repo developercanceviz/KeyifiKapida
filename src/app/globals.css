@@ -16,7 +16,7 @@
     line-height: 1.2;
   }
   :focus-visible {
-    outline: 2px solid #10372e;
+    outline: 2px solid #163a2f;
     outline-offset: 2px;
   }
   .on-dark :focus-visible,
@@ -35,13 +35,22 @@
   .section-y {
     @apply py-14 lg:py-[88px];
   }
-  /* Subtle cream paper grain — editorial surfaces only. */
+  /* Flat cream canvas (the old paper grain is gone in the quick-shopping design). */
   .paper {
-    background-color: #fcf9f1;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .25 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-color: #fbf7ef;
+  }
+  /* Phone section title: a dark green bar with an optional gold "Tümünü gör" link. */
+  .bar-title {
+    @apply flex min-h-[44px] items-center justify-between gap-3 rounded-xl bg-forest-950 px-4 text-cream-50;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
   .btn {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg font-sans px-5 py-2.5 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
     @apply btn bg-forest-900 text-white hover:bg-forest-800;
@@ -68,5 +77,16 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
   }
 }

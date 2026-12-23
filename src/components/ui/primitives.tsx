@@ -46,12 +46,11 @@ export function SectionHeading({
   id?: string;
 }) {
   return (
-    <div className={cn("mb-8 lg:mb-12", align === "center" ? "text-center" : "text-left")}>
-      <Tag id={id} className="font-display text-[28px] font-medium text-forest-900 lg:text-[34px]">
+    <div className={cn("mb-5 lg:mb-8", align === "center" ? "text-center" : "text-left")}>
+      <Tag id={id} className="font-display text-[24px] font-extrabold tracking-[-0.01em] text-ink-900 lg:text-[30px]">
         {title}
       </Tag>
-      <Ornament className={cn("mt-3", align === "center" ? "justify-center" : "justify-start")} />
-      {lead && <p className={cn("mt-4 text-ink-600", align === "center" && "mx-auto max-w-prose")}>{lead}</p>}
+      {lead && <p className={cn("mt-2 text-[15px] text-ink-600", align === "center" && "mx-auto max-w-prose")}>{lead}</p>}
     </div>
   );
 }
@@ -104,12 +103,13 @@ export function PageHeader({
   crumbs: Crumb[];
 }) {
   return (
-    <section className="paper border-b border-line">
-      <div className="container-site py-10 lg:py-14">
-        <Breadcrumbs items={crumbs} />
-        <h1 className="font-display text-[32px] font-medium text-forest-900 lg:text-[44px]">{title}</h1>
-        <Ornament className="mt-3 justify-start" />
-        {lead && <p className="mt-4 max-w-prose text-ink-600">{lead}</p>}
+    <section className="paper">
+      <div className="container-site pb-1 pt-4 lg:pb-2 lg:pt-8">
+        <div className="hidden md:block">
+          <Breadcrumbs items={crumbs} />
+        </div>
+        <h1 className="font-display text-[26px] font-extrabold leading-tight tracking-[-0.01em] text-ink-900 lg:text-[36px]">{title}</h1>
+        {lead && <p className="mt-1.5 max-w-prose text-[15px] text-ink-600">{lead}</p>}
       </div>
     </section>
   );

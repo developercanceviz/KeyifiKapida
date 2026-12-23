@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Manrope } from "next/font/google";
+import { Instrument_Sans, Wix_Madefor_Display } from "next/font/google";
 import { getSiteUrl, isIndexable } from "@/lib/site";
 import "./globals.css";
 
-const manrope = Manrope({ subsets: ["latin", "latin-ext"], variable: "--font-manrope", display: "swap" });
-const fraunces = Fraunces({ subsets: ["latin", "latin-ext"], variable: "--font-fraunces", display: "swap" });
+const instrument = Instrument_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-instrument", display: "swap" });
+// Headings and prices are always bold: only the 700/800 faces are loaded.
+const wix = Wix_Madefor_Display({ subsets: ["latin", "latin-ext"], weight: ["700", "800"], variable: "--font-wix", display: "swap" });
 
 const siteUrl = getSiteUrl();
 
@@ -30,7 +31,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#071F1A",
+  themeColor: "#0F2A22",
   width: "device-width",
   initialScale: 1,
 };
@@ -38,7 +39,7 @@ export const viewport: Viewport = {
 /** Root shell only — the storefront chrome lives in (site)/layout, the admin in admin/layout. */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="tr" className={`${manrope.variable} ${fraunces.variable}`}>
+    <html lang="tr" className={`${instrument.variable} ${wix.variable}`}>
       <body className="flex min-h-screen flex-col overflow-x-hidden">{children}</body>
     </html>
   );

@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 const BADGE = { src: "/brand/logo-rozet-512.png", width: 512, height: 512 };
 
 /**
- * Round badge + "Keyfi Kapıda" wordmark + a small line under it.
- * Badge: ~38 px on phones, ~46 px on desktop. Admin can replace the badge
+ * Round badge + bold "KEYFİ KAPIDA" wordmark (Kapıda in gold) + a small line under it.
+ * Badge: 46–52 px. Admin can replace the badge
  * picture (Mağaza Bilgileri → Logo) and the small line.
  */
 export function BrandLogo({
@@ -34,16 +34,16 @@ export function BrandLogo({
       <Image
         src={badge.src}
         alt=""
-        width={96}
-        height={96}
+        width={128}
+        height={128}
         priority={priority}
-        className="h-[34px] w-[34px] shrink-0 rounded-full object-contain min-[380px]:h-[38px] min-[380px]:w-[38px] lg:h-[46px] lg:w-[46px]"
+        className="h-[46px] w-[46px] shrink-0 rounded-full object-contain min-[380px]:h-[52px] min-[380px]:w-[52px] lg:h-[52px] lg:w-[52px]"
       />
       <span className="flex min-w-0 flex-col leading-none">
-        <span className={cn("truncate font-display text-[18px] font-semibold min-[380px]:text-[22px] lg:text-2xl", tone === "dark" ? "text-cream-50" : "text-forest-900")}>
-          Keyfi Kapıda
+        <span className={cn("truncate font-display text-[21px] font-extrabold uppercase tracking-[-0.01em] min-[380px]:text-[24px] lg:text-[24px]", tone === "dark" ? "text-white" : "text-forest-900")}>
+          Keyfi <span className={tone === "dark" ? "text-gold-400" : "text-gold-600"}>Kapıda</span>
         </span>
-        <span className={cn("mt-1 truncate text-[10px] font-medium min-[380px]:text-[11px] min-[380px]:tracking-wide", tone === "dark" ? "text-gold-200" : "text-gold-600")}>{tagline}</span>
+        <span className={cn("mt-1 truncate text-[10.5px] font-semibold uppercase tracking-[0.08em] min-[380px]:text-[11px]", tone === "dark" ? "text-gold-200" : "text-gold-600")}>{tagline}</span>
       </span>
     </Link>
   );

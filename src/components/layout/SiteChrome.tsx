@@ -29,7 +29,7 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
                   {children}
                 </main>
                 <Footer categories={navCategories} settings={settings} />
-                <BottomNav categories={categories.map((c) => ({ slug: c.slug, name: c.name, icon: c.icon }))} />
+                <BottomNav />
                 <AddressPicker />
                 {settings.gaMeasurementId && <CookieConsent gaId={settings.gaMeasurementId} />}
               </CartDrawerProvider>

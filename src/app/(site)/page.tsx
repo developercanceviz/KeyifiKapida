@@ -1,17 +1,17 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, ChevronRight, Coffee, Dessert, Gift, Instagram, MapPin, MessageCircle, Nut, PackageCheck, Search, Store, Tag } from "lucide-react";
+import { ArrowRight, BadgePercent, Bean, CalendarDays, ChevronRight, Coffee, Dessert, Flame, Gift, Instagram, LayoutGrid, MapPin, MessageCircle, Nut, PackageCheck, PackageOpen, RefreshCw, Search, Store, Tag } from "lucide-react";
 import { ImageSlot } from "@/components/ui/ImageSlot";
 import { Ornament, SectionHeading, categoryIcons } from "@/components/ui/primitives";
 import { ProductGrid } from "@/components/product/ProductCard";
-import { getCategories, getFeaturedProducts, getHomeCategorySections, getProducts, type Category, type Product } from "@/lib/catalog";
+import { getCategories, getFeaturedProducts, getHomeCategorySections, getProducts, type Product } from "@/lib/catalog";
 import { isBundle } from "@/lib/catalog/types";
 import { getActiveCampaigns, getFaqGroups, getSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 import { GENERIC_MESSAGE, whatsappUrl } from "@/lib/whatsapp";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { HeroSlider } from "@/components/home/HeroSlider";
-import { CardCarousel, DealCard, type DealView } from "@/components/home/DealCards";
+import { BannerSlider, DealBanner, type DealView } from "@/components/home/DealCards";
 import { discountPercent, saleDateLabel } from "@/lib/catalog/pricing";
 
 
@@ -62,99 +62,95 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* Hero — dark forest field, photo right, copy left; becomes a slider when admin adds extra slides */}
-      <HeroSlider slides={heroSlides} whatsappHref={wa(GENERIC_MESSAGE)} decoration={<HeroDecoration />} className={deals.length > 0 ? "hidden md:block" : undefined} />
+      {/* No deal banners yet: the classic hero (admin → Mağaza Bilgileri → Ana sayfa) */}
+      {deals.length === 0 && <HeroSlider slides={heroSlides} whatsappHref={wa(GENERIC_MESSAGE)} decoration={<HeroDecoration />} />}
 
-      {deals.length > 0 && (
-        <>
-          {/* Phones: the hero becomes swipeable deal cards only; the page title stays for screen readers and search */}
-          <div className="paper pt-3 md:hidden">
-            <h1 className="sr-only">{heroSlides[0].title}</h1>
-            <CardCarousel mode="phone" label="Fırsatlar">
-              {deals.map((d, i) => (
-                <DealCard key={`${d.product.slug}-${d.variant}`} deal={d} eager={i === 0} headingLevel="h2" />
-              ))}
-            </CardCarousel>
-          </div>
-          {/* Tablet/desktop: a row of deal cards right under the hero */}
-          <section aria-labelledby="deals-title" className="paper hidden border-b border-line py-10 md:block">
-            <div className="container-site">
-              <h2 id="deals-title" className="mb-5 font-display text-[28px] font-medium text-forest-900">
-                Fırsatlar
-              </h2>
-              <CardCarousel mode="row" label="Fırsatlar">
-                {deals.map((d) => (
-                  <DealCard key={`${d.product.slug}-${d.variant}`} deal={d} />
+      <div className="paper">
+        {deals.length > 0 && <h1 className="sr-only">{heroSlides[0].title}</h1>}
+        <div className="container-site space-y-6 pb-10 pt-3 md:space-y-9 md:pt-6">
+          {deals.length > 0 && (
+            <>
+              {/* Deal banners (admin → Mağaza Bilgileri → Ana sayfa → Fırsat kartları) */}
+              <BannerSlider label="Fırsatlar">
+                {deals.map((d, i) => (
+                  <DealBanner key={`${d.product.slug}-${d.variant}`} deal={d} eager={i === 0} headingLevel="h2" />
                 ))}
-              </CardCarousel>
-            </div>
+              </BannerSlider>
+            </>
+          )}
+
+          {/* Shortcut tiles */}
+          <nav aria-label="Kısayollar">
+            <ul className="grid grid-cols-6 gap-1 min-[400px]:gap-1.5 sm:gap-2.5">
+              {[
+                { href: "/firsatlar", label: "Fırsatlar", Icon: BadgePercent },
+                { href: "/cok-satanlar", label: "Çok Satanlar", Icon: Flame },
+                { href: packs[0] ? `/kategori/${packs[0].category.slug}` : "/urunler", label: "Keyif Paketleri", Icon: PackageOpen },
+                { href: "/taze-kavrulmus", label: "Taze Kavrulmuş", Icon: Bean },
+                { href: "/hediye", label: "Hediye", Icon: Gift },
+                { href: "/hesabim", label: "Tekrar Sipariş", Icon: RefreshCw },
+              ].map(({ href, label, Icon }, i) => (
+                <li key={label}>
+                  <Link
+                    href={href}
+                    className={cn(
+                      "flex aspect-[0.82] flex-col items-center justify-center gap-1 rounded-xl px-0 text-center shadow-sm transition-transform hover:-translate-y-0.5 sm:aspect-auto sm:h-[60px] sm:flex-row sm:gap-2 sm:px-2 motion-reduce:hover:translate-y-0",
+                      i % 2 === 0 ? "on-dark bg-forest-950 text-white" : "bg-gold-400 text-forest-950",
+                    )}
+                  >
+                    <Icon aria-hidden="true" className={cn("h-6 w-6 shrink-0", i % 2 === 0 ? "text-gold-400" : "text-forest-950")} strokeWidth={2.1} />
+                    <span className="text-[10.5px] font-bold leading-[1.1] tracking-[-0.01em] min-[400px]:text-[11.5px] sm:text-[14px] sm:tracking-normal">{label}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          {/* Categories: 4 per row on phones (admin → Kategoriler, picture and order) */}
+          <section aria-labelledby="cats-title">
+            <BarTitle id="cats-title" title="Kategoriler" href="/urunler" more="Tüm Kategoriler" />
+            <ul className="mt-2.5 grid grid-cols-4 gap-1.5 sm:gap-2.5 lg:grid-cols-8">
+              {cats.map((c) => (
+                <li key={c.slug} className="min-w-0">
+                  <Link href={`/kategori/${c.slug}`} className="group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-white transition-shadow hover:shadow-card">
+                    <ImageSlot image={c.image} icon={categoryIcons[c.icon]} sizes="(max-width: 1024px) 25vw, 150px" className="m-1 mb-0 aspect-square rounded-lg transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:group-hover:scale-100" />
+                    <span className="flex min-h-[34px] flex-1 items-center justify-center px-1 py-1 text-center text-[12.5px] font-bold leading-tight text-ink-900 min-[400px]:text-[13.5px] sm:text-[15px]">{c.name}</span>
+                  </Link>
+                </li>
+              ))}
+              {cats.length % 4 !== 0 && (
+                <li className={cn("min-w-0", cats.length % 8 === 0 && "lg:hidden")}>
+                  <Link href="/urunler" className="on-dark flex h-full flex-col overflow-hidden rounded-xl bg-forest-950 text-white transition-shadow hover:shadow-card">
+                    <span className="m-1 mb-0 grid aspect-square place-items-center rounded-lg bg-white/5">
+                      <LayoutGrid aria-hidden="true" className="h-[38%] w-[38%] text-gold-400" />
+                    </span>
+                    <span className="flex min-h-[34px] flex-1 items-center justify-center px-1 py-1 text-center text-[12.5px] font-bold leading-tight min-[400px]:text-[13.5px] sm:text-[15px]">Tüm Ürünler</span>
+                  </Link>
+                </li>
+              )}
+            </ul>
           </section>
-        </>
-      )}
 
-      {/* Active campaigns (admin → Kampanyalar); hidden when none are running */}
-      {campaigns.length > 0 && <CampaignStrip campaigns={campaigns.slice(0, 2)} more={campaigns.length > 2} />}
+          {/* Active campaigns (admin → Kampanyalar); hidden when none are running */}
+          {campaigns.length > 0 && <CampaignStrip campaigns={campaigns.slice(0, 2)} more={campaigns.length > 2} />}
 
-      {/* Best sellers (admin → Ürünler → “Çok satan” star) */}
-      <section aria-labelledby="featured-title" className="section-y">
-        <div className="container-site">
-          <SectionHeading id="featured-title" title="Çok Satanlar" lead={ordering ? "Sepete ekleyin, Konya içinde kapınıza gelsin; ödemeyi kapıda yapın." : "Güncel fiyat ve stok bilgisi WhatsApp üzerinden teyit edilir."} />
-          <ProductGrid products={featured} />
-          <div className="mt-10 text-center">
-            <Link href="/urunler" className="btn-secondary">
-              Tüm Ürünleri Gör
-              <ArrowRight aria-hidden="true" className="h-4 w-4" />
-            </Link>
-          </div>
+          {/* Best sellers (admin → Ürünler → “Çok satan” star) */}
+          {featured.length > 0 && <ProductRow id="featured-title" title="Çok Satanlar" href="/cok-satanlar" products={featured} priority />}
+
+          {/* Keyif Paketleri right after the best sellers (client order) */}
+          {packs.map(({ category, products }) => (
+            <ProductRow key={category.slug} id={`home-cat-${category.slug}`} title={category.name} href={`/kategori/${category.slug}`} products={products} />
+          ))}
+
+          {/* Fresh roasted (admin → Ürünler → “Taze kavrulmuş”); hidden when no product is marked */}
+          {roasted.length > 0 && <ProductRow id="roasted-title" title={settings.roasted.title ?? "Her Gün Dükkânımızda Kavuruyoruz"} href="/taze-kavrulmus" products={roasted} />}
+
+          {/* One row per category (admin → Kategoriler → “Ana sayfada ürün bölümü göster”, ordered by “Sıra”) */}
+          {rows.map(({ category, products }) => (
+            <ProductRow key={category.slug} id={`home-cat-${category.slug}`} title={category.name} href={`/kategori/${category.slug}`} products={products} />
+          ))}
         </div>
-      </section>
-
-      {/* Keyif Paketleri row right after the best sellers (client order) */}
-      {packs.map(({ category, products }) => (
-        <CategoryRow key={category.slug} category={category} products={products} flip={false} tinted />
-      ))}
-
-      {/* Fresh roasted (admin → Ürünler → “Taze kavrulmuş”); hidden when no product is marked */}
-      {roasted.length > 0 && (
-        <section aria-labelledby="roasted-title" className="paper section-y border-t border-line">
-          <div className="container-site">
-            <SectionHeading id="roasted-title" title={settings.roasted.title ?? "Her Gün Dükkânımızda Kavuruyoruz"} lead={settings.roasted.text ?? "Dükkânımızda kendi kavurduğumuz kuruyemişler."} />
-            <ProductGrid products={roasted} />
-          </div>
-        </section>
-      )}
-
-      {/* One row per category (admin → Kategoriler → “Ana sayfada ürün bölümü göster”, ordered by “Sıra”) */}
-      {rows.map(({ category, products }, i) => (
-        <CategoryRow key={category.slug} category={category} products={products} flip={i % 2 === 1} tinted={i % 2 === 0} />
-      ))}
-
-      {/* Categories grid after the category rows (client order); also in the header strip and the phone bottom bar */}
-      <section aria-labelledby="cats-title" className="paper border-t border-line">
-        <div className="container-site section-y">
-          <SectionHeading id="cats-title" title="Kategoriler" />
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
-            {cats.map((c, i) => {
-              // Phones: an odd last tile spans the full row instead of leaving a gap.
-              const lone = i === cats.length - 1 && cats.length % 2 === 1;
-              return (
-              <li key={c.slug} className={cn(lone && "col-span-2 sm:col-span-1")}>
-                <Link
-                  href={`/kategori/${c.slug}`}
-                  className="group relative block overflow-hidden rounded-card border border-gold-400/30 shadow-sm transition-shadow hover:shadow-card"
-                >
-                  <ImageSlot image={c.image} icon={categoryIcons[c.icon]} tone="forest" sizes="(max-width: 640px) 50vw, (max-width: 1280px) 33vw, 220px" className={cn("w-full transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:group-hover:scale-100", lone ? "aspect-[8/3] sm:aspect-[4/3]" : "aspect-[4/3]")} />
-                  <span className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-forest-950/95 via-forest-950/70 to-transparent px-4 pb-3 pt-8">
-                    <span className="font-display text-[19px] text-white">{c.name}</span>
-                    <ChevronRight aria-hidden="true" className="h-5 w-5 text-gold-200 transition-transform group-hover:translate-x-0.5" />
-                  </span>
-                </Link>
-              </li>
-              );
-            })}
-          </ul>
-        </div>
-      </section>
+      </div>
 
       {settings.giftBanner.enabled && <GiftBanner products={giftPics} ordering={ordering} title={settings.giftBanner.title} text={settings.giftBanner.text} />}
 
@@ -293,53 +289,33 @@ export default async function HomePage() {
   );
 }
 
-// Static class maps so Tailwind keeps them. With fewer products the tile widens to fill the row.
-const TILE_SPAN: Record<number, string> = { 1: "lg:col-span-3", 2: "lg:col-span-2", 3: "lg:col-span-1" };
-const GRID_SPAN: Record<number, string> = { 1: "lg:col-span-1 lg:grid-cols-1 xl:grid-cols-1", 2: "lg:col-span-2 lg:grid-cols-2 xl:grid-cols-2", 3: "lg:col-span-3 lg:grid-cols-3 xl:grid-cols-3" };
-
-/** A category's image tile beside up to three of its products; tile side alternates. */
-function CategoryRow({ category: c, products, flip, tinted }: { category: Category; products: Product[]; flip: boolean; tinted: boolean }) {
-  const titleId = `home-cat-${c.slug}`;
-  const n = Math.min(Math.max(products.length, 1), 3);
+/** Dark green section title bar with a gold "Tümünü gör ›" link (phone design). */
+function BarTitle({ id, title, href, more = "Tümünü gör" }: { id: string; title: string; href?: string; more?: string }) {
   return (
-    <section aria-labelledby={titleId} className={cn("border-t border-line py-8 lg:py-16", tinted ? "bg-cream-100" : "paper")}>
-      <div className="container-site grid gap-4 lg:grid-cols-4 lg:gap-6">
-        <Link
-          href={`/kategori/${c.slug}`}
-          className={cn(
-            "on-dark group relative flex min-h-[96px] flex-col justify-end overflow-hidden sm:min-h-[150px] lg:min-h-[190px] rounded-card border border-gold-400/30 shadow-sm transition-shadow hover:shadow-card",
-            TILE_SPAN[n],
-            flip && "lg:order-last",
-          )}
-        >
-          <ImageSlot
-            image={c.image}
-            icon={categoryIcons[c.icon]}
-            tone="forest"
-            sizes={n === 3 ? "(max-width: 1024px) 100vw, 25vw" : "(max-width: 1024px) 100vw, 50vw"}
-            className="!absolute inset-0 h-full w-full transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
-          />
-          <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-forest-950/95 via-forest-950/60 to-forest-950/10" />
-          <span className={cn("relative flex items-end justify-between gap-3 p-4 sm:block sm:p-5 lg:p-6", n < 3 && "lg:max-w-md lg:p-8")}>
-            <h2 id={titleId} className="font-display text-[24px] font-medium leading-tight text-white sm:text-[26px] lg:text-[30px]">
-              {c.name}
-            </h2>
-            {c.intro && <span className="mt-2 line-clamp-3 hidden text-sm leading-relaxed text-cream-100/90 sm:block">{c.intro}</span>}
-            <span className="inline-flex shrink-0 items-center gap-1.5 font-semibold text-gold-200 sm:mt-4">
-              Tümünü gör
-              <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-            </span>
-          </span>
+    <div className="bar-title on-dark">
+      <h2 id={id} className="min-w-0 truncate font-display text-[19px] font-extrabold tracking-[-0.01em] text-white sm:text-[22px]">
+        {title}
+      </h2>
+      {href && (
+        <Link href={href} className="flex min-h-[40px] shrink-0 items-center gap-0.5 text-[14px] font-bold text-gold-400 hover:text-gold-200">
+          {more}
+          <ChevronRight aria-hidden="true" className="h-4 w-4" />
         </Link>
-        {/* Phones/tablets: a sideways-swipe row (all products, one row tall); desktop: grid beside the tile. */}
-        <ProductGrid
-          products={products}
-          className={cn(
-            GRID_SPAN[n],
-            "-mx-5 px-5 md:-mx-8 md:px-8 lg:mx-0 lg:px-0 max-lg:flex max-lg:snap-x max-lg:snap-mandatory max-lg:scroll-px-5 md:max-lg:scroll-px-8 max-lg:gap-3 max-lg:overflow-x-auto max-lg:pb-2 max-lg:[scrollbar-width:none] max-lg:[&>li]:w-[min(46%,250px)] max-lg:[&>li]:shrink-0 max-lg:[&>li]:snap-start",
-          )}
-        />
-      </div>
+      )}
+    </div>
+  );
+}
+
+/** Title bar + products: a sideways row of 3 cards on phones, a grid on bigger screens. */
+function ProductRow({ id, title, href, products, priority = false }: { id: string; title: string; href: string; products: Product[]; priority?: boolean }) {
+  return (
+    <section aria-labelledby={id}>
+      <BarTitle id={id} title={title} href={href} />
+      <ProductGrid
+        products={products.slice(0, 12)}
+        priority={priority}
+        className="no-scrollbar -mx-5 mt-2.5 px-5 max-sm:flex max-sm:gap-2 max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:pb-1 max-sm:[&>li]:w-[31.5%] max-sm:[&>li]:min-w-[112px] max-sm:[&>li]:shrink-0 sm:mx-0 sm:px-0 lg:[&>li:nth-child(n+11)]:hidden xl:[&>li:nth-child(n+13)]:hidden"
+      />
     </section>
   );
 }
@@ -349,8 +325,8 @@ const fmtDate = (d: Date) => new Intl.DateTimeFormat("tr-TR", { day: "numeric", 
 
 function CampaignStrip({ campaigns, more }: { campaigns: CampaignRow[]; more: boolean }) {
   return (
-    <section aria-labelledby="campaigns-title" className="border-b border-gold-400/40 bg-gold-200/40">
-      <div className="container-site flex flex-col gap-4 py-6 md:flex-row md:items-center md:justify-between">
+    <section aria-labelledby="campaigns-title" className="rounded-xl border border-gold-400/40 bg-gold-200/40">
+      <div className="flex flex-col gap-4 p-4 md:flex-row md:items-center md:justify-between md:p-5">
         <div className="flex items-start gap-3">
           <Tag aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-gold-600" />
           <div>

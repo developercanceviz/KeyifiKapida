@@ -1,16 +1,13 @@
 "use client";
 
-// Deal cards (product + gram option, price/discount read from the product) and
-// the swipeable card row used as the phone hero and under the desktop hero.
+// Deal banners (product + gram option, price/discount read from the product):
+// a wide banner slider at the top of the home page, on every screen size.
 import Image from "next/image";
 import Link from "next/link";
 import { Children, useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, ShoppingBag } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Product } from "@/lib/catalog/types";
 import { formatTry } from "@/lib/catalog/query";
-import { useSite } from "@/components/layout/SiteProvider";
-import { useCart } from "@/components/cart/CartProvider";
-import { useAddToCart } from "@/components/shop/useAddToCart";
 import { cn } from "@/lib/utils";
 
 export interface DealView {
@@ -23,87 +20,51 @@ export interface DealView {
   image: { src: string; alt: string } | null;
 }
 
-/** Photo on top (no overlay), text on a solid panel below. The carousel sets the height. */
-const cardShell = "relative isolate flex h-full w-full flex-col overflow-hidden rounded-[20px] bg-forest-950 text-cream-50";
-const photo = "relative min-h-0 flex-1 bg-forest-900";
+const tl = (n: number) => formatTry(n).replace(/,00$/, "");
 
-export function DealCard({ deal, eager = false, headingLevel = "h3" }: { deal: DealView; eager?: boolean; headingLevel?: "h2" | "h3" }) {
-  const site = useSite();
-  const cart = useCart();
-  const add = useAddToCart();
-  const H = headingLevel;
-  const inCart = cart.items.find((i) => i.slug === deal.product.slug && i.variant === deal.variant)?.qty ?? 0;
-  const href = `/urun/${deal.product.slug}`;
+/** Dark green banner: name, gold price pill and old price on the left, product photo on the right. */
+export function DealBanner({ deal, eager = false, headingLevel = "h3" }: { deal: DealView; eager?: boolean; headingLevel?: "h2" | "h3" }) {
+  const T = headingLevel;
+  const img = deal.image ?? deal.product.images[0] ?? null;
   return (
-    <article className={cardShell}>
-      <div className={photo}>
-        {deal.image && (
-          <Image src={deal.image.src} alt={deal.image.alt} fill sizes="(max-width: 767px) 88vw, (max-width: 1023px) 50vw, 33vw" loading={eager ? "eager" : "lazy"} className="object-cover" />
-        )}
-        <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
-          {deal.dateLabel ? <span className="rounded-full bg-white px-3 py-1 text-[13px] font-bold text-ink-900 shadow-sm">{deal.dateLabel}</span> : <span />}
-          {deal.percent ? (
-            <span className="grid h-[60px] w-[60px] shrink-0 place-items-center rounded-full bg-gold-400 text-center font-bold leading-none text-forest-950 shadow-md">
-              <span>
-                <span className="block text-[20px]">%{deal.percent}</span>
-                <span className="block text-[11px] uppercase tracking-wide">indirim</span>
-              </span>
-            </span>
-          ) : null}
+    <article className="on-dark relative isolate flex h-full overflow-hidden rounded-2xl bg-forest-950 text-white">
+      {img && (
+        <div className="absolute inset-y-0 right-0 w-[58%]">
+          <Image src={img.src} alt={img.alt} fill sizes="(max-width: 768px) 60vw, 640px" priority={eager} loading={eager ? "eager" : "lazy"} className="object-cover" />
+          {/* soft edge into the green text side */}
+          <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-forest-950 to-transparent" />
         </div>
-      </div>
-      <div className="shrink-0 px-4 pb-3 pt-2.5 sm:px-5 sm:pb-4">
-        <H className="line-clamp-1 font-display text-[21px] font-medium leading-tight text-white sm:text-[24px]">
-          <Link href={href} className="after:absolute after:inset-0 after:z-0 after:rounded-[20px] focus:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-gold-400">
+      )}
+      <div className="relative z-[1] flex w-[60%] flex-col justify-center gap-2 py-4 pl-4 pr-2 min-[400px]:pl-5 md:w-[50%] md:gap-3 md:pl-8">
+        {deal.dateLabel && <span className="w-fit rounded-md bg-white/10 px-2 py-0.5 text-[11.5px] font-semibold text-gold-200 md:text-[13px]">{deal.dateLabel}</span>}
+        <T className="line-clamp-2 font-display text-[22px] font-extrabold leading-[1.08] tracking-[-0.01em] min-[400px]:text-[25px] md:text-[34px]">
+          <Link href={`/urun/${deal.product.slug}`} className="after:absolute after:inset-0 after:z-[2] after:rounded-2xl focus:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-gold-400">
             {deal.product.name}
           </Link>
-        </H>
-        <p className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-          <span className="text-[30px] font-bold leading-none tabular-nums text-gold-200">
-            {deal.regular != null && <span className="sr-only">İndirimli fiyat </span>}
-            {formatTry(deal.price)}
+        </T>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="rounded-xl bg-gold-400 px-3 py-1 font-display text-[21px] font-extrabold leading-tight tabular-nums text-forest-950 min-[400px]:text-[24px] md:text-[30px]">
+            {tl(deal.price)}
           </span>
           {deal.regular != null && (
-            <s className="text-[19px] font-semibold tabular-nums text-cream-100/75 decoration-error decoration-2" aria-label={`Normal fiyat ${formatTry(deal.regular)}`}>
-              {formatTry(deal.regular)}
+            <s className="font-display text-[15px] font-bold text-cream-50/80 decoration-sale decoration-2 min-[400px]:text-[16px] md:text-[19px]">
+              <span className="sr-only">Normal fiyat </span>
+              {tl(deal.regular)}
             </s>
           )}
-          <span className="text-sm text-cream-100/80">{deal.variant}</span>
         </p>
-        {site.orders.enabled ? (
-          <button
-            type="button"
-            onClick={() => add(deal.product, deal.variant)}
-            aria-label={`${deal.product.name} ${deal.variant} sepete ekle`}
-            className="relative z-10 mt-2.5 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-gold-400 px-4 text-[16px] font-bold text-forest-950 hover:bg-gold-200"
-          >
-            <ShoppingBag aria-hidden="true" className="h-5 w-5" />
-            {inCart ? `Sepette (${inCart}) · bir tane daha ekle` : "Sepete ekle"}
-          </button>
-        ) : (
-          <span aria-hidden="true" className="relative mt-2.5 inline-flex min-h-[46px] w-full items-center justify-center rounded-xl bg-gold-400 px-4 text-[16px] font-bold text-forest-950">
-            İncele
-          </span>
-        )}
+        <p className="text-[12.5px] font-medium text-cream-100/75 md:text-[14px]">{deal.variant}</p>
       </div>
+      {deal.percent != null && deal.percent > 0 && (
+        <span className="absolute left-[50%] top-3 z-[1] grid h-[62px] w-[62px] -rotate-12 place-items-center rounded-full bg-gold-400 text-center font-display font-extrabold leading-[0.95] text-forest-950 shadow-lift ring-2 ring-gold-200/70 md:left-[46%] md:h-[78px] md:w-[78px]">
+          <span>
+            <span className="block text-[18px] md:text-[22px]">%{deal.percent}</span>
+            <span className="block text-[10px] tracking-wide md:text-[11.5px]">İNDİRİM</span>
+          </span>
+        </span>
+      )}
     </article>
   );
-}
-
-/** Brand slide in card form (phone hero only). The first one carries the page h1. */
-const ARROW_PHONE =
-  "absolute top-[38%] z-10 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/70 text-forest-950 shadow-sm backdrop-blur-sm transition-opacity hover:bg-white/90 disabled:pointer-events-none disabled:opacity-0";
-const ARROW_ROW =
-  "absolute top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-forest-900 shadow-card transition-opacity hover:bg-cream-50 disabled:pointer-events-none disabled:opacity-0";
-
-/**
- * Card row. "phone": tall cards, one at a time with the next one peeking,
- * moved with a GPU transform that follows the finger. "row": 2 cards on
- * tablets, 3 on desktop, native scroll-snap with arrows beside it.
- */
-export function CardCarousel({ children, mode, label }: { children: React.ReactNode; mode: "phone" | "row"; label: string }) {
-  const items = Children.toArray(children);
-  return mode === "phone" ? <PhoneCarousel items={items} label={label} /> : <RowCarousel items={items} label={label} />;
 }
 
 function useReducedMotion() {
@@ -112,81 +73,71 @@ function useReducedMotion() {
   return reduced;
 }
 
+const ARROW =
+  "absolute top-[calc(50%-11px)] z-10 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-forest-950 shadow-sm backdrop-blur-sm transition-opacity hover:bg-white disabled:pointer-events-none disabled:opacity-0 md:grid";
+
 /**
- * Phones. The browser only pans vertically here (touch-action: pan-y), so a
- * mostly-vertical swipe always scrolls the page. A sideways swipe moves the
- * row with translate3d (smooth on iOS) and settles with one CSS transition;
- * a quick flick counts too.
+ * One banner per view. The browser only pans vertically here (touch-action:
+ * pan-y), so a mostly-vertical swipe always scrolls the page; a sideways swipe
+ * moves the row with translate3d and settles with one CSS transition (a quick
+ * flick counts too). Advances by itself every 6 s until someone touches it.
  */
-function PhoneCarousel({ items, label }: { items: React.ReactNode[]; label: string }) {
+export function BannerSlider({ children, label }: { children: React.ReactNode; label: string }) {
+  const items = Children.toArray(children);
   const n = items.length;
   const viewport = useRef<HTMLDivElement>(null);
   const rail = useRef<HTMLUListElement>(null);
   const reduced = useReducedMotion();
   const [active, setActive] = useState(0);
-  const [fitH, setFitH] = useState<number | null>(null);
-  const geo = useRef({ step: 0, max: 0 });
+  const [auto, setAuto] = useState(true);
   const activeRef = useRef(0);
   activeRef.current = active;
+  const step = () => (viewport.current?.clientWidth ?? 1) + 12; // banner + gap
 
-  const offset = (i: number) => -Math.min(i * geo.current.step, geo.current.max);
   const apply = useCallback(
     (x: number, animate: boolean) => {
       const el = rail.current;
       if (!el) return;
-      el.style.transition = animate && !reduced ? "transform 360ms cubic-bezier(0.22, 0.8, 0.24, 1)" : "none";
+      el.style.transition = animate && !reduced ? "transform 380ms cubic-bezier(0.22, 0.8, 0.24, 1)" : "none";
       el.style.transform = `translate3d(${x}px, 0, 0)`;
     },
     [reduced],
   );
 
-  // Measure card step / last position and fit the height between header and bottom bar.
-  const measure = useCallback(() => {
-    const el = rail.current;
-    const vp = viewport.current;
-    if (!el || !vp) return;
-    const kids = el.children as HTMLCollectionOf<HTMLElement>;
-    const first = kids[0];
-    const last = kids[kids.length - 1];
-    if (!first) return;
-    geo.current.step = kids[1] ? kids[1].offsetLeft - first.offsetLeft : vp.clientWidth;
-    geo.current.max = Math.max(0, last.offsetLeft + last.offsetWidth + first.offsetLeft - vp.clientWidth);
-    // The card always ends right above our bottom bar, so name, price and "Sepete ekle" are visible.
-    // Measured from the bar's real position: on iPhone Safari its toolbar takes part of the screen.
-    const top = vp.getBoundingClientRect().top;
-    const bar = document.querySelector<HTMLElement>('nav[aria-label="Hızlı menü"]');
-    const barTop = bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect().top : window.innerHeight;
-    const fill = barTop - top; // both in screen coordinates
-    // The photo takes what is left (at least ~150 px so it never disappears).
-    setFitH(Math.round(Math.min(Math.max(fill, 300), 820)));
-    apply(offset(activeRef.current), false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [apply]);
-
   useEffect(() => {
-    measure();
-    let w = window.innerWidth;
-    const onResize = () => {
-      if (window.innerWidth !== w) {
-        w = window.innerWidth;
-        measure();
-      }
-    };
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, [measure, n]);
-
-  useEffect(() => {
-    apply(offset(active), true);
+    apply(-active * step(), true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, apply]);
 
-  const go = (i: number) => setActive(Math.min(n - 1, Math.max(0, i)));
+  useEffect(() => {
+    let w = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth === w) return;
+      w = window.innerWidth;
+      apply(-activeRef.current * step(), false);
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apply]);
 
-  // Touch drag.
+  // Auto-advance (stops for good after the first swipe, click or focus).
+  useEffect(() => {
+    if (!auto || reduced || n < 2) return;
+    const t = window.setInterval(() => {
+      if (!document.hidden) setActive((a) => (a + 1) % n);
+    }, 6000);
+    return () => window.clearInterval(t);
+  }, [auto, reduced, n]);
+
+  const go = (i: number) => {
+    setAuto(false);
+    setActive(Math.min(n - 1, Math.max(0, i)));
+  };
+
   useEffect(() => {
     const vp = viewport.current;
-    if (!vp) return;
+    if (!vp || n < 2) return;
     let x0 = 0, y0 = 0, t0 = 0, dx = 0, base = 0;
     let axis: "x" | "y" | null = null;
     const start = (e: TouchEvent) => {
@@ -196,7 +147,7 @@ function PhoneCarousel({ items, label }: { items: React.ReactNode[]; label: stri
       t0 = performance.now();
       dx = 0;
       axis = null;
-      base = offset(activeRef.current);
+      base = -activeRef.current * step();
     };
     const move = (e: TouchEvent) => {
       if (e.touches.length !== 1 || axis === "y") return;
@@ -206,9 +157,10 @@ function PhoneCarousel({ items, label }: { items: React.ReactNode[]; label: stri
         if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
         axis = Math.abs(dx) > Math.abs(dy) * 1.3 ? "x" : "y";
         if (axis === "y") return;
+        setAuto(false);
       }
       let x = base + dx;
-      const max = geo.current.max;
+      const max = (n - 1) * step();
       if (x > 0) x = x / 3; // rubber band at the ends
       else if (x < -max) x = -max + (x + max) / 3;
       apply(x, false);
@@ -216,13 +168,13 @@ function PhoneCarousel({ items, label }: { items: React.ReactNode[]; label: stri
     const end = () => {
       if (axis !== "x") return;
       axis = null;
-      const v = dx / Math.max(1, performance.now() - t0); // px per ms
-      const step = geo.current.step || 1;
+      const v = dx / Math.max(1, performance.now() - t0);
+      const s = step();
       let to = activeRef.current;
-      if (dx < -step * 0.25 || (dx < -20 && v < -0.35)) to += 1;
-      else if (dx > step * 0.25 || (dx > 20 && v > 0.35)) to -= 1;
+      if (dx < -s * 0.2 || (dx < -20 && v < -0.35)) to += 1;
+      else if (dx > s * 0.2 || (dx > 20 && v > 0.35)) to -= 1;
       to = Math.min(n - 1, Math.max(0, to));
-      if (to === activeRef.current) apply(offset(to), true);
+      if (to === activeRef.current) apply(-to * s, true);
       else setActive(to);
     };
     vp.addEventListener("touchstart", start, { passive: true });
@@ -239,23 +191,21 @@ function PhoneCarousel({ items, label }: { items: React.ReactNode[]; label: stri
   }, [apply, n]);
 
   return (
-    <div role="region" aria-roledescription="kart dizisi" aria-label={label} className="relative">
-      <div ref={viewport} className="touch-pan-y overflow-hidden">
-        <ul ref={rail} className="flex gap-3 px-4 will-change-transform">
+    <div role="region" aria-roledescription="kart dizisi" aria-label={label} className="relative" onFocusCapture={() => setAuto(false)}>
+      <div ref={viewport} className="touch-pan-y overflow-hidden rounded-2xl">
+        <ul ref={rail} className="flex gap-3 will-change-transform">
           {items.map((child, i) => (
             <li
               key={i}
               aria-roledescription="kart"
               aria-label={`${i + 1} / ${n}`}
-              // Keyboard: focusing a link in another card brings that card in.
               onFocusCapture={() => {
                 if (i !== activeRef.current) {
                   viewport.current?.scrollTo({ left: 0 });
-                  setActive(i);
+                  go(i);
                 }
               }}
-              className={cn("shrink-0", fitH ? "" : "aspect-[3/5]", n > 1 ? "w-[82%]" : "w-full")}
-              style={fitH ? { height: fitH } : undefined}
+              className="aspect-[2.15/1] w-full shrink-0 md:aspect-auto md:h-[260px] lg:h-[280px]"
             >
               {child}
             </li>
@@ -264,80 +214,24 @@ function PhoneCarousel({ items, label }: { items: React.ReactNode[]; label: stri
       </div>
       {n > 1 && (
         <>
-          <button type="button" onClick={() => go(active - 1)} disabled={active === 0} aria-label="Önceki kart" className={cn(ARROW_PHONE, "left-2")}>
-            <ChevronLeft aria-hidden="true" className="h-4 w-4" />
-          </button>
-          <button type="button" onClick={() => go(active + 1)} disabled={active === n - 1} aria-label="Sonraki kart" className={cn(ARROW_PHONE, "right-2")}>
-            <ChevronRight aria-hidden="true" className="h-4 w-4" />
-          </button>
-          <span aria-live="polite" className="sr-only">{`${active + 1} / ${n}`}</span>
-        </>
-      )}
-    </div>
-  );
-}
-
-/** Tablets and desktop: native scroll-snap row with arrows beside it. */
-function RowCarousel({ items, label }: { items: React.ReactNode[]; label: string }) {
-  const n = items.length;
-  const track = useRef<HTMLUListElement>(null);
-  const reduced = useReducedMotion();
-  const [active, setActive] = useState(0);
-  const [edges, setEdges] = useState({ start: true, end: false });
-
-  const step = () => {
-    const el = track.current;
-    const first = el?.children[0] as HTMLElement | undefined;
-    const second = el?.children[1] as HTMLElement | undefined;
-    return first && second ? second.offsetLeft - first.offsetLeft : el?.clientWidth ?? 1;
-  };
-
-  const go = (i: number) => {
-    const el = track.current;
-    if (!el) return;
-    const max = el.scrollWidth - el.clientWidth;
-    el.scrollTo({ left: Math.min(max, Math.max(0, i * step())), behavior: reduced ? "auto" : "smooth" });
-  };
-
-  const onScroll = () => {
-    const el = track.current;
-    if (!el) return;
-    const i = Math.min(n - 1, Math.round(el.scrollLeft / step()));
-    const start = el.scrollLeft < 4;
-    const end = el.scrollLeft > el.scrollWidth - el.clientWidth - 4;
-    // Only update when something changed (a new object every call would re-render forever).
-    setActive((a) => (a === i ? a : i));
-    setEdges((e) => (e.start === start && e.end === end ? e : { start, end }));
-  };
-
-  useEffect(() => {
-    onScroll();
-    window.addEventListener("resize", onScroll);
-    return () => window.removeEventListener("resize", onScroll);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [n]);
-
-  return (
-    <div role="region" aria-roledescription="kart dizisi" aria-label={label} className="relative">
-      <ul
-        ref={track}
-        onScroll={onScroll}
-        className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain [scrollbar-width:none] lg:gap-5 [&::-webkit-scrollbar]:hidden"
-      >
-        {items.map((child, i) => (
-          <li key={i} aria-roledescription="kart" aria-label={`${i + 1} / ${n}`} className="aspect-[4/5] w-[calc((100%-16px)/2)] shrink-0 snap-start lg:w-[calc((100%-40px)/3)]">
-            {child}
-          </li>
-        ))}
-      </ul>
-      {n > 2 && (
-        <>
-          <button type="button" onClick={() => go(active - 1)} disabled={edges.start} aria-label="Önceki kartlar" className={cn(ARROW_ROW, "-left-4 xl:-left-5")}>
+          <button type="button" onClick={() => go(active - 1)} disabled={active === 0} aria-label="Önceki kart" className={cn(ARROW, "left-3")}>
             <ChevronLeft aria-hidden="true" className="h-5 w-5" />
           </button>
-          <button type="button" onClick={() => go(active + 1)} disabled={edges.end} aria-label="Sonraki kartlar" className={cn(ARROW_ROW, "-right-4 xl:-right-5")}>
+          <button type="button" onClick={() => go(active + 1)} disabled={active === n - 1} aria-label="Sonraki kart" className={cn(ARROW, "right-3")}>
             <ChevronRight aria-hidden="true" className="h-5 w-5" />
           </button>
+          <div className="mt-2 flex justify-center gap-1.5">
+            {items.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => go(i)}
+                aria-label={`${i + 1}. kart`}
+                aria-current={i === active ? "true" : undefined}
+                className={cn("flex h-6 items-center", "before:block before:h-2 before:rounded-full before:transition-all", i === active ? "before:w-6 before:bg-forest-900" : "before:w-2 before:bg-ink-600/30")}
+              />
+            ))}
+          </div>
           <span aria-live="polite" className="sr-only">{`${active + 1} / ${n}`}</span>
         </>
       )}

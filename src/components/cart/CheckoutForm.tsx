@@ -28,8 +28,8 @@ const newKey = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 
 const field = `${inputCls} mt-1.5 font-normal`;
-const box = "rounded-card border border-line bg-white p-5 sm:p-6";
-const h2 = "mb-4 flex items-center gap-2 font-display text-2xl text-forest-900";
+const box = "rounded-xl border border-line bg-white p-4 sm:p-6";
+const h2 = "mb-3 flex items-center gap-2 font-display text-[19px] font-bold text-ink-900";
 const icon = "h-5 w-5 text-gold-600";
 const chipOn = "border-forest-900 bg-forest-900 text-cream-50";
 const chipOff = "border-line bg-white text-forest-900 hover:border-forest-800";
@@ -472,7 +472,7 @@ export function CheckoutForm({
       </div>
 
       <aside aria-label="Sipariş özeti" className="h-fit rounded-card border border-line bg-white p-5 lg:sticky lg:top-28">
-        <h2 className="font-display text-2xl text-forest-900">Siparişiniz</h2>
+        <h2 className="font-display text-[19px] font-bold text-ink-900">Siparişiniz</h2>
         <ul className="mt-4 space-y-2 text-sm">
           {cart.items.map((i) => {
             const l = quote?.lines.find((x) => x.slug === i.slug && x.variant === i.variant);

@@ -9,7 +9,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!siteUrl || !isIndexable()) return [];
 
   const [cats, products, settings] = await Promise.all([getCategories(), getProducts(), getSettings()]);
-  const staticPaths = ["", "/urunler", "/hediye", "/kampanyalar", "/hakkimizda", "/iletisim", "/sikca-sorulan-sorular"];
+  const staticPaths = ["", "/urunler", "/firsatlar", "/cok-satanlar", "/taze-kavrulmus", "/hediye", "/kampanyalar", "/hakkimizda", "/iletisim", "/sikca-sorulan-sorular"];
   staticPaths.push(...settings.legalPages.map((p) => `/yasal/${p.slug}`));
 
   return [

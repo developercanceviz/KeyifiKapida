@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Konya’da kuruyemiş, kahve, lokum, baharat ve çikolata; kapınıza teslim.",
     start_url: "/",
     display: "standalone",
-    background_color: "#071F1A",
-    theme_color: "#071F1A",
+    background_color: "#0F2A22",
+    theme_color: "#0F2A22",
     lang: "tr",
     icons: [
       { src: "/brand/icon-192.png", sizes: "192x192", type: "image/png" },
