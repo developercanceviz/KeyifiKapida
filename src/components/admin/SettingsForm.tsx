@@ -637,7 +637,7 @@ function SlideImages({ desktop, mobile, onDesktop, onMobile, media }: { desktop:
       </div>
       <div>
         <SingleImagePicker value={mobile} onChange={onMobile} media={media} label="Telefon görseli (isteğe bağlı)" />
-        <p className="mt-1 text-xs text-ink-600">Kare veya dikey, örn. 1080×1200 px. Boş bırakılırsa masaüstü görseli telefona sığacak şekilde kırpılır.</p>
+        <p className="mt-1 text-xs text-ink-600"><b>Standart ölçü: 1080 × 1350 px (dikey).</b> Ürün ortada olsun, kenarlarda boşluk bırakın (ekrana göre üstten/alttan ya da yanlardan biraz kırpılabilir). Görselin üzerine yazı, fiyat veya logo koymayın. Boş bırakılırsa masaüstü görseli telefona sığacak şekilde kırpılır.</p>
       </div>
     </div>
   );
@@ -832,7 +832,7 @@ function DealCardsEditor({ value, onChange, media, products }: { value: DealCard
                   <div className="md:col-span-2">
                     <SingleImagePicker value={d.image} onChange={(img) => upd(i, { image: img })} media={media} label="Kart görseli (isteğe bağlı)" />
                     <p className="mt-1 text-xs text-ink-600">
-                      <b>Standart ölçü: 1080 × 1440 px (dikey, 3:4).</b> Ürün ortada olsun, kenarlarda biraz boşluk bırakın; telefonun boyuna göre üstten/alttan az miktar kırpılabilir. Boş bırakılırsa ürünün ilk fotoğrafı kullanılır.
+                      <b>Standart ölçü: 1080 × 1350 px (dikey).</b> Ürün ortada olsun, kenarlarda boşluk bırakın (ekrana göre üstten/alttan ya da yanlardan biraz kırpılabilir). Görselin üzerine yazı, fiyat veya logo koymayın. Boş bırakılırsa ürünün ilk fotoğrafı kullanılır.
                     </p>
                   </div>
                 </div>
