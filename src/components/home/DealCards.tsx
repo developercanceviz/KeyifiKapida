@@ -200,6 +200,62 @@ export function CardCarousel({ children, mode, label }: { children: React.ReactN
     [reduced],
   );
 
+  /*
+   * Touch: the browser only pans vertically over the cards (touch-action: pan-y),
+   * so a mostly-vertical swipe always scrolls the page. A clearly sideways swipe
+   * drags the row here and then settles on the previous / next card.
+   */
+  useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    let x0 = 0, y0 = 0, left0 = 0, i0 = 0, dx = 0;
+    let axis: "x" | "y" | null = null;
+    let settle: ReturnType<typeof setTimeout> | undefined;
+    const start = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      clearTimeout(settle);
+      x0 = e.touches[0].clientX;
+      y0 = e.touches[0].clientY;
+      left0 = el.scrollLeft;
+      i0 = Math.round(el.scrollLeft / step());
+      dx = 0;
+      axis = null;
+    };
+    const move = (e: TouchEvent) => {
+      if (e.touches.length !== 1 || axis === "y") return;
+      dx = e.touches[0].clientX - x0;
+      const dy = e.touches[0].clientY - y0;
+      if (!axis) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        axis = Math.abs(dx) > Math.abs(dy) * 1.3 ? "x" : "y";
+        if (axis === "y") return;
+        el.style.scrollSnapType = "none";
+      }
+      el.scrollLeft = left0 - dx;
+    };
+    const end = () => {
+      if (axis !== "x") return;
+      axis = null;
+      const last = el.children.length - 1;
+      const to = Math.min(last, Math.max(0, i0 + (dx < -40 ? 1 : dx > 40 ? -1 : 0)));
+      const max = el.scrollWidth - el.clientWidth;
+      el.scrollTo({ left: Math.min(max, to * step()), behavior: reduced ? "auto" : "smooth" });
+      settle = setTimeout(() => (el.style.scrollSnapType = ""), 450);
+    };
+    el.addEventListener("touchstart", start, { passive: true });
+    el.addEventListener("touchmove", move, { passive: true });
+    el.addEventListener("touchend", end);
+    el.addEventListener("touchcancel", end);
+    return () => {
+      clearTimeout(settle);
+      el.removeEventListener("touchstart", start);
+      el.removeEventListener("touchmove", move);
+      el.removeEventListener("touchend", end);
+      el.removeEventListener("touchcancel", end);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduced]);
+
   const onScroll = () => {
     const el = track.current;
     if (!el) return;
@@ -231,7 +287,7 @@ export function CardCarousel({ children, mode, label }: { children: React.ReactN
         ref={track}
         onScroll={onScroll}
         className={cn(
-          "flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          "flex touch-pan-y snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           phone ? "scroll-px-4 gap-3 px-4" : "gap-4 lg:gap-5",
         )}
       >
