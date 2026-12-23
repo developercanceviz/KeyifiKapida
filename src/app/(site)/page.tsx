@@ -68,7 +68,7 @@ export default async function HomePage() {
       {deals.length > 0 && (
         <>
           {/* Phones: the hero becomes swipeable cards — 1st brand slide, the deals, then the other brand slides */}
-          <div className="paper py-4 md:hidden">
+          <div className="paper pt-3 md:hidden">
             <CardCarousel mode="phone" label="Karşılama ve fırsatlar">
               <BrandCard slide={{ ...heroSlides[0], image: heroSlides[0].mobileImage ?? heroSlides[0].image }} whatsappHref={wa(GENERIC_MESSAGE)} first />
               {deals.map((d, i) => (

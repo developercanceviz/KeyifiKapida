@@ -832,7 +832,7 @@ function DealCardsEditor({ value, onChange, media, products }: { value: DealCard
                   <div className="md:col-span-2">
                     <SingleImagePicker value={d.image} onChange={(img) => upd(i, { image: img })} media={media} label="Kart görseli (isteğe bağlı)" />
                     <p className="mt-1 text-xs text-ink-600">
-                      <b>Standart ölçü: 1080 × 1080 px (kare).</b> Ürün ortada olsun, kenarlarda biraz boşluk bırakın; telefonun boyuna göre kenarlardan az miktar kırpılabilir. Boş bırakılırsa ürünün ilk fotoğrafı kullanılır.
+                      <b>Standart ölçü: 1080 × 1440 px (dikey, 3:4).</b> Ürün ortada olsun, kenarlarda biraz boşluk bırakın; telefonun boyuna göre üstten/alttan az miktar kırpılabilir. Boş bırakılırsa ürünün ilk fotoğrafı kullanılır.
                     </p>
                   </div>
                 </div>

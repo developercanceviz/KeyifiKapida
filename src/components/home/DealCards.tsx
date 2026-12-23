@@ -61,14 +61,14 @@ export function DealCard({ deal, eager = false, headingLevel = "h3" }: { deal: D
           ) : null}
         </div>
       </div>
-      <div className="shrink-0 px-4 pb-4 pt-3 sm:px-5">
-        <H className="line-clamp-1 font-display text-[22px] font-medium leading-tight text-white sm:text-[24px]">
+      <div className="shrink-0 px-4 pb-3 pt-2.5 sm:px-5 sm:pb-4">
+        <H className="line-clamp-1 font-display text-[21px] font-medium leading-tight text-white sm:text-[24px]">
           <Link href={href} className="after:absolute after:inset-0 after:z-0 after:rounded-[20px] focus:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-gold-400">
             {deal.product.name}
           </Link>
         </H>
-        <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-          <span className="text-[32px] font-bold leading-none tabular-nums text-gold-200">
+        <p className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <span className="text-[30px] font-bold leading-none tabular-nums text-gold-200">
             {deal.regular != null && <span className="sr-only">İndirimli fiyat </span>}
             {formatTry(deal.price)}
           </span>
@@ -84,13 +84,13 @@ export function DealCard({ deal, eager = false, headingLevel = "h3" }: { deal: D
             type="button"
             onClick={() => add(deal.product, deal.variant)}
             aria-label={`${deal.product.name} ${deal.variant} sepete ekle`}
-            className="relative z-10 mt-3 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gold-400 px-4 text-[16px] font-bold text-forest-950 hover:bg-gold-200"
+            className="relative z-10 mt-2.5 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-gold-400 px-4 text-[16px] font-bold text-forest-950 hover:bg-gold-200"
           >
             <ShoppingBag aria-hidden="true" className="h-5 w-5" />
             {inCart ? `Sepette (${inCart}) · bir tane daha ekle` : "Sepete ekle"}
           </button>
         ) : (
-          <span aria-hidden="true" className="relative mt-3 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-gold-400 px-4 text-[16px] font-bold text-forest-950">
+          <span aria-hidden="true" className="relative mt-2.5 inline-flex min-h-[46px] w-full items-center justify-center rounded-xl bg-gold-400 px-4 text-[16px] font-bold text-forest-950">
             İncele
           </span>
         )}
@@ -163,8 +163,12 @@ export function CardCarousel({ children, mode, label }: { children: React.ReactN
       const top = el.getBoundingClientRect().top + window.scrollY;
       const bar = document.querySelector<HTMLElement>('nav[aria-label="Hızlı menü"]');
       const bottom = bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect().height : 0;
-      const h = Math.round(window.innerHeight - top - bottom - 16);
-      setFitH(Math.max(340, Math.min(h, 760)));
+      // Down to the bottom bar, no gap…
+      const fill = window.innerHeight - top - bottom;
+      // …but the photo stays portrait (at least 4:5) on short screens; then the card runs under the bar.
+      const cardW = (el.children[0] as HTMLElement | undefined)?.offsetWidth ?? el.clientWidth * 0.82;
+      const minH = cardW * 1.25 + 150;
+      setFitH(Math.round(Math.min(Math.max(fill, minH), 820)));
     };
     fit();
     // Only width changes (rotation), not the browser bar hiding on scroll.
@@ -239,7 +243,7 @@ export function CardCarousel({ children, mode, label }: { children: React.ReactN
             className={cn(
               "shrink-0 snap-start",
               // Phones: height fitted to the screen (3:4 until measured), next card peeks in.
-              phone ? cn(fitH ? "" : "aspect-[3/4]", n > 1 ? "w-[88%]" : "w-full") : "aspect-[4/5] w-[calc((100%-16px)/2)] lg:w-[calc((100%-40px)/3)]",
+              phone ? cn(fitH ? "" : "aspect-[3/5]", n > 1 ? "w-[82%]" : "w-full") : "aspect-[4/5] w-[calc((100%-16px)/2)] lg:w-[calc((100%-40px)/3)]",
             )}
             style={phone && fitH ? { height: fitH } : undefined}
           >
