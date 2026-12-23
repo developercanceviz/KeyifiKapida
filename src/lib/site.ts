@@ -4,6 +4,9 @@
 export function getSiteUrl(): string | null {
   const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (fromEnv && /^https?:\/\//.test(fromEnv)) return fromEnv.replace(/\/+$/, "");
+  // On Vercel production, fall back to the project's production domain (set by Vercel).
+  const prod = process.env.VERCEL_ENV === "production" ? process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim() : "";
+  if (prod && /^[a-z0-9.-]+$/i.test(prod)) return `https://${prod}`;
   return null;
 }
 

@@ -5,6 +5,7 @@ import { Gift, Info, PackageX } from "lucide-react";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductPurchase } from "@/components/product/ProductPurchase";
 import { FavoriteButton } from "@/components/favorites/FavoriteButton";
+import { ShareButton } from "@/components/product/ShareButton";
 import { ProductGrid } from "@/components/product/ProductCard";
 import { Breadcrumbs, Ornament, SampleBadge, SectionHeading } from "@/components/ui/primitives";
 import { StatePanel } from "@/components/ui/StatePanel";
@@ -30,6 +31,19 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     title: p.name,
     description: `${p.name} — ${p.summary}`,
     alternates: { canonical: `/urun/${p.slug}` },
+    // Link previews (WhatsApp, Instagram…) show the product photo.
+    ...(p.images[0] && getSiteUrl()
+      ? {
+          openGraph: {
+            type: "website",
+            title: `${p.name} | Keyfi Kapıda`,
+            description: p.summary,
+            url: `/urun/${p.slug}`,
+            images: [{ url: `/og/urun/${p.slug}`, width: 1200, height: 630, alt: p.images[0].alt, type: "image/jpeg" }],
+          },
+          twitter: { card: "summary_large_image", images: [`/og/urun/${p.slug}`] },
+        }
+      : {}),
   };
 }
 
@@ -100,7 +114,10 @@ export default async function ProductPage({ params }: { params: { slug: string }
             </p>
             <div className="mt-2 flex items-start justify-between gap-3">
               <h1 className="font-display text-[28px] font-medium leading-tight text-forest-900 sm:text-[32px] lg:text-[44px]">{product.name}</h1>
-              <FavoriteButton slug={product.slug} name={product.name} className="static mt-1 shrink-0 border border-line" />
+              <div className="mt-1 flex shrink-0 gap-2">
+                <ShareButton name={product.name} />
+                <FavoriteButton slug={product.slug} name={product.name} className="static shrink-0 border border-line" />
+              </div>
             </div>
             <Ornament className="mt-3" />
             <p className="mt-4 text-ink-900">{product.summary}</p>
