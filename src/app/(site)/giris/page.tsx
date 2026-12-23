@@ -12,7 +12,7 @@ export default async function LoginPage({ searchParams }: { searchParams: { next
   const next = safeNextPath(searchParams.next);
   if (await getCustomer()) redirect(next);
   return (
-    <AuthCard title="Giriş Yap" lead="Siparişlerinizi takip etmek ve hızlıca sipariş vermek için hesabınıza giriş yapın.">
+    <AuthCard title="Keyfine kaldığın yerden devam et" lead="Giriş yapın; siparişlerinizi ve adreslerinizi kolayca yönetin.">
       <LoginForm next={next} notice={next === "/siparis" ? "Siparişi tamamlamak için giriş yapın veya üye olun. Sepetiniz korunur." : undefined} />
     </AuthCard>
   );

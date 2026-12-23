@@ -40,7 +40,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="tr" className={`${instrument.variable} ${wix.variable}`}>
-      <body className="flex min-h-screen flex-col overflow-x-hidden">{children}</body>
+      <body className="flex min-h-screen flex-col overflow-x-hidden [overflow-x:clip]">{children}</body>
     </html>
   );
 }

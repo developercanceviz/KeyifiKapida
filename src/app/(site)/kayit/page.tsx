@@ -12,7 +12,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: { n
   const next = safeNextPath(searchParams.next);
   if (await getCustomer()) redirect(next);
   return (
-    <AuthCard title="Üye Ol" lead="Üyelikle siparişlerinizi takip edebilir, adreslerinizi kaydedebilirsiniz.">
+    <AuthCard title="Keyfi Kapıda’ya üye ol" lead="Üyelikle siparişlerinizi takip edebilir, adreslerinizi kaydedebilirsiniz.">
       <RegisterForm next={next} />
     </AuthCard>
   );

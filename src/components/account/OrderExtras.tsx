@@ -25,7 +25,7 @@ export function ReorderButton({ items, className }: { items: { slug: string; nam
       }}
       className={cn("btn-secondary", className)}
     >
-      <RotateCcw aria-hidden="true" className="h-4 w-4" /> Tekrarla
+      <RotateCcw aria-hidden="true" className="h-4 w-4" /> Tekrar sipariş
     </button>
   );
 }
@@ -42,7 +42,7 @@ export interface Reviewable {
 export function OrderReviews({ items, orderRef }: { items: Reviewable[]; orderRef: { seq: number } | { token: string } }) {
   if (!items.length) return null;
   return (
-    <section aria-labelledby="rate-title" className="rounded-card border border-line bg-white p-5">
+    <section aria-labelledby="rate-title" className="rounded-xl border border-line bg-white p-5">
       <h3 id="rate-title" className="font-bold text-forest-900">
         Ürünleri puanlayın
       </h3>

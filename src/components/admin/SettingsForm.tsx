@@ -297,7 +297,7 @@ export function SettingsForm({
 
       {tab === "anasayfa" && (
         <div className="space-y-6">
-        <Card title="Karşılama alanı — 1. slayt" description="Ana sayfanın en üstü. Ek slayt eklerseniz karşılama alanı birkaç saniyede bir kayan bir slayta dönüşür.">
+        <Card title="Karşılama alanı — 1. slayt" description="Ana sayfanın en üstü — yalnızca hiç fırsat kartı yokken gösterilir (fırsat kartı varsa yerine fırsat afişleri çıkar). Ek slayt eklerseniz karşılama alanı birkaç saniyede bir kayan bir slayta dönüşür.">
           <div className="grid gap-4">
             <Field label="Başlık">{(id) => <TextInput id={id} value={v.heroHeadline} onChange={(e) => set("heroHeadline", e.target.value)} maxLength={80} required />}</Field>
             <Field label="Alt metin">{(id) => <TextArea id={id} value={v.heroSubtitle} onChange={(e) => set("heroSubtitle", e.target.value)} maxLength={300} />}</Field>
@@ -637,7 +637,7 @@ function SlideImages({ desktop, mobile, onDesktop, onMobile, media }: { desktop:
       </div>
       <div>
         <SingleImagePicker value={mobile} onChange={onMobile} media={media} label="Telefon görseli (isteğe bağlı)" />
-        <p className="mt-1 text-xs text-ink-600">Telefonda yalnızca hiç fırsat kartı yokken gösterilir; fırsat kartı varsa telefonda sadece kartlar görünür. <b>Standart ölçü: 1080 × 1350 px (dikey).</b> Ürün ortada olsun, kenarlarda boşluk bırakın (ekrana göre üstten/alttan ya da yanlardan biraz kırpılabilir). Görselin üzerine yazı, fiyat veya logo koymayın. Boş bırakılırsa masaüstü görseli telefona sığacak şekilde kırpılır.</p>
+        <p className="mt-1 text-xs text-ink-600">Karşılama alanı yalnızca hiç fırsat kartı yokken gösterilir; fırsat kartı varsa ana sayfanın en üstünde fırsat afişleri görünür. <b>Standart ölçü: 1080 × 1350 px (dikey).</b> Ürün ortada olsun, kenarlarda boşluk bırakın (ekrana göre üstten/alttan ya da yanlardan biraz kırpılabilir). Görselin üzerine yazı, fiyat veya logo koymayın. Boş bırakılırsa masaüstü görseli telefona sığacak şekilde kırpılır.</p>
       </div>
     </div>
   );
@@ -748,7 +748,7 @@ function DealCardsEditor({ value, onChange, media, products }: { value: DealCard
   return (
     <Card
       title={`Fırsat kartları (${value.length}/8)`}
-      description="Ana sayfanın en üstündeki fırsat kartları (telefonda kaydırılır, masaüstünde karşılama alanının altında sıralanır). Her kart için ürünü ve gramajı seçin, indirimli fiyatı ve tarihleri hemen altından girin. Kart ekleyip çıkardıktan veya ürün değiştirdikten sonra sağ alttaki “Tümünü kaydet”e basın; indirim ise kendi düğmesiyle hemen kaydedilir."
+      description="Ana sayfanın en üstündeki geniş fırsat afişleri: koyu yeşil zemin, solda ürün adı ve fiyat, sağda fotoğraf; birkaç saniyede bir kendiliğinden kayar, parmakla da kaydırılır. İndirimli fiyat girilen kartta kırmızı “% İndirim” rozeti çıkar. Her kart için ürünü ve gramajı seçin, indirimli fiyatı ve tarihleri hemen altından girin. Kart ekleyip çıkardıktan veya ürün değiştirdikten sonra sağ alttaki “Tümünü kaydet”e basın; indirim ise kendi düğmesiyle hemen kaydedilir."
       actions={
         value.length < 8 && (
           <button type="button" className={btn.secondary} onClick={() => onChange([...value, { product: "", variant: "", image: null }])}>
@@ -832,7 +832,7 @@ function DealCardsEditor({ value, onChange, media, products }: { value: DealCard
                   <div className="md:col-span-2">
                     <SingleImagePicker value={d.image} onChange={(img) => upd(i, { image: img })} media={media} label="Kart görseli (isteğe bağlı)" />
                     <p className="mt-1 text-xs text-ink-600">
-                      <b>Standart ölçü: 1080 × 1350 px (dikey).</b> Ürün ortada olsun, kenarlarda boşluk bırakın (ekrana göre üstten/alttan ya da yanlardan biraz kırpılabilir). Görselin üzerine yazı, fiyat veya logo koymayın. Boş bırakılırsa ürünün ilk fotoğrafı kullanılır.
+                      <b>Standart ölçü: 1200 × 800 px (yatay).</b> Fotoğraf afişin sağ yarısını doldurur; ürün ortada olsun, kenarlarda boşluk bırakın (masaüstünde üstten/alttan, telefonda yanlardan biraz kırpılır). Görselin üzerine yazı, fiyat veya logo koymayın — ad ve fiyatı site yazar. Boş bırakılırsa ürünün ilk fotoğrafı kullanılır.
                     </p>
                   </div>
                 </div>

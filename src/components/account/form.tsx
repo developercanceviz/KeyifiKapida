@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useId } from "react";
 import { useFormStatus } from "react-dom";
 import { cn } from "@/lib/utils";
@@ -52,7 +53,7 @@ export function FormNotice({ children }: { children: React.ReactNode }) {
 export function SubmitButton({ children, pendingText, className }: { children: React.ReactNode; pendingText: string; className?: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={cn("btn-primary w-full min-h-[48px] text-[16px]", className)}>
+    <button type="submit" disabled={pending} className={cn("btn-gold w-full min-h-[50px] text-[16px]", className)}>
       {pending ? pendingText : children}
     </button>
   );
@@ -61,13 +62,12 @@ export function SubmitButton({ children, pendingText, className }: { children: R
 /** Centered card used by login / register / password pages. */
 export function AuthCard({ title, lead, children }: { title: string; lead?: string; children: React.ReactNode }) {
   return (
-    <div className="paper border-b border-line">
-      <div className="container-site flex justify-center py-12 lg:py-16">
-        <div className="w-full max-w-md rounded-panel border border-line bg-white p-6 shadow-sm sm:p-8">
-          <h1 className="font-display text-[30px] font-medium text-forest-900">{title}</h1>
-          {lead && <p className="mt-2 text-ink-600">{lead}</p>}
-          {children}
-        </div>
+    <div className="container-site flex justify-center py-6 lg:py-14">
+      <div className="w-full max-w-md">
+        <Image src="/brand/logo-rozet-512.png" alt="" width={64} height={64} className="h-16 w-16 rounded-full" />
+        <h1 className="mt-4 font-display text-[28px] font-extrabold leading-tight text-ink-900">{title}</h1>
+        {lead && <p className="mt-1.5 text-[15px] text-ink-600">{lead}</p>}
+        <div className="mt-5 rounded-xl border border-line bg-white p-5 sm:p-6 [&>form]:mt-0">{children}</div>
       </div>
     </div>
   );

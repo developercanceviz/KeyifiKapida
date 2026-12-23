@@ -59,6 +59,17 @@ export default async function HomePage() {
   const shopPhotos = settings.shopPhotos;
   const wa = (m: string) => whatsappUrl(settings.whatsappNumber, m);
   const ordering = settings.orders.enabled;
+  // Shortcut tiles follow the admin data: a tile shows only when its page has products
+  // (Fırsatlar = a size with an old price, Çok Satanlar = "Öne çıkan", Taze = "Taze kavrulmuş", Hediye = "Hediyelik").
+  const live = all.filter((p) => p.status !== "unavailable");
+  const shortcuts = [
+    live.some((p) => p.variants.some((v) => v.regularTry != null)) && { href: "/firsatlar", label: "Fırsatlar", Icon: BadgePercent },
+    live.some((p) => p.featured) && { href: "/cok-satanlar", label: "Çok Satanlar", Icon: Flame },
+    packs[0] && { href: `/kategori/${packs[0].category.slug}`, label: "Keyif Paketleri", Icon: PackageOpen },
+    roasted.length > 0 && { href: "/taze-kavrulmus", label: "Taze Kavrulmuş", Icon: Bean },
+    { href: "/hediye", label: "Hediye", Icon: Gift },
+    ordering && { href: "/hesabim", label: "Tekrar Sipariş", Icon: RefreshCw },
+  ].filter((x): x is { href: string; label: string; Icon: typeof Gift } => Boolean(x));
 
   return (
     <>
@@ -81,15 +92,8 @@ export default async function HomePage() {
 
           {/* Shortcut tiles */}
           <nav aria-label="Kısayollar">
-            <ul className="grid grid-cols-6 gap-1 min-[400px]:gap-1.5 sm:gap-2.5">
-              {[
-                { href: "/firsatlar", label: "Fırsatlar", Icon: BadgePercent },
-                { href: "/cok-satanlar", label: "Çok Satanlar", Icon: Flame },
-                { href: packs[0] ? `/kategori/${packs[0].category.slug}` : "/urunler", label: "Keyif Paketleri", Icon: PackageOpen },
-                { href: "/taze-kavrulmus", label: "Taze Kavrulmuş", Icon: Bean },
-                { href: "/hediye", label: "Hediye", Icon: Gift },
-                { href: "/hesabim", label: "Tekrar Sipariş", Icon: RefreshCw },
-              ].map(({ href, label, Icon }, i) => (
+            <ul className="grid gap-1 min-[400px]:gap-1.5 sm:gap-2.5" style={{ gridTemplateColumns: `repeat(${shortcuts.length}, minmax(0, 1fr))` }}>
+              {shortcuts.map(({ href, label, Icon }, i) => (
                 <li key={label}>
                   <Link
                     href={href}

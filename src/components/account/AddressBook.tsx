@@ -48,7 +48,7 @@ export function AddressBook({ addresses, defaults }: { addresses: SavedAddress[]
   return (
     <section aria-labelledby="addr-title" className="[overflow-wrap:anywhere]">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="addr-title" className="font-display text-[28px] text-forest-900">
+        <h2 id="addr-title" className="font-display text-[24px] font-extrabold text-ink-900 sm:text-[28px]">
           Adreslerim
         </h2>
         {!editing && addresses.length < 10 && (
@@ -74,7 +74,7 @@ export function AddressBook({ addresses, defaults }: { addresses: SavedAddress[]
       )}
       <ul className="mt-5 grid gap-4 md:grid-cols-2">
         {addresses.map((a) => (
-          <li key={a.id} className="rounded-card border border-line bg-white p-5">
+          <li key={a.id} className="rounded-xl border border-line bg-white p-5">
             <p className="flex items-center gap-2 font-semibold text-forest-900">
               <MapPin aria-hidden="true" className="h-4 w-4 text-gold-600" /> {a.title}
               {a.isDefault && <span className="rounded-full bg-gold-200/70 px-2 py-0.5 text-xs font-bold text-forest-900">Varsayılan</span>}
@@ -138,7 +138,7 @@ function AddressEditor({
         e.preventDefault();
         onSave(v);
       }}
-      className="mt-5 grid gap-4 rounded-card border border-line bg-white p-5 sm:grid-cols-2"
+      className="mt-5 grid gap-4 rounded-xl border border-line bg-white p-5 sm:grid-cols-2"
     >
       <fieldset className="sm:col-span-2">
         <legend className="mb-1.5 text-sm font-semibold text-ink-900">Adres adı</legend>

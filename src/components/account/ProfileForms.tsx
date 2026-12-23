@@ -29,10 +29,10 @@ export function ProfileForms({ name, email, phone }: { name: string; email: stri
 
   return (
     <div className="space-y-6">
-      <h2 className="font-display text-[28px] text-forest-900">Bilgilerim</h2>
+      <h2 className="font-display text-[24px] font-extrabold text-ink-900 sm:text-[28px]">Bilgilerim</h2>
 
       <form
-        className="grid gap-4 rounded-card border border-line bg-white p-5 sm:grid-cols-2"
+        className="grid gap-4 rounded-xl border border-line bg-white p-5 sm:grid-cols-2"
         onSubmit={(e) => {
           e.preventDefault();
           profile.run(() => updateProfileAction(p), () => router.refresh());
@@ -53,7 +53,7 @@ export function ProfileForms({ name, email, phone }: { name: string; email: stri
       </form>
 
       <form
-        className="grid gap-4 rounded-card border border-line bg-white p-5 sm:grid-cols-2"
+        className="grid gap-4 rounded-xl border border-line bg-white p-5 sm:grid-cols-2"
         onSubmit={(e) => {
           e.preventDefault();
           if (pw.next !== pw.next2) return password.run(async () => ({ ok: false, error: "Yeni şifreler eşleşmiyor." }));
@@ -79,7 +79,7 @@ export function ProfileForms({ name, email, phone }: { name: string; email: stri
       </form>
 
       <form
-        className="rounded-card border border-error/30 bg-white p-5"
+        className="rounded-xl border border-error/30 bg-white p-5"
         onSubmit={(e) => {
           e.preventDefault();
           del.run(() => deleteAccountAction(confirmText), () => {
