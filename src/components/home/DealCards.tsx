@@ -32,8 +32,9 @@ export interface BrandCardView {
   cta: { label: string; href: string };
 }
 
-const cardShell = "relative isolate flex aspect-[20/21] w-full flex-col justify-end overflow-hidden rounded-[20px] bg-forest-950 text-cream-50 shadow-card";
-const shade = "absolute inset-0 -z-10 bg-gradient-to-t from-forest-950 via-forest-950/70 via-45% to-transparent";
+/** Photo on top (no overlay), text on a solid panel below. The carousel sets the height. */
+const cardShell = "relative isolate flex h-full w-full flex-col overflow-hidden rounded-[20px] bg-forest-950 text-cream-50";
+const photo = "relative min-h-0 flex-1 bg-forest-900";
 
 export function DealCard({ deal, eager = false, headingLevel = "h3" }: { deal: DealView; eager?: boolean; headingLevel?: "h2" | "h3" }) {
   const site = useSite();
@@ -44,52 +45,55 @@ export function DealCard({ deal, eager = false, headingLevel = "h3" }: { deal: D
   const href = `/urun/${deal.product.slug}`;
   return (
     <article className={cardShell}>
-      {deal.image && (
-        <Image src={deal.image.src} alt={deal.image.alt} fill sizes="(max-width: 767px) 88vw, (max-width: 1023px) 50vw, 33vw" loading={eager ? "eager" : "lazy"} className="-z-20 object-cover" />
-      )}
-      <div aria-hidden="true" className={shade} />
-      <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
-        {deal.dateLabel ? <span className="rounded-full bg-white px-3 py-1 text-[13px] font-bold text-ink-900 shadow-sm">{deal.dateLabel}</span> : <span />}
-        {deal.percent ? <span className="rounded-full bg-gold-400 px-3 py-1 text-[13px] font-bold text-forest-950 shadow-sm">%{deal.percent} indirim</span> : null}
+      <div className={photo}>
+        {deal.image && (
+          <Image src={deal.image.src} alt={deal.image.alt} fill sizes="(max-width: 767px) 88vw, (max-width: 1023px) 50vw, 33vw" loading={eager ? "eager" : "lazy"} className="object-cover" />
+        )}
+        <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
+          {deal.dateLabel ? <span className="rounded-full bg-white px-3 py-1 text-[13px] font-bold text-ink-900 shadow-sm">{deal.dateLabel}</span> : <span />}
+          {deal.percent ? (
+            <span className="grid h-[60px] w-[60px] shrink-0 place-items-center rounded-full bg-gold-400 text-center font-bold leading-none text-forest-950 shadow-md">
+              <span>
+                <span className="block text-[20px]">%{deal.percent}</span>
+                <span className="block text-[11px] uppercase tracking-wide">indirim</span>
+              </span>
+            </span>
+          ) : null}
+        </div>
       </div>
-      <div className="p-4 sm:p-5">
-        <H className="font-display text-[26px] font-medium leading-tight text-white sm:text-[28px]">
+      <div className="shrink-0 px-4 pb-4 pt-3 sm:px-5">
+        <H className="line-clamp-1 font-display text-[22px] font-medium leading-tight text-white sm:text-[24px]">
           <Link href={href} className="after:absolute after:inset-0 after:z-0 after:rounded-[20px] focus:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-gold-400">
             {deal.product.name}
           </Link>
         </H>
-        <div className="mt-2 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
-          <div className="shrink-0">
-            <p className="text-sm text-cream-100/85">
-              {deal.variant}
-              {deal.regular != null && (
-                <>
-                  {" · "}
-                  <s aria-label={`Normal fiyat ${formatTry(deal.regular)}`}>{formatTry(deal.regular)}</s>
-                </>
-              )}
-            </p>
-            <p className="text-[28px] font-bold leading-tight tabular-nums text-gold-200 sm:text-[30px]">
-              {deal.regular != null && <span className="sr-only">İndirimli fiyat </span>}
-              {formatTry(deal.price)}
-            </p>
-          </div>
-          {site.orders.enabled ? (
-            <button
-              type="button"
-              onClick={() => add(deal.product, deal.variant)}
-              aria-label={`${deal.product.name} ${deal.variant} sepete ekle`}
-              className="relative z-10 inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gold-400 max-[359px]:w-full px-4 text-[15px] font-bold text-forest-950 hover:bg-gold-200"
-            >
-              <ShoppingBag aria-hidden="true" className="h-4 w-4" />
-              {inCart ? `Sepette (${inCart}) +` : "Sepete ekle"}
-            </button>
-          ) : (
-            <span aria-hidden="true" className="relative inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-xl max-[359px]:w-full bg-gold-400 px-4 text-[15px] font-bold text-forest-950">
-              İncele
-            </span>
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <span className="text-[32px] font-bold leading-none tabular-nums text-gold-200">
+            {deal.regular != null && <span className="sr-only">İndirimli fiyat </span>}
+            {formatTry(deal.price)}
+          </span>
+          {deal.regular != null && (
+            <s className="text-[19px] font-semibold tabular-nums text-cream-100/75 decoration-error decoration-2" aria-label={`Normal fiyat ${formatTry(deal.regular)}`}>
+              {formatTry(deal.regular)}
+            </s>
           )}
-        </div>
+          <span className="text-sm text-cream-100/80">{deal.variant}</span>
+        </p>
+        {site.orders.enabled ? (
+          <button
+            type="button"
+            onClick={() => add(deal.product, deal.variant)}
+            aria-label={`${deal.product.name} ${deal.variant} sepete ekle`}
+            className="relative z-10 mt-3 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gold-400 px-4 text-[16px] font-bold text-forest-950 hover:bg-gold-200"
+          >
+            <ShoppingBag aria-hidden="true" className="h-5 w-5" />
+            {inCart ? `Sepette (${inCart}) · bir tane daha ekle` : "Sepete ekle"}
+          </button>
+        ) : (
+          <span aria-hidden="true" className="relative mt-3 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-gold-400 px-4 text-[16px] font-bold text-forest-950">
+            İncele
+          </span>
+        )}
       </div>
     </article>
   );
@@ -101,13 +105,12 @@ export function BrandCard({ slide, whatsappHref, first }: { slide: BrandCardView
   const external = /^https:\/\//.test(slide.cta.href);
   return (
     <div className={cardShell}>
-      {slide.image && <Image src={slide.image.src} alt={slide.image.alt} fill sizes="88vw" loading={first ? "eager" : "lazy"} className="-z-20 object-cover" />}
-      <div aria-hidden="true" className={shade} />
-      <div className="p-5">
-        <T className="font-display text-[32px] font-medium leading-[1.08] text-white">{slide.title}</T>
-        <Ornament tone="light" className="mt-3" />
-        {slide.text && <p className="mt-3 line-clamp-3 text-[15px] leading-relaxed text-cream-100/90">{slide.text}</p>}
-        <div className="mt-4 flex items-center gap-2">
+      <div className={photo}>{slide.image && <Image src={slide.image.src} alt={slide.image.alt} fill sizes="88vw" loading={first ? "eager" : "lazy"} className="object-cover" />}</div>
+      <div className="shrink-0 p-4">
+        <T className="font-display text-[28px] font-medium leading-[1.08] text-white">{slide.title}</T>
+        <Ornament tone="light" className="mt-2" />
+        {slide.text && <p className="mt-2 line-clamp-2 text-[15px] leading-snug text-cream-100/90">{slide.text}</p>}
+        <div className="mt-3 flex items-center gap-2">
           {external ? (
             <a href={slide.cta.href} target="_blank" rel="noopener noreferrer" className="btn-gold min-h-[48px] flex-1 px-5 text-[15px] font-bold">
               {slide.cta.label}
@@ -150,6 +153,32 @@ export function CardCarousel({ children, mode, label }: { children: React.ReactN
     setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, []);
 
+  // Phones: cards fill the space between the header and the bottom bar.
+  const [fitH, setFitH] = useState<number | null>(null);
+  useEffect(() => {
+    if (mode !== "phone") return;
+    const fit = () => {
+      const el = track.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      const bar = document.querySelector<HTMLElement>('nav[aria-label="Hızlı menü"]');
+      const bottom = bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect().height : 0;
+      const h = Math.round(window.innerHeight - top - bottom - 16);
+      setFitH(Math.max(340, Math.min(h, 760)));
+    };
+    fit();
+    // Only width changes (rotation), not the browser bar hiding on scroll.
+    let w = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth !== w) {
+        w = window.innerWidth;
+        fit();
+      }
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [mode]);
+
   const step = () => {
     const el = track.current;
     const first = el?.children[0] as HTMLElement | undefined;
@@ -189,7 +218,7 @@ export function CardCarousel({ children, mode, label }: { children: React.ReactN
   const phone = mode === "phone";
   const showArrows = phone ? n > 1 : n > 2;
   const arrow = phone
-    ? "top-1/2 z-10 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/70 text-forest-950 shadow-sm backdrop-blur-sm transition-opacity hover:bg-white/90 disabled:pointer-events-none disabled:opacity-0"
+    ? "top-[38%] z-10 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/70 text-forest-950 shadow-sm backdrop-blur-sm transition-opacity hover:bg-white/90 disabled:pointer-events-none disabled:opacity-0"
     : "top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-forest-900 shadow-card transition-opacity hover:bg-cream-50 disabled:pointer-events-none disabled:opacity-0";
 
   return (
@@ -209,9 +238,10 @@ export function CardCarousel({ children, mode, label }: { children: React.ReactN
             aria-label={`${i + 1} / ${n}`}
             className={cn(
               "shrink-0 snap-start",
-              // Phones: tall portrait cards (3:4), next card peeks in.
-              phone ? cn("[&>*]:aspect-[3/4]", n > 1 ? "w-[88%]" : "w-full") : "w-[calc((100%-16px)/2)] lg:w-[calc((100%-40px)/3)]",
+              // Phones: height fitted to the screen (3:4 until measured), next card peeks in.
+              phone ? cn(fitH ? "" : "aspect-[3/4]", n > 1 ? "w-[88%]" : "w-full") : "aspect-[4/5] w-[calc((100%-16px)/2)] lg:w-[calc((100%-40px)/3)]",
             )}
+            style={phone && fitH ? { height: fitH } : undefined}
           >
             {child}
           </li>

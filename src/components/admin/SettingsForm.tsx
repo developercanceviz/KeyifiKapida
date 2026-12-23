@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, CheckCircle2, Plus, Save, Trash2, Truck, XCircle } from "lucide-react";
-import { saveSettingsAction } from "@/app/admin/actions";
+import { saveSettingsAction, setDealSaleAction } from "@/app/admin/actions";
+import { dayInputFromIso, discountPercent, isoFromDayInput } from "@/lib/catalog/pricing";
 import { ImagePicker, SingleImagePicker, type MediaItem } from "./ImagePicker";
 import { Card, Field, Select, TextArea, TextInput, Toggle, btn, useToast } from "./ui";
 
@@ -652,10 +653,87 @@ export interface DealProductOption {
   slug: string;
   name: string;
   image: string | null;
-  variants: { label: string; priceTry: number | null; regularTry: number | null; available: boolean }[];
+  variants: {
+    label: string;
+    /** Price today (sale price while a sale runs) */
+    priceTry: number | null;
+    /** Normal price while a sale runs */
+    regularTry: number | null;
+    available: boolean;
+    /** Normal price as stored */
+    basePrice: number | null;
+    /** Stored sale, including upcoming or ended ones */
+    sale: { price: number; startsAt: string | null; endsAt: string | null } | null;
+  }[];
 }
 
 const tl = (n: number) => new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) + " TL";
+
+/** Sale price + dates of one gram option, saved straight to the product. */
+function DealSale({ slug, productName, v }: { slug: string; productName: string; v: DealProductOption["variants"][number] }) {
+  const router = useRouter();
+  const toast = useToast();
+  const [pending, start] = useTransition();
+  const [price, setPrice] = useState(v.sale ? String(v.sale.price).replace(".", ",") : "");
+  const [from, setFrom] = useState(dayInputFromIso(v.sale?.startsAt));
+  const [to, setTo] = useState(dayInputFromIso(v.sale?.endsAt, true));
+  const n = toMoney(price);
+  const pct = n != null && !Number.isNaN(n) && n > 0 && v.basePrice != null && n < v.basePrice ? discountPercent(n, v.basePrice) : null;
+  const run = (sale: Parameters<typeof setDealSaleAction>[2]) =>
+    start(async () => {
+      const r = await setDealSaleAction(slug, v.label, sale);
+      if (!r.ok) return toast("error", r.error);
+      toast("ok", r.message ?? "Kaydedildi.");
+      if (!sale) {
+        setPrice("");
+        setFrom("");
+        setTo("");
+      }
+      router.refresh();
+    });
+  const save = () => {
+    if (n == null || Number.isNaN(n) || n <= 0) return toast("error", "İndirimli fiyatı rakamla girin (örn. 749,90).");
+    if (v.basePrice != null && n >= v.basePrice) return toast("error", `İndirimli fiyat normal fiyattan (${tl(v.basePrice)}) düşük olmalı.`);
+    if (from && to && to < from) return toast("error", "Son gün, ilk günden önce olamaz.");
+    run({ price: n, startsAt: from ? isoFromDayInput(from) : null, endsAt: to ? isoFromDayInput(to, true) : null });
+  };
+  return (
+    <fieldset className="rounded-lg border border-gold-400/50 bg-gold-200/20 p-3 md:col-span-2">
+      <legend className="px-1 text-sm font-bold text-forest-900">
+        İndirim · {productName} {v.label}
+      </legend>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <p className="text-sm">
+          <span className="block text-xs font-semibold text-ink-900">Normal fiyat</span>
+          <span className="mt-1 block py-2 font-bold">{tl(v.basePrice!)}</span>
+        </p>
+        <label className="text-xs font-semibold text-ink-900">
+          İndirimli fiyat (₺) {pct != null && <span className="font-bold text-gold-600">%{pct} indirim</span>}
+          <TextInput value={price} inputMode="decimal" onChange={(e) => setPrice(e.target.value)} placeholder="örn. 749,90" className="mt-1" />
+        </label>
+        <label className="text-xs font-semibold text-ink-900">
+          İlk gün <span className="font-normal text-ink-600">(boş = hemen)</span>
+          <TextInput type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1" />
+        </label>
+        <label className="text-xs font-semibold text-ink-900">
+          Son gün <span className="font-normal text-ink-600">(boş = süresiz)</span>
+          <TextInput type="date" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1" />
+        </label>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button type="button" className={btn.primary} disabled={pending} onClick={save}>
+          <Save className="h-4 w-4" /> İndirimi kaydet
+        </button>
+        {v.sale && (
+          <button type="button" className={btn.secondary} disabled={pending} onClick={() => run(null)}>
+            İndirimi kaldır
+          </button>
+        )}
+        <span className="text-xs text-ink-600">Fiyat hemen geçerli olur: sitede, ürün sayfasında ve sepette.</span>
+      </div>
+    </fieldset>
+  );
+}
 
 /** Deal cards: pick a product and gram option; price and discount are read from the product. */
 function DealCardsEditor({ value, onChange, media, products }: { value: DealCardValue[]; onChange: (v: DealCardValue[]) => void; media: MediaItem[]; products: DealProductOption[] }) {
@@ -670,7 +748,7 @@ function DealCardsEditor({ value, onChange, media, products }: { value: DealCard
   return (
     <Card
       title={`Fırsat kartları (${value.length}/8)`}
-      description="Telefonda karşılama alanı kaydırılabilir fırsat kartlarına dönüşür; tablet ve masaüstünde karşılama alanının hemen altında kartlar sıralanır. Fiyat, eski fiyat, indirim yüzdesi ve tarih üründen okunur: indirimi ürün sayfasında, gramajın yanındaki % düğmesinden girin."
+      description="Ana sayfanın en üstündeki fırsat kartları (telefonda kaydırılır, masaüstünde karşılama alanının altında sıralanır). Her kart için ürünü ve gramajı seçin, indirimli fiyatı ve tarihleri hemen altından girin. Kart ekleyip çıkardıktan veya ürün değiştirdikten sonra sağ alttaki “Tümünü kaydet”e basın; indirim ise kendi düğmesiyle hemen kaydedilir."
       actions={
         value.length < 8 && (
           <button type="button" className={btn.secondary} onClick={() => onChange([...value, { product: "", variant: "", image: null }])}>
@@ -750,9 +828,12 @@ function DealCardsEditor({ value, onChange, media, products }: { value: DealCard
                       )}
                     </p>
                   )}
+                  {p && v && v.basePrice != null && <DealSale key={`${p.slug}|${v.label}`} slug={p.slug} productName={p.name} v={v} />}
                   <div className="md:col-span-2">
                     <SingleImagePicker value={d.image} onChange={(img) => upd(i, { image: img })} media={media} label="Kart görseli (isteğe bağlı)" />
-                    <p className="mt-1 text-xs text-ink-600">Boş bırakılırsa ürünün ilk fotoğrafı kullanılır. Kare veya dikey fotoğraf (örn. 1080×1200 px) en iyi sonucu verir.</p>
+                    <p className="mt-1 text-xs text-ink-600">
+                      <b>Standart ölçü: 1080 × 1080 px (kare).</b> Ürün ortada olsun, kenarlarda biraz boşluk bırakın; telefonun boyuna göre kenarlardan az miktar kırpılabilir. Boş bırakılırsa ürünün ilk fotoğrafı kullanılır.
+                    </p>
                   </div>
                 </div>
               </li>

@@ -239,7 +239,7 @@ export function Header({
                 </li>
               ))}
             </ul>
-            <p className="mt-3 border-t border-line px-3 pb-1 pt-4 text-xs font-semibold text-ink-600">Alışveriş</p>
+            <p className="mt-2 border-t border-line px-3 pb-1 pt-3 text-xs font-semibold text-ink-600">Alışveriş</p>
             <ul>
               <li>
                 <MenuLink href="/sepet" onClick={() => setMenuOpen(false)}>
@@ -272,7 +272,7 @@ export function Header({
                 </>
               )}
             </ul>
-            <p className="mt-3 border-t border-line px-3 pb-1 pt-4 text-xs font-semibold text-ink-600">Keyfi Kapıda</p>
+            <p className="mt-2 border-t border-line px-3 pb-1 pt-3 text-xs font-semibold text-ink-600">Keyfi Kapıda</p>
             <ul>
               {[
                 { href: "/hediye", label: "Hediye ve Özel Gün" },
@@ -298,7 +298,7 @@ export function Header({
               <MapPin aria-hidden="true" className="h-4 w-4 text-gold-600" />
               {site.shortAddress}
             </p>
-            <a href={site.instagram.url} target="_blank" rel="noopener noreferrer" className="flex min-h-[44px] items-center gap-2 text-sm font-medium text-forest-900">
+            <a href={site.instagram.url} target="_blank" rel="noopener noreferrer" className="flex min-h-[32px] items-center gap-2 text-sm font-medium text-forest-900">
               <Instagram aria-hidden="true" className="h-4 w-4" />
               Instagram {site.instagram.handle}
             </a>
@@ -311,7 +311,7 @@ export function Header({
 
 function MenuLink({ href, children, onClick }: { href: string; children: React.ReactNode; onClick: () => void }) {
   return (
-    <Link href={href} onClick={onClick} className="flex min-h-[48px] items-center justify-between rounded-md px-3 text-[16px] font-medium text-forest-900 hover:bg-cream-100">
+    <Link href={href} onClick={onClick} className="flex min-h-[38px] items-center justify-between rounded-md px-3 text-[15px] font-medium text-forest-900 hover:bg-cream-100">
       {children}
       <ChevronRight aria-hidden="true" className="h-4 w-4 text-gold-600" />
     </Link>

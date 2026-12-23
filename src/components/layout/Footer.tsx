@@ -48,20 +48,20 @@ export function Footer({ categories, settings }: { categories: { slug: string; n
 
         <div>
           <h2 className="font-display text-lg text-gold-200">İletişim</h2>
-          <ul className="mt-3 space-y-1 text-sm">
-            <li className="flex min-h-[44px] items-center gap-2 text-cream-100/90">
+          <ul className="mt-3 text-sm">
+            <li className="flex min-h-[32px] items-center gap-2 text-cream-100/90">
               <MapPin aria-hidden="true" className="h-4 w-4 shrink-0 text-gold-400" />
               {settings.shortAddress}
             </li>
             <li>
-              <a href={whatsappUrl(settings.whatsappNumber, GENERIC_MESSAGE)} target="_blank" rel="noopener noreferrer" className="flex min-h-[44px] items-center gap-2 text-cream-100/90 hover:text-white">
+              <a href={whatsappUrl(settings.whatsappNumber, GENERIC_MESSAGE)} target="_blank" rel="noopener noreferrer" className="flex min-h-[32px] items-center gap-2 text-cream-100/90 hover:text-white">
                 <WhatsAppIcon className="h-5 w-5" />
                 WhatsApp: {settings.whatsappDisplay}
               </a>
             </li>
             {settings.phone && (
               <li>
-                <a href={`tel:${settings.phone.tel}`} className="flex min-h-[44px] items-center gap-2 text-cream-100/90 hover:text-white">
+                <a href={`tel:${settings.phone.tel}`} className="flex min-h-[32px] items-center gap-2 text-cream-100/90 hover:text-white">
                   <Phone aria-hidden="true" className="h-4 w-4 shrink-0 text-gold-400" />
                   {settings.phone.display}
                 </a>
@@ -69,14 +69,14 @@ export function Footer({ categories, settings }: { categories: { slug: string; n
             )}
             {settings.seller.email && (
               <li>
-                <a href={`mailto:${settings.seller.email}`} className="flex min-h-[44px] items-center gap-2 break-all text-cream-100/90 hover:text-white">
+                <a href={`mailto:${settings.seller.email}`} className="flex min-h-[32px] items-center gap-2 break-all text-cream-100/90 hover:text-white">
                   <Mail aria-hidden="true" className="h-4 w-4 shrink-0 text-gold-400" />
                   {settings.seller.email}
                 </a>
               </li>
             )}
             <li>
-              <a href={settings.instagram.url} target="_blank" rel="noopener noreferrer" className="flex min-h-[44px] items-center gap-2 text-cream-100/90 hover:text-white">
+              <a href={settings.instagram.url} target="_blank" rel="noopener noreferrer" className="flex min-h-[32px] items-center gap-2 text-cream-100/90 hover:text-white">
                 <Instagram aria-hidden="true" className="h-4 w-4 shrink-0 text-gold-400" />
                 Instagram: {settings.instagram.handle}
               </a>
@@ -118,7 +118,7 @@ export function Footer({ categories, settings }: { categories: { slug: string; n
 
 function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="inline-flex min-h-[40px] items-center text-sm text-cream-100/90 underline-offset-4 hover:text-white hover:underline">
+    <Link href={href} className="inline-flex min-h-[30px] items-center text-sm text-cream-100/90 underline-offset-4 hover:text-white hover:underline">
       {children}
     </Link>
   );

@@ -1,4 +1,5 @@
 import { getRawSettings } from "@/lib/admin/services";
+import { prisma } from "@/lib/db";
 import { listMediaItems } from "@/lib/admin/media";
 import { SettingsForm, type DealCardValue, type DealProductOption, type HeroSlideValue, type SettingsValues } from "@/components/admin/SettingsForm";
 import { getProducts } from "@/lib/catalog";
@@ -15,11 +16,24 @@ const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 export default async function StoreSettingsPage() {
   const [s, media, zones, slots, legal, products] = await Promise.all([getRawSettings(), listMediaItems(), listZones(true), listSlots(true), listLegalPages(), getProducts()]);
   // Deal card picker: storefront view of each product (current price, sale, first photo)
+  // Stored sale (also upcoming / ended ones) for the inline sale editor.
+  const raw = await prisma.productVariant.findMany({ select: { label: true, priceTry: true, salePriceTry: true, saleStartsAt: true, saleEndsAt: true, product: { select: { slug: true } } } });
+  const rawOf = (slug: string, label: string) => raw.find((r) => r.product.slug === slug && r.label === label);
   const dealProducts: DealProductOption[] = products.map((p) => ({
     slug: p.slug,
     name: p.name,
     image: p.images[0]?.src ?? null,
-    variants: p.variants.map((v) => ({ label: v.label, priceTry: v.priceTry ?? null, regularTry: v.regularTry ?? null, available: v.available })),
+    variants: p.variants.map((v) => {
+      const r = rawOf(p.slug, v.label);
+      return {
+        label: v.label,
+        priceTry: v.priceTry ?? null,
+        regularTry: v.regularTry ?? null,
+        available: v.available,
+        basePrice: r?.priceTry == null ? null : Number(r.priceTry),
+        sale: r?.salePriceTry == null ? null : { price: Number(r.salePriceTry), startsAt: r.saleStartsAt?.toISOString() ?? null, endsAt: r.saleEndsAt?.toISOString() ?? null },
+      };
+    }),
   }));
   const initial: SettingsValues = {
     whatsappNumber: s.whatsappNumber,

@@ -51,6 +51,9 @@ export default async function HomePage() {
     { title: settings.hero.headline, text: settings.hero.subtitle, image: settings.hero.image, mobileImage: settings.hero.mobileImage, cta: { label: "Ürünleri Keşfet", href: "/urunler" } },
     ...settings.heroSlides.map((x) => ({ title: x.title, text: x.text, image: x.image, mobileImage: x.mobileImage, cta: { label: x.ctaLabel || "Ürünleri Keşfet", href: x.ctaHref || "/urunler" } })),
   ];
+  // Client order: Keyif Paketleri first, then the other category rows.
+  const packs = sections.filter((x) => x.category.slug === "paketler");
+  const rows = sections.filter((x) => x.category.slug !== "paketler");
   const roasted = all.filter((p) => p.freshRoasted && p.status !== "unavailable").slice(0, 8);
   const faqTeaser = faq.flatMap((g) => g.items).slice(0, 3);
   const shopPhotos = settings.shopPhotos;
@@ -109,17 +112,27 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Keyif Paketleri row right after the best sellers (client order) */}
+      {packs.map(({ category, products }) => (
+        <CategoryRow key={category.slug} category={category} products={products} flip={false} tinted />
+      ))}
+
       {/* Fresh roasted (admin → Ürünler → “Taze kavrulmuş”); hidden when no product is marked */}
       {roasted.length > 0 && (
-        <section aria-labelledby="roasted-title" className="section-y border-t border-line bg-cream-100">
+        <section aria-labelledby="roasted-title" className="paper section-y border-t border-line">
           <div className="container-site">
-            <SectionHeading id="roasted-title" title={settings.roasted.title ?? "Bizim Taze Kavrulmuş Kuruyemişler"} lead={settings.roasted.text ?? "Dükkânımızda kendi kavurduğumuz kuruyemişler."} />
+            <SectionHeading id="roasted-title" title={settings.roasted.title ?? "Her Gün Dükkânımızda Kavuruyoruz"} lead={settings.roasted.text ?? "Dükkânımızda kendi kavurduğumuz kuruyemişler."} />
             <ProductGrid products={roasted} />
           </div>
         </section>
       )}
 
-      {/* Categories — below the product sections (client request); also in the header strip and the phone bottom bar */}
+      {/* One row per category (admin → Kategoriler → “Ana sayfada ürün bölümü göster”, ordered by “Sıra”) */}
+      {rows.map(({ category, products }, i) => (
+        <CategoryRow key={category.slug} category={category} products={products} flip={i % 2 === 1} tinted={i % 2 === 0} />
+      ))}
+
+      {/* Categories grid after the category rows (client order); also in the header strip and the phone bottom bar */}
       <section aria-labelledby="cats-title" className="paper border-t border-line">
         <div className="container-site section-y">
           <SectionHeading id="cats-title" title="Kategoriler" />
@@ -147,11 +160,6 @@ export default async function HomePage() {
       </section>
 
       {settings.giftBanner.enabled && <GiftBanner products={giftPics} ordering={ordering} title={settings.giftBanner.title} text={settings.giftBanner.text} />}
-
-      {/* One row per category (admin → Kategoriler → “Ana sayfada ürün bölümü göster”, ordered by “Sıra”) */}
-      {sections.map(({ category, products }, i) => (
-        <CategoryRow key={category.slug} category={category} products={products} flip={i % 2 === 1} tinted={i % 2 === 0} />
-      ))}
 
       {/* How ordering works — online cart when ordering is on, WhatsApp otherwise */}
       <section aria-labelledby="how-title" className="section-y border-t border-line">

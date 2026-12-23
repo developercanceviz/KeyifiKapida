@@ -111,6 +111,34 @@ export async function quickProductAction(
   }
 }
 
+/** Sale price + dates for one gram option, set from the deal card editor (same checks as the product form). */
+export async function setDealSaleAction(
+  slug: string,
+  variant: string,
+  sale: { price: number; startsAt: string | null; endsAt: string | null } | null,
+): Promise<ActionResult> {
+  try {
+    const { actor: a } = await actor();
+    const current = await svc.getProductAdmin(slug);
+    if (!current) return { ok: false, error: "Ürün bulunamadı." };
+    if (!current.variants.some((v) => v.label === variant)) return { ok: false, error: "Gramaj bulunamadı." };
+    await svc.saveProduct(
+      {
+        ...current,
+        variants: current.variants.map((v) =>
+          v.label !== variant ? v : { ...v, salePriceTry: sale?.price ?? null, saleStartsAt: sale?.startsAt ?? null, saleEndsAt: sale?.endsAt ?? null },
+        ),
+      },
+      a,
+      current.id,
+    );
+    revalidatePath("/admin/magaza");
+    return { ok: true, message: sale ? "İndirim kaydedildi." : "İndirim kaldırıldı." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
 export async function deleteProductAction(id: string): Promise<ActionResult> {
   try {
     const { actor: a } = await actor();
